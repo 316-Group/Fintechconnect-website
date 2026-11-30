@@ -40,6 +40,8 @@ export default function VisionStep({
   initial,
   enhanceContext,
   generating,
+  generateLabel = "Generate Project with AI",
+  generateNote = "We will synthesize your full project architecture, data contracts, and client screen layouts based on your selections",
   onBack,
   onGenerate,
 }: {
@@ -47,6 +49,9 @@ export default function VisionStep({
   /** Facts from the earlier steps that "Enhance Prompt" adds to the description. */
   enhanceContext: string[];
   generating: boolean;
+  /** The main button's label and the note beside it (they differ for template builds). */
+  generateLabel?: string;
+  generateNote?: string;
   /** Gets the current text, so it is kept when coming back. */
   onBack: (vision: VisionData) => void;
   onGenerate: (vision: VisionData) => void;
@@ -242,10 +247,10 @@ export default function VisionStep({
               }}
               className={PRIMARY_BUTTON}
             >
-              {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Generate Project with AI
+              {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {generateLabel}
             </button>
           }
-          note="We will synthesize your full project architecture, data contracts, and client screen layouts based on your selections"
+          note={generateNote}
         />
       </div>
     </div>

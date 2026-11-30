@@ -24,17 +24,24 @@ export type StudioProjectInfo = {
   studioSavedAt?: string;
   /** The look picked in the Product Builder guide, which the Studio applies to the phone. */
   look?: StudioLook;
+  /** The base currency (or the first enabled one), shown in template text. */
+  currency?: { code: string; symbol: string };
 };
 
 export type StudioLook = {
   primary: string;
   appearance: 'light' | 'dark' | 'dual';
   shape: 'sharp' | 'rounded' | 'pill';
+  /** Used by app templates; undefined for projects saved before they existed. */
+  accent?: string;
+  font?: string;
+  textSize?: 'standard' | 'large';
 };
 
 type StoredProject = {
   id: string;
   details?: { projectName?: string; archetypeId?: string; jurisdiction?: string };
+  preferences?: { currencies?: { code?: unknown; symbol?: unknown; enabled?: unknown; isBase?: unknown }[] };
   design?: { look?: Partial<StudioLook> };
   studioSavedAt?: string;
 };
@@ -48,8 +55,23 @@ function lookOf(project: StoredProject): StudioLook | undefined {
     primary: typeof look.primary === 'string' && HEX_COLOR.test(look.primary) ? look.primary : '#0040DF',
     appearance: look.appearance === 'dark' || look.appearance === 'dual' ? look.appearance : 'light',
     shape: look.shape === 'sharp' || look.shape === 'pill' ? look.shape : 'rounded',
+    accent: typeof look.accent === 'string' && HEX_COLOR.test(look.accent) ? look.accent : undefined,
+    font: typeof look.font === 'string' && /^[\w '-]{1,40}$/.test(look.font) ? look.font : undefined,
+    textSize: look.textSize === 'large' ? 'large' : look.textSize === 'standard' ? 'standard' : undefined,
   };
 }
+
+/** The base currency of a project's preferences, or the first enabled one. */
+export function baseCurrencyOf(preferences: unknown): StudioProjectInfo['currency'] {
+  const currencies = (preferences as StoredProject['preferences'])?.currencies;
+  const list = Array.isArray(currencies) ? currencies : [];
+  const usable = list.filter((item) => item && item.enabled !== false
+    && typeof item.code === 'string' && typeof item.symbol === 'string');
+  const pick = usable.find((item) => item.isBase === true) ?? usable[0];
+  return pick ? { code: String(pick.code).slice(0, 6), symbol: String(pick.symbol).slice(0, 4) } : undefined;
+}
+
+const currencyOf = (project: StoredProject) => baseCurrencyOf(project.preferences);
 
 function readStoredProjects(): StoredProject[] {
   try {
@@ -68,6 +90,7 @@ const toInfo = (project: StoredProject): StudioProjectInfo => ({
   jurisdiction: project.details?.jurisdiction ?? '',
   studioSavedAt: project.studioSavedAt,
   look: lookOf(project),
+  currency: currencyOf(project),
 });
 
 export function listStudioProjects(): StudioProjectInfo[] {

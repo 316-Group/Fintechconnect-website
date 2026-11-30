@@ -138,7 +138,7 @@ function DiagramValue({
       title={label}
       value={value}
       onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-      className={`w-10 rounded bg-transparent text-center text-[10px] font-semibold outline-none hover:bg-white/70 focus:bg-white focus:ring-1 focus:ring-[#0040DF] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none ${className}`}
+      className={`w-10 rounded bg-transparent text-center text-[10px] font-semibold outline-none hover:bg-white/70 focus:bg-white focus:ring-1 focus:ring-[#2B2B2B] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none ${className}`}
     />
   );
 }
@@ -151,7 +151,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex gap-1 rounded-lg bg-[#EEF0FF] p-1">
+    <div className="flex gap-1 rounded-lg bg-[#F1F1F1] p-1">
       {options.map(({ id, label, Icon }) => {
         const active = value === id;
         return (
@@ -161,7 +161,7 @@ function Segmented<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(id)}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-semibold transition ${
-              active ? 'bg-white text-[#0040DF] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              active ? 'bg-white text-[#2B2B2B] shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Icon className="h-3.5 w-3.5" /> {label}
@@ -234,7 +234,7 @@ export function LayoutTab({
       <section className="border-b border-slate-200 px-3 py-3">
         <SectionTitle
           right={
-            <button type="button" onClick={() => onChange(LAYOUT_RESET)} className="text-[11px] font-semibold text-[#0040DF] hover:underline">
+            <button type="button" onClick={() => onChange(LAYOUT_RESET)} className="text-[11px] font-semibold text-[#2B2B2B] hover:underline">
               Reset box
             </button>
           }
@@ -242,7 +242,7 @@ export function LayoutTab({
           Box Model &amp; Spacing
         </SectionTitle>
 
-        <div className="rounded-xl bg-[#EEF0FF] p-2.5">
+        <div className="rounded-xl bg-[#F1F1F1] p-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Margin</span>
           </div>
@@ -252,9 +252,9 @@ export function LayoutTab({
           <div className="flex items-center gap-1">
             <DiagramValue label="Margin left" value={margin.left} onChange={(v) => setMargin('left', v)} className="w-7 shrink-0 text-slate-600" />
 
-            <div className="min-w-0 flex-1 rounded-lg bg-[#DCE1FF] px-1.5 py-2">
+            <div className="min-w-0 flex-1 rounded-lg bg-[#E4E4E4] px-1.5 py-2">
               <div className="flex items-start justify-between">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-[#0040DF]">Padding</span>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-[#2B2B2B]">Padding</span>
                 <label className="flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                   Border (
                   <input
@@ -270,17 +270,17 @@ export function LayoutTab({
                 <span className="w-10" />
               </div>
               <div className="flex justify-center">
-                <DiagramValue label="Padding top" value={padding.top} onChange={(v) => setPadding('top', v)} className="text-[#0040DF]" />
+                <DiagramValue label="Padding top" value={padding.top} onChange={(v) => setPadding('top', v)} className="text-[#2B2B2B]" />
               </div>
               <div className="flex items-center justify-between gap-1">
-                <DiagramValue label="Padding left" value={padding.left} onChange={(v) => setPadding('left', v)} className="w-8 shrink-0 text-[#0040DF]" />
-                <div className="min-w-0 truncate rounded-md bg-[#0040DF] px-2.5 py-2 text-center text-[11px] font-bold text-white shadow-sm">
+                <DiagramValue label="Padding left" value={padding.left} onChange={(v) => setPadding('left', v)} className="w-8 shrink-0 text-[#2B2B2B]" />
+                <div className="min-w-0 truncate rounded-md bg-[#2B2B2B] px-2.5 py-2 text-center text-[11px] font-bold text-white shadow-sm">
                   {Math.round(width)} × {Math.round(height)} pt
                 </div>
-                <DiagramValue label="Padding right" value={padding.right} onChange={(v) => setPadding('right', v)} className="w-8 shrink-0 text-[#0040DF]" />
+                <DiagramValue label="Padding right" value={padding.right} onChange={(v) => setPadding('right', v)} className="w-8 shrink-0 text-[#2B2B2B]" />
               </div>
               <div className="flex justify-center">
-                <DiagramValue label="Padding bottom" value={padding.bottom} onChange={(v) => setPadding('bottom', v)} className="text-[#0040DF]" />
+                <DiagramValue label="Padding bottom" value={padding.bottom} onChange={(v) => setPadding('bottom', v)} className="text-[#2B2B2B]" />
               </div>
             </div>
 
@@ -301,7 +301,7 @@ export function LayoutTab({
               aria-pressed={!!box.aspectLocked}
               title={box.aspectLocked ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
               onClick={() => onChange({ aspectLocked: !box.aspectLocked })}
-              className={`grid h-6 w-6 place-items-center rounded-md ${box.aspectLocked ? 'bg-[#EEF0FF] text-[#0040DF]' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'}`}
+              className={`grid h-6 w-6 place-items-center rounded-md ${box.aspectLocked ? 'bg-[#F1F1F1] text-[#2B2B2B]' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'}`}
             >
               {box.aspectLocked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
             </button>
@@ -315,14 +315,14 @@ export function LayoutTab({
             { axis: 'W', title: 'Width', mode: widthMode, value: width, set: setWidth, setMode: (m: SizeMode) => onChange({ widthMode: m, pinLeftRight: false }) },
             { axis: 'H', title: 'Height', mode: heightMode, value: height, set: setHeight, setMode: (m: SizeMode) => onChange({ heightMode: m }) },
           ] as const).map(({ axis, title, mode, value, set, setMode }) => (
-            <div key={axis} className="rounded-lg bg-[#EEF0FF] p-2">
+            <div key={axis} className="rounded-lg bg-[#F1F1F1] p-2">
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-slate-700">{title}</span>
                 <button
                   type="button"
                   title="Switch between Fixed, Fill and Hug"
                   onClick={() => setMode(cycleSizeMode(mode))}
-                  className={`text-[10px] font-semibold ${mode === 'fixed' ? 'text-slate-500' : 'text-[#0040DF]'} hover:underline`}
+                  className={`text-[10px] font-semibold ${mode === 'fixed' ? 'text-slate-500' : 'text-[#2B2B2B]'} hover:underline`}
                 >
                   {sizeModeLabel(mode)}
                 </button>
@@ -348,7 +348,7 @@ export function LayoutTab({
             { key: 'minW', label: 'Min-W', value: box.minW },
             { key: 'maxW', label: 'Max-W', value: box.maxW },
           ] as const).map(({ key, label, value }) => (
-            <label key={key} className="flex h-8 items-center gap-2 rounded-lg bg-[#EEF0FF] px-2">
+            <label key={key} className="flex h-8 items-center gap-2 rounded-lg bg-[#F1F1F1] px-2">
               <span className="text-[11px] text-slate-500">{label}:</span>
               <input
                 type="number"
@@ -375,7 +375,7 @@ export function LayoutTab({
               disabled={!supportsAutoLayout}
               onClick={() => onChange({ autoLayout: !box.autoLayout })}
               className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition disabled:opacity-40 ${
-                box.autoLayout ? 'bg-[#DCE1FF] text-[#0040DF]' : 'bg-slate-100 text-slate-500 hover:text-slate-800'
+                box.autoLayout ? 'bg-[#E4E4E4] text-[#2B2B2B]' : 'bg-slate-100 text-slate-500 hover:text-slate-800'
               }`}
             >
               {box.autoLayout ? 'Active' : 'Off'}
@@ -403,11 +403,11 @@ export function LayoutTab({
 
             <div className="mb-1.5 mt-3 flex items-center justify-between">
               <span className="text-[11px] text-slate-600">Alignment &amp; Distribution</span>
-              <span className="text-[10px] font-semibold text-[#0040DF]">
+              <span className="text-[10px] font-semibold text-[#2B2B2B]">
                 {box.justifyContent && box.justifyContent !== 'start' ? box.justifyContent : box.alignItems ?? 'stretch'}
               </span>
             </div>
-            <div className="flex gap-1 rounded-lg bg-[#EEF0FF] p-1">
+            <div className="flex gap-1 rounded-lg bg-[#F1F1F1] p-1">
               {alignButtons.map(({ key, title, Icon, active, onClick }) => (
                 <button
                   key={key}
@@ -416,7 +416,7 @@ export function LayoutTab({
                   aria-pressed={active}
                   onClick={onClick}
                   className={`grid h-7 flex-1 place-items-center rounded-md transition ${
-                    active ? 'bg-white text-[#0040DF] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    active ? 'bg-white text-[#2B2B2B] shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -429,7 +429,7 @@ export function LayoutTab({
                 { key: 'rowGap', label: 'Row Gap', value: box.rowGap ?? 12 },
                 { key: 'colGap', label: 'Col Gap', value: box.colGap ?? 0 },
               ] as const).map(({ key, label, value }) => (
-                <label key={key} className="flex h-8 items-center gap-2 rounded-lg bg-[#EEF0FF] px-2">
+                <label key={key} className="flex h-8 items-center gap-2 rounded-lg bg-[#F1F1F1] px-2">
                   <span className="shrink-0 text-[11px] text-slate-600">{label}</span>
                   <input
                     type="number"
@@ -446,14 +446,14 @@ export function LayoutTab({
           </div>
         )}
 
-        <div className="mt-2 rounded-lg bg-[#EEF0FF] p-2">
+        <div className="mt-2 rounded-lg bg-[#F1F1F1] p-2">
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-[11px] text-slate-600">Padding values</span>
             <button
               type="button"
               aria-pressed={individual}
               onClick={() => onChange({ paddingIndividual: !individual })}
-              className="flex items-center gap-1 text-[10px] font-semibold text-[#0040DF] hover:underline"
+              className="flex items-center gap-1 text-[10px] font-semibold text-[#2B2B2B] hover:underline"
             >
               {individual ? <Link2 className="h-3 w-3" /> : <Unlink2 className="h-3 w-3" />}
               {individual ? 'Individual' : 'All sides'}
@@ -496,7 +496,7 @@ export function LayoutTab({
       <section className="border-b border-slate-200 px-3 py-3">
         <SectionTitle>Position &amp; Constraints</SectionTitle>
         <div className="grid grid-cols-2 gap-2">
-          <label className="flex h-8 items-center justify-between gap-2 rounded-lg bg-[#EEF0FF] px-2">
+          <label className="flex h-8 items-center justify-between gap-2 rounded-lg bg-[#F1F1F1] px-2">
             <span className="text-[11px] text-slate-500">Position:</span>
             <select
               aria-label="Position"
@@ -509,7 +509,7 @@ export function LayoutTab({
               <option value="sticky">Sticky</option>
             </select>
           </label>
-          <label className="flex h-8 items-center gap-2 rounded-lg bg-[#EEF0FF] px-2">
+          <label className="flex h-8 items-center gap-2 rounded-lg bg-[#F1F1F1] px-2">
             <span className="shrink-0 text-[11px] text-slate-500">Z-Index:</span>
             <input
               type="number"
@@ -526,14 +526,14 @@ export function LayoutTab({
           type="button"
           aria-pressed={!!box.pinLeftRight}
           onClick={() => onChange({ pinLeftRight: !box.pinLeftRight })}
-          className="mt-2 flex w-full items-center gap-2.5 rounded-lg bg-[#EEF0FF] px-2.5 py-2.5 text-left"
+          className="mt-2 flex w-full items-center gap-2.5 rounded-lg bg-[#F1F1F1] px-2.5 py-2.5 text-left"
         >
-          <Pin className="h-4 w-4 shrink-0 text-[#0040DF]" />
+          <Pin className="h-4 w-4 shrink-0 text-[#2B2B2B]" />
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-semibold text-slate-800">Pin to Left &amp; Right</span>
             <span className="block text-[10px] text-slate-500">Stretches with device viewport</span>
           </span>
-          <CircleCheck className={`h-4 w-4 shrink-0 ${box.pinLeftRight ? 'text-[#0040DF]' : 'text-slate-300'}`} />
+          <CircleCheck className={`h-4 w-4 shrink-0 ${box.pinLeftRight ? 'text-[#2B2B2B]' : 'text-slate-300'}`} />
         </button>
       </section>
 

@@ -35,6 +35,9 @@ export type AppLook = {
 export type ProjectDesign = {
   themeId: string;
   themeName: string;
+  /** The app template picked on the theme step, when the theme has one. */
+  templateId?: string;
+  templateName?: string;
   look: AppLook;
   vision: {
     text: string;

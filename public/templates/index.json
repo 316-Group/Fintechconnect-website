@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "templates": [
+    {
+      "id": "pulse",
+      "themeId": "digital-banking",
+      "name": "Pulse",
+      "description": "A bright mobile banking app: sign-in, gradient balance card, quick send, a three-step transfer flow, spending statistics, grouped history, savings goals, bills, alerts and a profile.",
+      "file": "digital-banking/pulse.json",
+      "version": 2,
+      "screens": 10,
+      "cover": ["home", "send", "history"]
+    }
+  ]
+}

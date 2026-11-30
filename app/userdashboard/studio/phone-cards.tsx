@@ -32,6 +32,8 @@ import {
   EditableText, useModuleColor, useModuleText, ModuleScope, ElementTinkerHost, StaticEdits,
   type ModuleEdits,
 } from './edit-context';
+import { isTemplateModuleId, templateAssets } from './template-registry';
+import { TemplateModuleView } from './template-module';
 
 /* ─────────────────────────── constants ─────────────────────────── */
 
@@ -53,7 +55,9 @@ export type ModuleId =
   | 'cardPreview' | 'cardControls' | 'pinVault'
   | 'alertCenter' | 'deliveryChannels'
   | 'identityCard' | 'securityBaseline' | 'connectedDevices'
-  | BankingWalletModuleId | CryptoModuleId;
+  | BankingWalletModuleId | CryptoModuleId
+  /** A component of the app template the build was made from (see template-registry.ts). */
+  | `tpl-${string}`;
 
 export type RadiusMode = 'rounded' | 'sharp' | 'pill';
 export type TabId = 'home' | 'cards' | 'activity' | 'settings' | 'send' | 'fx';
@@ -547,6 +551,7 @@ export const allModulesFor = (): ModuleAsset[] => [
   ...(CRYPTO_MODULES as unknown as ModuleAsset[]),
   ...(BANKING_WALLET_MODULES as unknown as ModuleAsset[]),
   ...availableModules,
+  ...templateAssets(),
 ];
 
 export const pageModulesFor = (page: PageId, appKind: AppKind): ModuleId[] => {
@@ -571,6 +576,8 @@ export interface ViewActions {
   signIn: () => void; skipSignIn: () => void;
   quickSignIn: (p: 'google' | 'facebook' | 'apple' | 'phone') => void;
   toggleFreeze: () => void;
+  /** Opens a Studio page by id (used by template components' taps). */
+  goTo?: (page: string) => void;
 }
 
 export interface ViewCtx {
@@ -1986,6 +1993,7 @@ const STRETCH_CSS = `
 }`;
 
 function ModuleViewInner({ id, ctx }: { id: ModuleId; ctx: ViewCtx }) {
+  if (isTemplateModuleId(id)) return <TemplateModuleView id={id} ctx={ctx} />;
   if (CRYPTO_MODULE_IDS.has(id)) return <CryptoModuleView id={id} ctx={ctx} />;
   if (BANKING_WALLET_MODULE_IDS.has(id)) return <BankingWalletModuleView id={id} ctx={ctx} />;
 

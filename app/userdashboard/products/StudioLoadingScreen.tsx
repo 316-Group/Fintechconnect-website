@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { Clock3, Palette } from 'lucide-react';
 
 /** Animated loading steps shown in sequence under the progress bar */
 const STEPS = [
@@ -14,13 +15,47 @@ const STEPS = [
 /** Duration in ms the full loading animation takes before onDone fires */
 const TOTAL_MS = 6000;
 
-export default function StudioLoadingScreen({ onDone }: { onDone: () => void }) {
-  const [progress, setProgress] = useState(0);
+export type LoadingFailure = {
+  title: string;
+  message: string;
+  actions: { label: string; onClick: () => void; primary?: boolean }[];
+};
+
+/**
+ * Shown while the Studio opens. On its own it plays a timed animation and then calls onDone.
+ * Given `progress`, it shows that instead (0–100, with `status` under the bar), for work whose
+ * length isn't known, like generating a project with AI; `failure` replaces the bar with an
+ * error and its buttons. Given `screens`, it shows each app screen as a card being designed
+ * (in the dashboard's outline), for builds that go screen by screen.
+ */
+export default function StudioLoadingScreen({
+  onDone,
+  progress: progressFromProps,
+  status,
+  heading = 'Preparing your design workspace',
+  message = 'We’re getting White-label Studio ready. Your design tools, theme tokens, and dynamic canvas will be loaded in a moment.',
+  failure,
+  screens,
+}: {
+  onDone?: () => void;
+  progress?: number;
+  status?: string;
+  heading?: string;
+  message?: string;
+  failure?: LoadingFailure | null;
+  /** The screens being built, in order (empty while they are still unknown). */
+  screens?: LoadingScreenCard[];
+}) {
+  const [timedProgress, setProgress] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
   const rafRef = useRef<number | null>(null);
   const startRef = useRef<number | null>(null);
+  const controlled = progressFromProps !== undefined;
+  const progress = controlled ? Math.min(Math.max(progressFromProps, 0), 100) : timedProgress;
+  const statusText = controlled ? status ?? '' : STEPS[stepIdx];
 
   useEffect(() => {
+    if (controlled || !onDone) return;
     const stepInterval = TOTAL_MS / STEPS.length;
 
     // Drive progress bar with rAF for a smooth fill
@@ -45,7 +80,20 @@ export default function StudioLoadingScreen({ onDone }: { onDone: () => void }) 
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [onDone]);
+  }, [onDone, controlled]);
+
+  if (screens) {
+    return (
+      <ScreensLoadingLayout
+        screens={screens}
+        progress={progress}
+        status={statusText}
+        heading={heading}
+        message={message}
+        failure={failure ?? null}
+      />
+    );
+  }
 
   return (
     /**
@@ -55,9 +103,9 @@ export default function StudioLoadingScreen({ onDone }: { onDone: () => void }) 
      */
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden"
-      style={{ background: 'rgba(240, 242, 255, 0.97)' }}
+      style={{ background: 'var(--studio-loading-bg, rgba(240, 242, 255, 0.97))' }}
       aria-live="polite"
-      aria-label="Preparing your design workspace"
+      aria-label={heading}
       role="status"
     >
       {/* ── decorative blurred circle (bottom-right, matches reference) ── */}
@@ -73,6 +121,71 @@ export default function StudioLoadingScreen({ onDone }: { onDone: () => void }) 
       {/* ── content card ── */}
       <div className="relative z-10 flex flex-col items-center text-center px-6" style={{ maxWidth: 480 }}>
 
+        <LoadingLogo />
+
+        {/* Heading */}
+        <h1 className="text-[22px] font-bold text-slate-900 mb-2 leading-snug">
+          {failure ? failure.title : heading}
+        </h1>
+
+        {/* Sub-copy */}
+        <p className="text-sm text-slate-500 leading-relaxed mb-8" style={{ maxWidth: 360 }}>
+          {failure ? failure.message : message}
+        </p>
+
+        {failure ? (
+          <FailureActions failure={failure} />
+        ) : (
+        <>
+        {/* Progress bar */}
+        <div
+          className="w-full rounded-full overflow-hidden mb-3"
+          style={{ height: 5, background: 'var(--studio-loading-track, #E0E7FF)', maxWidth: 380 }}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+        >
+          <div
+            className="h-full rounded-full transition-none"
+            style={{
+              width: `${progress}%`,
+              background: 'linear-gradient(90deg, #3B5BDB 0%, #4C6EF5 100%)',
+            }}
+          />
+        </div>
+
+        {/* Animated status text */}
+        <p
+          key={statusText}
+          className="min-h-5 text-sm font-medium text-indigo-600 animate-in fade-in duration-300"
+        >
+          {statusText}
+        </p>
+        </>
+        )}
+      </div>
+
+      <style>{`
+        @keyframes spin-slow {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+          animation: spin-slow 3s linear infinite;
+        }
+      `}</style>
+    </div>
+  );
+}
+
+/** The FintechConnect logo with its rays lighting up in turn. */
+function LoadingLogo({
+  className = "relative flex items-center justify-center mb-8",
+  svgClassName = "w-auto h-20 sm:h-24",
+}: { className?: string; svgClassName?: string }) {
+  return (
+    <>
         {/* Sequential Fade Keyframe Animation */}
       <style>{`
   @keyframes raySequence {
@@ -103,7 +216,7 @@ export default function StudioLoadingScreen({ onDone }: { onDone: () => void }) 
 `}</style>
 
         {/* Logo & Animated Burst Group */}
-        <div className="relative flex items-center justify-center mb-8">
+        <div className={className}>
           <div className="relative flex items-center justify-center">
             <svg
               width="220"
@@ -111,7 +224,7 @@ export default function StudioLoadingScreen({ onDone }: { onDone: () => void }) 
               viewBox="200 0 150 201"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
-              className="w-auto h-20 sm:h-24"
+              className={svgClassName}
             >
               {/* Logo Text Paths */}
               <path
@@ -193,54 +306,337 @@ export default function StudioLoadingScreen({ onDone }: { onDone: () => void }) 
             </svg>
           </div>
         </div>
+    </>
+  );
+}
 
-        {/* Heading */}
-        <h1 className="text-[22px] font-bold text-slate-900 mb-2 leading-snug">
-          Preparing your design workspace
-        </h1>
-
-        {/* Sub-copy */}
-        <p className="text-sm text-slate-500 leading-relaxed mb-8" style={{ maxWidth: 360 }}>
-          We&rsquo;re getting White-label Studio ready. Your design tools, theme tokens, and dynamic canvas will be loaded in a moment.
-        </p>
-
-        {/* Progress bar */}
-        <div
-          className="w-full rounded-full overflow-hidden mb-3"
-          style={{ height: 5, background: '#E0E7FF', maxWidth: 380 }}
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
+function FailureActions({ failure }: { failure: LoadingFailure }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-center gap-2.5">
+      {failure.actions.map((action) => (
+        <button
+          key={action.label}
+          type="button"
+          onClick={action.onClick}
+          className={action.primary
+            ? 'inline-flex h-10 items-center rounded-lg bg-[#0040DF] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0036bd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0040DF]/40'
+            : 'inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0040DF]/30'}
         >
-          <div
-            className="h-full rounded-full transition-none"
-            style={{
-              width: `${progress}%`,
-              background: 'linear-gradient(90deg, #3B5BDB 0%, #4C6EF5 100%)',
-            }}
-          />
-        </div>
-
-        {/* Animated status text */}
-        <p
-          key={stepIdx}
-          className="text-sm font-medium text-indigo-600 animate-in fade-in duration-300"
-        >
-          {STEPS[stepIdx]}
-        </p>
-      </div>
-
-      <style>{`
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to   { transform: rotate(360deg); }
-        }
-        .animate-spin-slow {
-          animation: spin-slow 3s linear infinite;
-        }
-      `}</style>
+          {action.label}
+        </button>
+      ))}
     </div>
   );
 }
 
+/* ───────────────────────── screen-by-screen build ───────────────────────── */
+
+/** One app screen on the loading screen. */
+export type LoadingScreenCard = {
+  id: string;
+  label: string;
+  /** A short identifier under the card, e.g. "pulse.home.v2". */
+  code: string;
+  state: 'queued' | 'active' | 'done';
+  /** How far the screen is designed, 0–100 (shown while active). */
+  percent: number;
+  /** The finished screen, revealed in the card as it is designed (decorative). */
+  preview?: React.ReactNode;
+};
+
+const CARD_WIDTH = 216;
+const CARD_PADDING = 12;
+const CARD_GAP = 14;
+const MAX_CARDS_SHOWN = 4;
+/** The scale screen previews are drawn at to fill a card (a 320×640 screen → 192×384). */
+export const LOADING_PREVIEW_SCALE = (CARD_WIDTH - 2 * CARD_PADDING) / 320;
+const PANEL_WIDTH = 320 * LOADING_PREVIEW_SCALE;
+const PANEL_HEIGHT = 640 * LOADING_PREVIEW_SCALE;
+const PANEL_RADIUS = 28 * LOADING_PREVIEW_SCALE;
+
+/** Cards shown before the screens are known. */
+const PLACEHOLDER_CARDS: LoadingScreenCard[] = Array.from({ length: MAX_CARDS_SHOWN }, (_, index) => ({
+  id: `placeholder-${index}`, label: '', code: '', state: 'queued', percent: 0,
+}));
+
+/** The dashboard's outline (sidebar and top bar) as placeholders, with the screens in the middle. */
+function ScreensLoadingLayout({
+  screens, progress, status, heading, message, failure,
+}: {
+  screens: LoadingScreenCard[];
+  progress: number;
+  status: string;
+  heading: string;
+  message: string;
+  failure: LoadingFailure | null;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex overflow-hidden"
+      style={{ background: 'var(--studio-loading-page, #F4F5FC)' }}
+      aria-busy={!failure}
+    >
+      <SkeletonSidebar />
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Outside the scrolling area, so the circle doesn't make it scroll. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-56 -right-40 h-[680px] w-[680px] rounded-full"
+          style={{ background: 'var(--studio-loading-circle, rgba(225, 228, 250, 0.55))' }}
+        />
+        <SkeletonTopbar />
+        <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+          {/* Short windows (under 820px) get a smaller logo and tighter gaps, so nothing scrolls. */}
+          <div className="relative flex min-h-full flex-col items-center justify-center px-4 py-6 text-center [@media(max-height:820px)]:py-3">
+            <LoadingLogo className="relative mb-2 flex items-center justify-center" svgClassName="h-14 w-auto [@media(max-height:820px)]:h-10" />
+            <h1 className="text-[22px] font-bold leading-snug text-slate-900">{failure ? failure.title : heading}</h1>
+            <p className="mt-1 max-w-lg text-sm leading-relaxed text-slate-500">{failure ? failure.message : message}</p>
+            {failure ? (
+              <div className="mt-8"><FailureActions failure={failure} /></div>
+            ) : (
+              <>
+                <ScreenCardStrip screens={screens.length ? screens : PLACEHOLDER_CARDS} />
+                <div
+                  className="mt-8 w-full max-w-[330px] overflow-hidden rounded-full [@media(max-height:820px)]:mt-5"
+                  style={{ height: 5, background: 'var(--studio-loading-track, #E0E7FF)' }}
+                  role="progressbar"
+                  aria-label="Build progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(progress)}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${progress}%`, background: 'linear-gradient(90deg, #3B5BDB 0%, #4C6EF5 100%)' }}
+                  />
+                </div>
+                <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm font-medium text-indigo-600">{status}</p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** As many cards as fit (up to four), sliding along so the screen being designed stays in view. */
+function ScreenCardStrip({ screens }: { screens: LoadingScreenCard[] }) {
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(MAX_CARDS_SHOWN);
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const fits = Math.floor((entry.contentRect.width + CARD_GAP) / (CARD_WIDTH + CARD_GAP));
+      setRoom(Math.max(1, Math.min(MAX_CARDS_SHOWN, fits)));
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
+
+  const shown = Math.min(room, screens.length);
+  const working = screens.findIndex((screen) => screen.state !== 'done');
+  const current = working < 0 ? screens.length - 1 : working;
+  // The current screen sits second from the left (first when only one or two fit).
+  const first = Math.max(0, Math.min(screens.length - shown, current - (shown >= 3 ? 1 : 0)));
+  const step = CARD_WIDTH + CARD_GAP;
+
+  return (
+    <div ref={areaRef} className="mt-7 w-full max-w-[920px] [@media(max-height:820px)]:mt-5">
+      <div className="mx-auto" style={{ width: shown * CARD_WIDTH + (shown - 1) * CARD_GAP, clipPath: 'inset(-28px 0px -28px 0px)' }}>
+        <ol
+          className="m-0 flex list-none p-0"
+          style={{ gap: CARD_GAP, transform: `translateX(${-first * step}px)`, transition: 'transform 700ms cubic-bezier(0.22, 0.7, 0.2, 1)' }}
+        >
+          {screens.map((screen, index) => (
+            <ScreenCard key={screen.id} card={screen} index={index} upNext={index === current + 1} hidden={index < first || index >= first + shown} />
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function ScreenCard({ card, index, upNext, hidden }: { card: LoadingScreenCard; index: number; upNext: boolean; hidden: boolean }) {
+  const active = card.state === 'active';
+  const done = card.state === 'done';
+  const percent = Math.round(Math.min(100, Math.max(0, card.percent)));
+  const footer = done ? 'Ready' : active ? 'In progress' : upNext ? 'Waiting slot' : 'Standby';
+  return (
+    <li
+      aria-hidden={hidden || !card.label || undefined}
+      className={`shrink-0 rounded-xl bg-white text-left ring-1 transition-shadow duration-500 ${
+        active ? 'shadow-[0_10px_28px_rgba(59,91,219,0.14)] ring-indigo-200' : 'shadow-[0_4px_16px_rgba(30,40,90,0.06)] ring-slate-200/70'
+      }`}
+      style={{ width: CARD_WIDTH, padding: CARD_PADDING }}
+    >
+      <div className="flex items-center justify-between gap-1.5">
+        <p className="m-0 flex min-w-0 items-baseline gap-1" title={card.label || undefined}>
+          <span className={`text-[10.5px] font-medium tabular-nums ${active ? 'text-blue-600' : 'text-slate-400'}`}>
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          {card.label
+            ? <span className="truncate text-[12px] font-medium text-slate-800">{card.label}</span>
+            : <span className="h-2 w-16 self-center rounded-full bg-slate-100" />}
+        </p>
+        <StatusPill state={card.state} percent={percent} />
+      </div>
+
+      <div
+        className="relative mt-2.5 overflow-hidden bg-slate-50 ring-1 ring-slate-100"
+        style={{ width: PANEL_WIDTH, height: PANEL_HEIGHT, borderRadius: PANEL_RADIUS }}
+      >
+        <PanelSkeleton variant={index % 2 === 0 ? 'overview' : 'form'} />
+        {card.preview && !(card.state === 'queued') && (
+          <div
+            className="absolute inset-0"
+            style={done ? undefined : { clipPath: `inset(0 0 ${100 - percent}% 0)` }}
+          >
+            {card.preview}
+          </div>
+        )}
+        {active && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 h-10" style={{ top: `calc(${percent}% - 40px)` }}>
+            <div className="h-full bg-gradient-to-b from-transparent to-blue-500/20" />
+            <div className="h-px bg-blue-500/70" />
+          </div>
+        )}
+        <span
+          className={`absolute left-1/2 top-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[10px] font-medium text-slate-500 shadow-sm ring-1 ring-slate-100 transition-opacity duration-500 ${
+            done ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          {active ? <Palette className="h-3 w-3" aria-hidden /> : <Clock3 className="h-3 w-3" aria-hidden />}
+          {active ? 'Tokenizing Design' : 'Pending Pipeline'}
+        </span>
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px] text-slate-400">
+        <span className="truncate">{card.code}</span>
+        <span className="shrink-0">{footer}</span>
+      </div>
+    </li>
+  );
+}
+
+function StatusPill({ state, percent }: { state: LoadingScreenCard['state']; percent: number }) {
+  const base = 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9.5px] font-medium';
+  if (state === 'done') {
+    return <span className={`${base} bg-blue-50 text-blue-600`}><span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden /> Done</span>;
+  }
+  if (state === 'active') {
+    return (
+      <span className={`${base} bg-blue-50 tabular-nums text-blue-600`}>
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" aria-hidden /> {percent}% Active
+      </span>
+    );
+  }
+  return <span className={`${base} bg-slate-100 text-slate-500`}><span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" aria-hidden /> Queued</span>;
+}
+
+/** Placeholder blocks inside a card until its screen is drawn. */
+function PanelSkeleton({ variant }: { variant: 'overview' | 'form' }) {
+  const bar = 'block rounded-full bg-slate-100';
+  const block = 'rounded-lg bg-white shadow-[0_1px_2px_rgba(30,40,90,0.05)]';
+  return (
+    <div aria-hidden className="absolute inset-0 flex flex-col gap-2.5 p-3">
+      {variant === 'overview' ? (
+        <>
+          <div className={`${block} p-3`}>
+            <div className="flex items-center justify-between"><span className={`${bar} h-1.5 w-14`} /><span className={`${bar} h-1.5 w-5`} /></div>
+            <span className="mt-4 block h-5 w-5 rounded-md bg-slate-100" />
+            <span className={`${bar} mt-5 h-1.5 w-24`} />
+            <span className={`${bar} mt-1.5 h-1.5 w-12`} />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className={`${block} grid h-9 place-items-center`}><span className="h-2.5 w-2.5 rounded-full bg-slate-100" /></div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          {[0, 1].map((item) => (
+            <React.Fragment key={item}>
+              {item === 1 && <span className="mx-auto block h-3 w-3 rounded-full bg-slate-100" />}
+              <div className={`${block} p-3`}>
+                <div className="flex items-center justify-between"><span className={`${bar} h-1.5 w-10`} /><span className={`${bar} h-1.5 w-8`} /></div>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="h-5 w-20 rounded-md bg-slate-100" /><span className="h-5 w-12 rounded-md bg-slate-100" />
+                </div>
+              </div>
+            </React.Fragment>
+          ))}
+        </>
+      )}
+      <div className="flex-1" />
+      <div className={`${block} flex items-center justify-between px-3 py-2.5`}>
+        <span className={`${bar} h-1.5 w-16`} /><span className={`${bar} h-1.5 w-6`} />
+      </div>
+    </div>
+  );
+}
+
+/** The dashboard sidebar as placeholders. */
+function SkeletonSidebar() {
+  const bar = 'block rounded-full bg-slate-100';
+  const items = [true, false, false, false, false];
+  return (
+    <div aria-hidden className="hidden w-[260px] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-5">
+        <span className="h-9 w-9 rounded-lg bg-slate-100" />
+        <span className="flex flex-col gap-1.5"><span className={`${bar} h-2.5 w-24`} /><span className={`${bar} h-2 w-14`} /></span>
+      </div>
+      <div className="flex-1 px-3 pt-4">
+        <div className="flex h-9 items-center justify-between rounded-lg bg-slate-100/80 px-3">
+          <span className="h-2 w-28 rounded-full bg-slate-200/70" /><span className="h-3 w-3 rounded bg-slate-200/70" />
+        </div>
+        <span className={`${bar} mx-2 mt-6 h-2 w-14`} />
+        <div className="mt-3 space-y-1.5">
+          {items.map((highlight, index) => (
+            <div key={index} className={`flex h-9 items-center gap-3 rounded-lg px-3 ${highlight ? 'bg-indigo-50' : ''}`}>
+              <span className={`h-3.5 w-3.5 rounded ${highlight ? 'bg-indigo-100' : 'bg-slate-100'}`} />
+              <span className={`h-2 rounded-full ${highlight ? 'bg-indigo-100' : 'bg-slate-100'}`} style={{ width: [72, 96, 110, 70, 84][index] }} />
+            </div>
+          ))}
+        </div>
+        <span className={`${bar} mx-2 mt-6 h-2 w-16`} />
+        <div className="mt-3 space-y-1.5">
+          {[76, 98, 60].map((width, index) => (
+            <div key={index} className="flex h-9 items-center gap-3 rounded-lg px-3">
+              <span className="h-3.5 w-3.5 rounded bg-slate-100" /><span className="h-2 rounded-full bg-slate-100" style={{ width }} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="m-3 flex h-9 items-center justify-between rounded-lg bg-slate-100/80 px-3">
+        <span className="h-2 w-16 rounded-full bg-slate-200/70" /><span className="h-2 w-12 rounded-full bg-slate-200/70" />
+      </div>
+    </div>
+  );
+}
+
+/** The dashboard top bar as placeholders. */
+function SkeletonTopbar() {
+  const bar = 'block rounded-full bg-slate-100';
+  return (
+    <div aria-hidden className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-100 bg-white px-4 md:px-8">
+      <div className="flex items-center gap-2">
+        <span className={`${bar} h-2.5 w-32`} />
+        <span className={`${bar} hidden h-2.5 w-14 sm:block`} />
+        <span className="ml-1 hidden h-6 items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 sm:inline-flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-indigo-200" /><span className="h-1.5 w-20 rounded-full bg-indigo-100" />
+        </span>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="hidden h-8 w-44 items-center justify-between rounded-lg bg-slate-100/80 px-3 md:flex">
+          <span className="h-1.5 w-20 rounded-full bg-slate-200/70" /><span className="h-3 w-7 rounded bg-slate-200/70" />
+        </span>
+        <span className="hidden h-8 w-8 rounded-lg bg-slate-100 sm:block" />
+        <span className="hidden flex-col items-end gap-1.5 sm:flex"><span className={`${bar} h-2 w-20`} /><span className={`${bar} h-1.5 w-28`} /></span>
+        <span className="h-8 w-8 rounded-full bg-slate-100" />
+      </div>
+    </div>
+  );
+}

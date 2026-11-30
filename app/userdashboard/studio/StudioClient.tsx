@@ -48,6 +48,11 @@ import { EDITABLE_SCHEMA } from './editable-schema';
 import AssetTab, { draggedAssetId, isAssetDrag, type AssetItem } from './assettab';
 import { PluginsPanel, type PluginImage } from './plugins';
 import { LottiePlayer } from './lottie-player';
+import { registerTemplate } from './template-registry';
+import { StudioTemplateLookContext, useStudioTemplateTheme, type StudioTemplateLook } from './template-module';
+import { TemplateNavBar } from '../templates/template-render';
+import { colorOf, fillOf } from '../templates/template-theme';
+import { readTemplateDoc, type TemplateDoc } from '../templates/template-types';
 import { lottieDataFor, type LottieSpec } from './lottie-presets';
 import {
   LayoutTab, autoLayoutCss, layoutSize, layoutWrapperStyle, type LayoutFields,
@@ -58,6 +63,7 @@ import {
   type LogicMap, type LogicState, type LogicTrigger,
 } from './logictab';
 import { getPath } from '@/utils/helper';
+import { takeGeneratedNotice } from './ai-generation';
 import { TopBar, type DeviceType, type SaveStatus, type StudioMode } from './topbar';
 import {
   AlignmentGuides, SNAP_DISTANCE_PX, createSnapSession, elementRect, unionRect,
@@ -460,7 +466,12 @@ type StudioDesign = {
   workspaceShapes: WorkspaceShape[];
   logic: LogicMap;
 } & EditOverridesSnapshot;
-type SavedBuildData = { design?: Partial<StudioDesign>; comments?: CanvasComment[] };
+type SavedBuildData = {
+  design?: Partial<StudioDesign>;
+  comments?: CanvasComment[];
+  /** The app template the build was made from; its components are drawn from it. */
+  template?: unknown;
+};
 const UNDO_LIMIT = 60;
 /** How long editing must pause before the build is auto-saved. */
 const AUTO_SAVE_DELAY_MS = 1200;
@@ -2876,6 +2887,9 @@ function Canvas({
   const suppressCanvasClickRef = React.useRef(false);
   const workspaceShapeIdRef = React.useRef(0);
   const edit = useEdit();
+  // Builds made from an app template use its screen colour and tab bar.
+  const template = React.useContext(StudioTemplateLookContext)?.doc ?? null;
+  const templateTheme = useStudioTemplateTheme(template, accent, isDark);
 
   /*
    * Figma-style viewport: the phone and every workspace object live in one
@@ -4619,7 +4633,13 @@ function Canvas({
           ) : null}
 
           <div className={`${outfit.className} relative flex w-full flex-col overflow-hidden transition-colors duration-300 ${screenRadius} ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-[#F7F8FF] text-slate-900'}`}
-            style={{ height: dims.h }}>
+            style={{
+              height: dims.h,
+              ...(template && templateTheme ? {
+                background: fillOf(template.screen.bg, templateTheme),
+                color: colorOf(template.screen.text, templateTheme),
+              } : {}),
+            }}>
 
             <div className={`flex h-8 shrink-0 items-end justify-between px-6 pb-1 text-[8px] font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
               <span>09:41</span>
@@ -4700,7 +4720,18 @@ function Canvas({
               </div>
             </div>
 
-            <BottomDockTabBar activePage={activePage} isDark={isDark} onNavTab={onNavTab} />
+            {template?.nav && templateTheme ? (
+              !(template.nav.hideOn ?? []).includes(activePage) && (
+                <TemplateNavBar
+                  nav={template.nav}
+                  pageId={activePage}
+                  theme={templateTheme}
+                  onTab={(tab) => { if (tab in TAB_TO_PAGE) onNavTab(tab as TabId); }}
+                />
+              )
+            ) : (
+              <BottomDockTabBar activePage={activePage} isDark={isDark} onNavTab={onNavTab} />
+            )}
           </div>
         </div>
         </div>
@@ -7094,6 +7125,12 @@ export default function StudioClient() {
   const [buttonRadius, setButtonRadius] = useState<RadiusMode>('rounded');
   const [isDark, setIsDark] = useState(false);
   const radius = RADII[buttonRadius];
+  // Template builds also follow the look's accent, font and text size (null = the template's own).
+  const [brandAccent, setBrandAccent] = useState<string | null>(null);
+  const [brandFont, setBrandFont] = useState<string | null>(null);
+  const [textSize, setTextSize] = useState<'standard' | 'large' | null>(null);
+  /** The app template the build was made from, if any. */
+  const [template, setTemplate] = useState<TemplateDoc | null>(null);
 
   const [balance] = useState(INITIAL_BALANCE);
   const [income] = useState(INITIAL_INCOME);
@@ -7122,6 +7159,19 @@ export default function StudioClient() {
   const [leftView, setLeftView] = useState<LeftView>('navigator');
   // Logic tab: triggers, rules and routing per component / sub-component.
   const [logic, setLogic] = useState<LogicMap>({});
+
+  const templateLook = React.useMemo<StudioTemplateLook | null>(() => (template ? {
+    doc: template,
+    accent: brandAccent ?? template.look.accent,
+    font: brandFont ?? template.look.font,
+    textSize: textSize ?? template.look.textSize,
+    shape: buttonRadius,
+    vars: {
+      brand: project?.name ?? template.name,
+      cur: project?.currency?.symbol ?? '$',
+      code: project?.currency?.code ?? 'USD',
+    },
+  } : null), [template, brandAccent, brandFont, textSize, buttonRadius, project]);
 
   // The app design: what Save progress stores and what undo/redo steps through.
   const design: StudioDesign = {
@@ -7155,18 +7205,35 @@ export default function StudioClient() {
     const saved = loadStudioBuild(active?.id ?? null);
     /* eslint-disable react-hooks/set-state-in-effect -- one-time load from browser storage */
     setProject(active);
+    const data = saved?.data as SavedBuildData | undefined;
+    // A build made from an app template draws its components from the template saved with it.
+    const savedTemplate = data && typeof data === 'object' ? readTemplateDoc(data.template) : null;
+    if (savedTemplate) registerTemplate(savedTemplate);
+    setTemplate(savedTemplate);
     if (active?.look) {
       setAccentColor(active.look.primary);
       setButtonRadius(active.look.shape);
       // "Dual" apps open in light mode.
       setIsDark(active.look.appearance === 'dark');
+      setBrandAccent(active.look.accent ?? null);
+      setBrandFont(active.look.font ?? null);
+      setTextSize(active.look.textSize ?? null);
+    } else if (savedTemplate) {
+      setAccentColor(savedTemplate.look.primary);
+      setButtonRadius(savedTemplate.look.shape);
+      setIsDark(savedTemplate.look.appearance === 'dark');
     }
-    const data = saved?.data as SavedBuildData | undefined;
     if (data && typeof data === 'object') {
       if (data.design && typeof data.design === 'object') applyDesign(data.design);
       if (Array.isArray(data.comments)) setComments(data.comments);
       const at = Date.parse(saved?.savedAt ?? '');
       setLastSave({ at: Number.isNaN(at) ? null : at, failed: false });
+    }
+    // Screens just generated in the Product Builder are announced once.
+    const generated = active ? takeGeneratedNotice(active.id) : null;
+    if (generated) {
+      setStudioNotice(generated);
+      window.setTimeout(() => setStudioNotice((current) => (current === generated ? null : current)), 6000);
     }
     setBuildLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -7232,7 +7299,7 @@ export default function StudioClient() {
   const writeBuild = (announce: boolean) => {
     if (!buildLoaded) return;
     try {
-      const data: SavedBuildData = { design, comments };
+      const data: SavedBuildData = { design, comments, ...(template ? { template } : {}) };
       const savedAt = Date.parse(saveStudioBuild(project?.id ?? null, data));
       setBaselineJson(buildJson);
       setLastSave({ at: savedAt, failed: false });
@@ -7319,6 +7386,7 @@ export default function StudioClient() {
     openAlerts: () => goToPage('notifications'), signIn: () => goToPage('home'),
     skipSignIn: () => goToPage('home'), quickSignIn: () => goToPage('home'),
     toggleFreeze: () => setIsCardFrozen((v) => !v),
+    goTo: (page) => { if (PAGES.some((item) => item.id === page)) goToPage(page as PageId); },
   };
 
   const liveCtx: ViewCtx = {
@@ -7916,6 +7984,7 @@ export default function StudioClient() {
 
   return (
     <EditProvider value={editState}>
+      <StudioTemplateLookContext.Provider value={templateLook}>
       <div className={`${urbanist.className} flex h-screen w-full flex-col overflow-hidden bg-[#F3F4F8] text-slate-900`}>
         {createdDragId && (
           <CreatedDragPreview key={createdDragId} id={createdDragId} ctx={{ ...liveCtx, interactive: false, actions: noopActions }} />
@@ -8114,6 +8183,7 @@ export default function StudioClient() {
           />
         </div>
       </div>
+      </StudioTemplateLookContext.Provider>
     </EditProvider>
   );
 }

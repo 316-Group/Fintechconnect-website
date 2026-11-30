@@ -24,6 +24,12 @@ html[data-dashboard-theme="dark"] {
   color-scheme: dark;
   background-color: #242424;
   --dash-surface: #2c2c2c;
+  /* The full-screen "Preparing your workspace" / "Generating your app" overlay. */
+  --studio-loading-bg: rgba(36, 36, 36, 0.97);
+  --studio-loading-track: #3a3f5c;
+  /* The screen-by-screen build loader: page behind the cards and its large circle. */
+  --studio-loading-page: #242424;
+  --studio-loading-circle: rgba(255, 255, 255, 0.025);
 
   /* shadcn tokens (default borders, inputs, focus rings) */
   --background: #242424;
@@ -608,6 +614,12 @@ html[data-dashboard-theme="dark"] [data-theme-keep] {
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .hover\:bg-\[\#E3E6F7\]:where(:not([data-theme-keep], [data-theme-keep] *)):hover { background-color: #3d3d3d; }
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .bg-\[\#DCE1FF\]:where(:not([data-theme-keep], [data-theme-keep] *)) { background-color: #34406a; }
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .hover\:bg-\[\#DCE1FF\]:where(:not([data-theme-keep], [data-theme-keep] *)):hover { background-color: #34406a; }
+  /* Layout tab: charcoal accents on neutral greys. */
+  :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .bg-\[\#F1F1F1\]:where(:not([data-theme-keep], [data-theme-keep] *)) { background-color: #333333; }
+  :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .bg-\[\#E4E4E4\]:where(:not([data-theme-keep], [data-theme-keep] *)) { background-color: #3d3d3d; }
+  :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .bg-\[\#2B2B2B\]:where(:not([data-theme-keep], [data-theme-keep] *)) { background-color: #525252; }
+  :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .text-\[\#2B2B2B\]:where(:not([data-theme-keep], [data-theme-keep] *)) { color: #ededed; }
+  :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .focus\:ring-\[\#2B2B2B\]:where(:not([data-theme-keep], [data-theme-keep] *)):focus { --tw-ring-color: #a3a3a3; }
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .bg-\[\#eee4ff\]:where(:not([data-theme-keep], [data-theme-keep] *)) { background-color: #3d3354; }
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .hover\:bg-\[\#eee4ff\]:where(:not([data-theme-keep], [data-theme-keep] *)):hover { background-color: #3d3354; }
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .bg-\[\#d0c8d8\]:where(:not([data-theme-keep], [data-theme-keep] *)) { background-color: #4a4452; }

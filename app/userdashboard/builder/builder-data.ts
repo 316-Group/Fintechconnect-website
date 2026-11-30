@@ -1,3 +1,4 @@
+
 /* The choices offered by the Product Builder guide: app themes, colour palettes, fonts and prompt ideas. */
 
 import type { AppLook } from "../products/projectrecords";
