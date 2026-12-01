@@ -8,26 +8,70 @@ import type { AppLook } from "../products/projectrecords";
 export type AppTheme = {
   id: string;
   name: string;
+  /** One or two sentences for the theme's card. */
+  description: string;
   components: number;
   /** Preview picture. These reuse the template screenshots for now; swap in each theme's own. */
   image: string;
 };
 
+/**
+ * How many screens the Studio builds for a theme without a template (its standard screens,
+ * PAGES in studio/phone-cards). Themes with a template have the template's screens.
+ */
+export const STUDIO_SCREENS = 11;
+
 const PREVIEWS = ["/dashboard/template1.png", "/dashboard/template2.png", "/dashboard/template3.png"];
 
 export const APP_THEMES: AppTheme[] = [
-  { id: "digital-banking", name: "Digital Banking App", components: 184 },
-  { id: "neobank-dashboard", name: "Neobank Web Dashboard", components: 162 },
-  { id: "business-banking", name: "Business Banking Portal", components: 148 },
-  { id: "psp-merchant", name: "PSP Merchant Console", components: 171 },
-  { id: "payment-checkout", name: "Payment Gateway Checkout", components: 96 },
-  { id: "fintech-super-app", name: "Fintech Super App", components: 212 },
-  { id: "wealth-investing", name: "Wealth & Investing UI", components: 158 },
-  { id: "lending-bnpl", name: "Lending & BNPL App", components: 134 },
-  { id: "card-issuing", name: "Card Issuing Portal", components: 127 },
-  { id: "remittance", name: "Remittance & Payouts", components: 119 },
-  { id: "crypto-wallet", name: "Crypto Wallet", components: 184 },
-  { id: "expense-management", name: "Expense Management", components: 141 },
+  {
+    id: "digital-banking", name: "Digital Banking App", components: 184,
+    description: "Friendly mobile banking with a bold balance card, quick transfers, spending insights and savings goals for everyday customers.",
+  },
+  {
+    id: "neobank-dashboard", name: "Neobank Web Dashboard", components: 162,
+    description: "Data-rich web dashboard for neobanks, with account overviews, card controls, cash-flow analytics and real-time activity.",
+  },
+  {
+    id: "business-banking", name: "Business Banking Portal", components: 148,
+    description: "Multi-user business banking with approval flows, bulk payments, invoicing and treasury views for growing companies.",
+  },
+  {
+    id: "psp-merchant", name: "PSP Merchant Console", components: 171,
+    description: "Merchant console for payment providers, with live transaction monitoring, settlements, refunds and dispute handling.",
+  },
+  {
+    id: "payment-checkout", name: "Payment Gateway Checkout", components: 96,
+    description: "Conversion-focused checkout with saved cards, digital wallets, local payment methods and clear confirmation steps.",
+  },
+  {
+    id: "fintech-super-app", name: "Fintech Super App", components: 212,
+    description: "All-in-one super app bringing payments, bills, top-ups, rewards and lifestyle services together on one home screen.",
+  },
+  {
+    id: "wealth-investing", name: "Wealth & Investing UI", components: 158,
+    description: "Calm, premium investing experience with portfolio performance, watchlists, recurring buys and goal-based plans.",
+  },
+  {
+    id: "lending-bnpl", name: "Lending & BNPL App", components: 134,
+    description: "Clear lending and buy-now-pay-later journeys with instant eligibility checks, repayment schedules and reminders.",
+  },
+  {
+    id: "card-issuing", name: "Card Issuing Portal", components: 127,
+    description: "Card programme portal for issuing virtual and physical cards, setting spend controls and tracking authorisations.",
+  },
+  {
+    id: "remittance", name: "Remittance & Payouts", components: 119,
+    description: "Cross-border transfers made simple, with live FX quotes, saved recipients, delivery tracking and instant payouts.",
+  },
+  {
+    id: "crypto-wallet", name: "Crypto Wallet", components: 184,
+    description: "High-contrast crypto interface engineered for high-frequency trading, multi-asset custodial wallets, and instant swaps.",
+  },
+  {
+    id: "expense-management", name: "Expense Management", components: 141,
+    description: "Team spend management with corporate cards, receipt capture, policy rules and approval workflows in one place.",
+  },
 ].map((theme, index) => ({ ...theme, image: PREVIEWS[index % PREVIEWS.length] }));
 
 /* -------------------------------- Palettes -------------------------------- */

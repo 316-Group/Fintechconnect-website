@@ -222,6 +222,25 @@ function labelFor(id: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/**
+ * An icon as the Studio places it, for the AI Copilot: single-colour icons stay recolourable,
+ * starting in `color`. Null if Iconify has no such icon; rejects if Iconify can't be reached.
+ * Only the icon's id is sent to Iconify.
+ */
+export async function loadIconImage(id: string, size: number, color: string): Promise<PluginImage | null> {
+  if (!shapeCache.has(id)) await loadShapes([id], new AbortController().signal);
+  const shape = shapeCache.get(id);
+  if (!shape) return null;
+  const mono = isMonochrome(shape);
+  return {
+    name: `${labelFor(id)} icon`,
+    url: svgDataUrl(buildSvg(shape, size, mono ? color : undefined)),
+    w: size,
+    h: size,
+    iconColor: mono ? color : undefined,
+  };
+}
+
 /** "arrow-left-right" → "ArrowLeftRightIcon" */
 function componentNameFor(id: string) {
   const pascal = splitId(id).name

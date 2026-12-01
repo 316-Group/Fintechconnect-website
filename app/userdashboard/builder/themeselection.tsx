@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Check, Eye } from "lucide-react";
+import { ArrowRight, Eye, MonitorSmartphone, Shapes } from "lucide-react";
 import { getPath } from "@/utils/helper";
-import { APP_THEMES } from "./builder-data";
+import { APP_THEMES, STUDIO_SCREENS } from "./builder-data";
 import { PRIMARY_BUTTON, StepBreadcrumb, StepFooter } from "./step-chrome";
 import { loadTemplate, loadTemplateIndex } from "../templates/template-store";
 import { TemplateCover, TemplatePreviewDialog } from "../templates/TemplatePreview";
 import type { TemplateDoc, TemplateIndexEntry } from "../templates/template-types";
 
 type ThemeTemplate = { entry: TemplateIndexEntry; doc: TemplateDoc };
+
+/** Soft backgrounds behind the card covers, taken in turn. */
+const COVER_TINTS = ["#E9E6FD", "#C9F2E2", "#DDEAFE", "#FDE9DA"];
 
 /** The templates in public/templates, by app theme (empty until loaded, or if loading fails). */
 function useThemeTemplates(): Record<string, ThemeTemplate> {
@@ -65,8 +68,8 @@ export default function ThemeSelection({
         finished design, in the colours, font and button style you pick next.
       </p>
 
-      <div role="radiogroup" aria-label="App theme" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {APP_THEMES.map((theme) => {
+      <div role="radiogroup" aria-label="App theme" className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {APP_THEMES.map((theme, index) => {
           const selected = theme.id === selectedId;
           const template = templates[theme.id];
           return (
@@ -77,13 +80,16 @@ export default function ThemeSelection({
                 aria-checked={selected}
                 onClick={() => setSelectedId(theme.id)}
                 onDoubleClick={() => continueWith(theme.id)}
-                className={`group relative block w-full overflow-hidden rounded-xl bg-white text-left transition-all ${
+                className={`group relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left transition-all ${
                   selected
-                    ? "border-2 border-[#0040DF] shadow-[0_6px_18px_rgba(0,64,223,0.12)]"
-                    : "border-2 border-transparent ring-1 ring-slate-200 hover:ring-slate-300"
+                    ? "border-2 border-[#0040DF] shadow-[0_8px_24px_rgba(0,64,223,0.12)]"
+                    : "border-2 border-slate-200 hover:border-slate-300"
                 }`}
               >
-                <div className="relative h-36 overflow-hidden bg-gradient-to-br from-[#E9E4FF] via-[#EEF0FF] to-[#DCE6FF]">
+                <div
+                  className="relative h-56 shrink-0 overflow-hidden"
+                  style={{ backgroundColor: COVER_TINTS[index % COVER_TINTS.length] }}
+                >
                   {template ? (
                     <TemplateCover doc={template.doc} pages={template.entry.cover} />
                   ) : (
@@ -91,22 +97,29 @@ export default function ThemeSelection({
                     <img
                       src={getPath(theme.image)}
                       alt=""
-                      className="absolute inset-x-[12%] top-3 h-[calc(100%-12px)] w-[76%] rounded-t-md object-cover object-top shadow-sm transition-transform duration-300 group-hover:scale-[1.02]"
+                      className="absolute inset-x-[8%] top-1/2 aspect-[16/10] w-[84%] -translate-y-1/2 rounded-lg object-cover object-top shadow-[0_10px_24px_rgba(20,20,60,0.18)] transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   )}
-                  {selected && (
-                    <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#0040DF] text-white shadow">
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                  )}
                 </div>
-                <div className="border-t border-slate-100 px-4 py-3">
-                  <p className="text-sm font-semibold text-slate-900">{theme.name}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {template
-                      ? `${template.entry.name} template · ${template.entry.screens} screens`
-                      : `${theme.components} components`}
-                  </p>
+                <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+                  <div className="flex min-h-7 items-center justify-between gap-3">
+                    <p className="truncate text-lg font-semibold text-slate-900">{theme.name}</p>
+                    {/* Room for the Preview button, which sits over the card (it can't be inside this one). */}
+                    {template && <span aria-hidden className="w-20 shrink-0" />}
+                  </div>
+                  <p className="mt-2 text-[14px] leading-relaxed text-slate-600">{theme.description}</p>
+                  <div className="mt-auto pt-4">
+                    <div className="flex items-center justify-around gap-3 rounded-xl bg-slate-50 px-3 py-3 text-[13px] font-medium text-slate-700">
+                      <span className="inline-flex items-center gap-2">
+                        <MonitorSmartphone className="h-4 w-4 text-[#0040DF]" aria-hidden />
+                        {template?.entry.screens ?? STUDIO_SCREENS} Screens
+                      </span>
+                      <span className="inline-flex items-center gap-2">
+                        <Shapes className="h-4 w-4 text-violet-600" aria-hidden />
+                        {theme.components} Components
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </button>
               {template && (
@@ -114,9 +127,10 @@ export default function ThemeSelection({
                   type="button"
                   onClick={() => setPreviewThemeId(theme.id)}
                   aria-label={`Preview the ${template.entry.name} template for ${theme.name}`}
-                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  // Lines up with the name: card border (2px) + cover (h-56) + padding (pt-4).
+                  className="absolute right-4 top-[242px] inline-flex h-7 items-center gap-1.5 rounded-lg px-1.5 text-[15px] font-medium text-[#0040DF] transition-colors hover:bg-[#0040DF]/5"
                 >
-                  <Eye className="h-3.5 w-3.5" aria-hidden /> Preview
+                  <Eye className="h-[18px] w-[18px]" aria-hidden /> Preview
                 </button>
               )}
             </div>

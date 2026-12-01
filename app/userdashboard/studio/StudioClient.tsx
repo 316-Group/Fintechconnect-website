@@ -80,6 +80,12 @@ import {
 import {
   TemplateNavigator, partDisplayName, templateNavigatorPages, templatePageLabel,
 } from './template-navigator';
+import { CopilotPanel, CopilotSession, type CopilotHost, type CopilotToolOutcome } from './copilot';
+import { loadIconImage } from './plugin-iconify';
+import {
+  readAddComponent, readCreateLayers, readEditComponent, readIds, readPageId, readQuery, readUpdateLayers,
+  type CopilotComponentEdit, type CopilotLayerUpdate, type CopilotNewLayer, type CopilotStyle,
+} from '@/lib/studio-copilot-shared';
 
 const urbanist = Urbanist({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], display: 'swap' });
 const outfit = Outfit({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' });
@@ -856,8 +862,8 @@ const CSS_HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 /* ═══════════════════════════ IconRail ═══════════════════════════ */
 
-/** What the left pane shows: the navigator (pages, components, assets) or the plugins panel. */
-type LeftView = 'navigator' | 'plugins';
+/** What the left pane shows: the navigator (pages, components, assets), the plugins panel or the AI Copilot. */
+type LeftView = 'navigator' | 'plugins' | 'copilot';
 
 function IconRail({ view, onView }: { view: LeftView; onView: (view: LeftView) => void }) {
   const items: { Icon: IconType; label: string; view?: LeftView; badge?: number }[] = [
@@ -866,6 +872,7 @@ function IconRail({ view, onView }: { view: LeftView; onView: (view: LeftView) =
     { Icon: Workflow, label: 'App flow' },
     { Icon: Palette, label: 'Theme' },
     { Icon: ShieldCheck, label: 'Compliance', badge: 2 },
+    { Icon: Sparkles, label: 'AI Copilot', view: 'copilot' },
   ];
   return (
     <aside className="flex w-14 shrink-0 flex-col items-center border-r border-slate-200 bg-white py-2">
@@ -2197,7 +2204,8 @@ function CanvasTextField({
       style={{
         // Hovering a text box shows the move cursor (as over other objects), even while typing.
         cursor: 'move',
-        minWidth: 2,
+        // Centred or right-aligned text lines up across the layer's whole width.
+        minWidth: box.textAlign === 'center' || box.textAlign === 'right' ? '100%' : 2,
         minHeight: '1.2em',
         ...fontStyle,
       }}
@@ -2681,10 +2689,20 @@ function PageCanvas({
   const isFrameId = (id: string) => id.startsWith('frame-');
   const levels = stackLevels(modules, parentOf, isFrameId);
   const groups = showGroups ? canvasGroups(modules, parentOf, isFrameId) : [];
+  // Placed objects don't make the page taller by themselves, so without this the lowest
+  // ones could never scroll up past the tab bar. (Text has no stored height: allow for one.)
+  const lowestObject = modules.reduce((lowest, id) => {
+    if (!canvasInsertTypeForId(id)) return lowest;
+    const box = boxes[id] ?? {};
+    return Math.max(lowest, (box.y ?? 0) + (box.h ?? 48));
+  }, 0);
 
   return (
     // `isolate` keeps the objects' draw-order z-indexes inside the page.
     <div className="relative isolate min-h-full space-y-3 pb-20">
+      {lowestObject > 0 && (
+        <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 w-px" style={{ height: lowestObject + 80 }} />
+      )}
       {groups.map((ids) => (
         <GroupOutline
           key={ids[0]}
@@ -4698,6 +4716,8 @@ function Canvas({
               className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-3 pb-20 pt-1">
               <div
                 ref={drawAreaRef}
+                // The AI Copilot measures the screen's layers from here.
+                data-copilot-page
                 onMouseDownCapture={(event) => startCanvasDrawing(event, 'phone')}
                 onClick={(e) => {
                   if (suppressCanvasClickRef.current) {
@@ -7960,6 +7980,587 @@ export default function StudioClient() {
 
   const workspaceShapeSelection = workspaceShapes.find((shape) => shape.id === selectedWorkspaceShapeId) ?? null;
 
+  /* ── AI Copilot: runs the Copilot's tools against the build ── */
+
+  const [copilotSession] = useState(() => new CopilotSession());
+  /**
+   * The latest build. The Copilot's tools run between renders (around network requests and
+   * paints), so they read and write the build here and update React state alongside.
+   */
+  const copilotLive = useRef({ pageModules, boxes, activePage, overrides, designJson });
+  useLayoutEffect(() => {
+    copilotLive.current = { pageModules, boxes, activePage, overrides, designJson };
+  });
+
+  const copilotSetModules = (page: PageId, ids: ModuleId[]) => {
+    copilotLive.current.pageModules = { ...copilotLive.current.pageModules, [page]: ids };
+    setPageModules((previous) => ({ ...previous, [page]: ids }));
+  };
+  /** Sets (or, with null, removes) these boxes, leaving the others alone. */
+  const copilotPatchBoxes = (patch: Record<string, ModuleBox | null>) => {
+    const apply = (source: Record<string, ModuleBox>) => {
+      const next = { ...source };
+      Object.entries(patch).forEach(([id, box]) => {
+        if (box) next[id] = box;
+        else delete next[id];
+      });
+      return next;
+    };
+    copilotLive.current.boxes = apply(copilotLive.current.boxes);
+    setBoxes(apply);
+  };
+  /** Resolves once React has drawn the latest changes. */
+  const copilotPaint = () => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+  const copilotPageName = (page: PageId) => templatePageLabel(template, page)
+    ?? PAGES.find((item) => item.id === page)?.label ?? page;
+  const copilotRound = (value: number) => Math.round(value * 10) / 10;
+
+  /** Where these objects are drawn in the phone, in screen px (from the screen's top-left). */
+  const copilotRects = (ids: string[]) => {
+    const rects = new Map<string, { x: number; y: number; width: number; height: number }>();
+    const area = document.querySelector<HTMLElement>('[data-copilot-page]');
+    if (!area) return rects;
+    const bounds = area.getBoundingClientRect();
+    const scale = bounds.width / (area.offsetWidth || 1) || 1;
+    ids.forEach((id) => {
+      const element = area.querySelector<HTMLElement>(`[data-module-id="${CSS.escape(id)}"]`);
+      if (!element) return;
+      const rect = element.getBoundingClientRect();
+      rects.set(id, {
+        x: copilotRound((rect.left - bounds.left) / scale),
+        y: copilotRound((rect.top - bounds.top) / scale),
+        width: copilotRound(rect.width / scale),
+        height: copilotRound(rect.height / scale),
+      });
+    });
+    return rects;
+  };
+
+  const copilotLayerType = (id: string, box: ModuleBox): string => {
+    if (id.startsWith('frame-')) return 'frame';
+    if (id.startsWith('shape-text-')) return 'text';
+    if (id.startsWith('shape-rect-')) return 'rectangle';
+    if (id.startsWith('shape-circle-')) return 'ellipse';
+    if (id.startsWith('asset-')) return box.iconColor !== undefined || /icon$/i.test(box.assetName ?? '') ? 'icon' : 'image';
+    return canvasInsertTypeForId(id)?.replace(/^shape-/, '') ?? 'layer';
+  };
+
+  /** The frame a layer sits in, if that frame is on the same screen. */
+  const copilotParentOf = (box: ModuleBox, modules: ModuleId[]) =>
+    box.frameId && modules.includes(box.frameId as ModuleId) ? box.frameId : undefined;
+
+  /** A layer as Claude sees it: position from its parent frame, size as drawn, and its look. */
+  const copilotDescribeLayer = (id: string, rendered?: { width: number; height: number }) => {
+    const { boxes: liveBoxes, pageModules: liveModules, activePage: page } = copilotLive.current;
+    const box = liveBoxes[id] ?? {};
+    const type = copilotLayerType(id, box);
+    const parent = copilotParentOf(box, liveModules[page] ?? []);
+    const parentBox = parent ? liveBoxes[parent] ?? {} : {};
+    const layer: Record<string, unknown> = { id, type };
+    if (box.name) layer.name = box.name;
+    if (parent) layer.parent = parent;
+    layer.x = copilotRound((box.x ?? 0) - (parentBox.x ?? 0));
+    layer.y = copilotRound((box.y ?? 0) - (parentBox.y ?? 0));
+    // Text grows with its text, so its drawn size is the one that matters.
+    layer.width = type === 'text' ? rendered?.width ?? box.w : box.w ?? rendered?.width;
+    layer.height = type === 'text' ? rendered?.height ?? box.h : box.h ?? rendered?.height;
+    if (type === 'text') {
+      Object.assign(layer, {
+        text: box.text ?? '',
+        fontSize: Number.parseFloat(String(box.fontSize ?? 16)) || 16,
+        fontWeight: Number(box.fontWeight ?? 400) || 400,
+        color: box.textColor ?? TEXT_LAYER_DEFAULT_COLOR,
+        ...(box.textAlign ? { align: box.textAlign } : {}),
+        ...(box.lineHeight !== undefined ? { lineHeight: box.lineHeight } : {}),
+        ...(box.textStyle?.letterSpacing !== undefined ? { letterSpacing: Number.parseFloat(String(box.textStyle.letterSpacing)) } : {}),
+        ...(box.textStyle?.textTransform === 'uppercase' ? { uppercase: true } : {}),
+        ...(box.fontStyle === 'italic' ? { italic: true } : {}),
+      });
+    }
+    if (type === 'icon') Object.assign(layer, { icon: box.assetName ?? 'Icon', ...(box.iconColor ? { color: box.iconColor } : {}) });
+    if (box.fillGradient) {
+      layer.gradient = { from: box.fillGradient.startColor, to: box.fillGradient.endColor, angle: box.fillGradient.angle };
+    } else if (box.fillType === 'color' && box.fillColor) {
+      layer.fill = box.fillColor;
+    } else if (type !== 'text' && type !== 'icon') {
+      layer.fill = 'none';
+    }
+    if (box.cornerRadius) layer.radius = box.cornerRadius.topLeft;
+    else if (box.shapeType) layer.radius = box.shapeType === 'pill' ? 999 : box.shapeType === 'sharp' ? 0 : 16;
+    if (box.strokeWidth) {
+      Object.assign(layer, { stroke: box.strokeColor ?? '#000000', strokeWidth: box.strokeWidth, ...(box.strokeStyle && box.strokeStyle !== 'solid' ? { strokeStyle: box.strokeStyle } : {}) });
+    }
+    if (box.opacity !== undefined && box.opacity !== 100) layer.opacity = box.opacity;
+    if (box.rotation) layer.rotation = box.rotation;
+    if (box.effectType === 'shadow') {
+      layer.effect = { type: 'shadow', x: box.shadowX ?? 0, y: box.shadowY ?? 4, blur: box.shadowBlur ?? 8, color: box.shadowColor ?? 'rgba(0,0,0,0.2)' };
+    } else if (box.effectType === 'glassmorphism') {
+      layer.effect = { type: 'glass', blur: box.glassBlur ?? 10 };
+    } else if (box.effectType === 'blur') {
+      layer.effect = { type: 'blur', blur: box.layerBlur ?? 4 };
+    }
+    return layer;
+  };
+
+  /** A library component as Claude sees it: where it is and its editable text and colours. */
+  const copilotDescribeComponent = (id: ModuleId, rect?: { x: number; y: number; width: number; height: number }) => {
+    const schema = EDITABLE_SCHEMA[id];
+    const edits = copilotLive.current.overrides[id];
+    const box = copilotLive.current.boxes[id] ?? {};
+    const clip = (text: string) => (text.length > 140 ? `${text.slice(0, 139)}…` : text);
+    return {
+      id,
+      title: moduleFor(id)?.title ?? id,
+      ...(rect ?? {}),
+      text: (schema?.text ?? []).slice(0, 40).map((field) => ({
+        slot: field.slot, label: field.label, value: clip(edits?.text[field.slot] ?? field.defaultValue),
+      })),
+      colors: (schema?.colors ?? []).slice(0, 40).map((field) => ({
+        slot: field.slot, label: field.label, value: edits?.colors[field.slot] ?? field.defaultValue,
+      })),
+      ...(box.fillGradient ? { gradient: { from: box.fillGradient.startColor, to: box.fillGradient.endColor, angle: box.fillGradient.angle } }
+        : box.fillType === 'color' && box.fillColor ? { fill: box.fillColor } : {}),
+      ...(box.cornerRadius ? { radius: box.cornerRadius.topLeft } : {}),
+    };
+  };
+
+  /** The open screen as get_screen reports it. */
+  const copilotScreenState = async () => {
+    await copilotPaint();
+    const { pageModules: liveModules, activePage: page } = copilotLive.current;
+    const ids = liveModules[page] ?? [];
+    const area = document.querySelector<HTMLElement>('[data-copilot-page]');
+    const viewport = area?.parentElement;
+    const rects = copilotRects(ids);
+    const screen = deviceDimensions(device);
+    return {
+      screen: {
+        pageId: page,
+        name: copilotPageName(page),
+        width: area?.offsetWidth ?? screen.w - 24,
+        // The phone's body keeps 4 px above and 80 px below for the app's tab bar.
+        visibleHeight: viewport ? viewport.clientHeight - 84 : screen.h - STATUS_BAR_HEIGHT - 84,
+        contentHeight: area?.offsetHeight ?? screen.h - STATUS_BAR_HEIGHT,
+      },
+      screens: PAGES.map((item) => ({ pageId: item.id, name: copilotPageName(item.id), items: (liveModules[item.id] ?? []).length })),
+      app: {
+        name: project?.name ?? template?.name ?? null,
+        currency: project?.currency ? { code: project.currency.code, symbol: project.currency.symbol } : { code: 'USD', symbol: '$' },
+      },
+      theme: {
+        accent: brandAccent ?? accentColor,
+        appearance: isDark ? 'dark' : 'light',
+        buttonShape: buttonRadius,
+      },
+      selected: selectedId && ids.includes(selectedId) ? selectedId : null,
+      components: ids.filter((id) => !canvasInsertTypeForId(id)).map((id) => copilotDescribeComponent(id, rects.get(id))),
+      layers: ids.filter((id) => canvasInsertTypeForId(id)).map((id) => copilotDescribeLayer(id, rects.get(id))),
+    };
+  };
+
+  /** The box changes for a look Claude asked for; `ignored` lists what doesn't apply to this kind of layer. */
+  const copilotStylePatch = (style: CopilotStyle, kind: string, box: ModuleBox) => {
+    const patch: ModuleBox = {};
+    const ignored: string[] = [];
+    const isTextLayer = kind === 'text';
+    if (style.name !== undefined) patch.name = style.name.trim() || undefined;
+    if (style.fill !== undefined) {
+      patch.fillType = style.fill === null ? 'none' : 'color';
+      if (style.fill !== null) patch.fillColor = style.fill;
+      patch.fillGradient = undefined;
+    }
+    if (style.gradient) {
+      patch.fillType = 'color';
+      patch.fillColor = style.gradient.from;
+      patch.fillGradient = { type: 'Linear', startColor: style.gradient.from, endColor: style.gradient.to, angle: style.gradient.angle };
+    }
+    if (style.radius !== undefined) {
+      const radius = style.radius;
+      patch.cornerRadius = { topLeft: radius, topRight: radius, bottomRight: radius, bottomLeft: radius };
+      patch.cornerRadiusLinked = true;
+      patch.shapeType = undefined;
+    }
+    if (style.stroke !== undefined) {
+      if (style.stroke === null) patch.strokeWidth = 0;
+      else {
+        patch.strokeColor = style.stroke;
+        patch.strokeWidth = style.strokeWidth ?? (box.strokeWidth || 1);
+      }
+    } else if (style.strokeWidth !== undefined) patch.strokeWidth = style.strokeWidth;
+    if (style.strokeStyle) patch.strokeStyle = style.strokeStyle;
+    if (style.opacity !== undefined) patch.opacity = style.opacity;
+    if (style.rotation !== undefined) patch.rotation = style.rotation;
+    if (style.effect) {
+      const effect = style.effect;
+      if (effect.type === 'shadow') {
+        Object.assign(patch, { effectType: 'shadow', shadowX: effect.x, shadowY: effect.y, shadowBlur: effect.blur, shadowColor: effect.color });
+      } else if (effect.type === 'glass') {
+        Object.assign(patch, { effectType: 'glassmorphism', glassBlur: effect.blur });
+      } else if (effect.type === 'blur') {
+        Object.assign(patch, { effectType: 'blur', layerBlur: effect.blur });
+      } else {
+        patch.effectType = 'none';
+      }
+    }
+    const textKeys = ['text', 'fontSize', 'fontWeight', 'align', 'lineHeight', 'letterSpacing', 'uppercase', 'italic'] as const;
+    if (isTextLayer) {
+      if (style.text !== undefined) patch.text = style.text;
+      if (style.fontSize !== undefined) patch.fontSize = style.fontSize;
+      if (style.fontWeight !== undefined) patch.fontWeight = style.fontWeight;
+      if (style.color !== undefined) patch.textColor = style.color;
+      if (style.align) patch.textAlign = style.align;
+      if (style.lineHeight !== undefined) patch.lineHeight = style.lineHeight;
+      if (style.italic !== undefined) patch.fontStyle = style.italic ? 'italic' : undefined;
+      if (style.letterSpacing !== undefined || style.uppercase !== undefined) {
+        const extra: EditableTextStyle = { ...box.textStyle };
+        if (style.letterSpacing !== undefined) extra.letterSpacing = `${style.letterSpacing}px`;
+        if (style.uppercase !== undefined) extra.textTransform = style.uppercase ? 'uppercase' : undefined;
+        patch.textStyle = extra;
+      }
+    } else {
+      textKeys.forEach((key) => { if (style[key] !== undefined) ignored.push(key); });
+      if (style.color !== undefined) {
+        // Multicolour icons (logos) keep their own colours.
+        if (kind === 'icon' && box.iconColor !== undefined) patch.iconColor = style.color;
+        else ignored.push('color');
+      }
+    }
+    return { patch, ignored };
+  };
+
+  /** Downloads the icons these layers use; null = Iconify has no such icon, 'failed' = couldn't reach it. */
+  const copilotLoadIcons = async (ids: string[]) => {
+    const icons = new Map<string, PluginImage | null | 'failed'>();
+    await Promise.all([...new Set(ids)].map(async (id) => {
+      try {
+        icons.set(id, await loadIconImage(id, 24, '#0F172A'));
+      } catch {
+        icons.set(id, 'failed');
+      }
+    }));
+    return icons;
+  };
+  const copilotIconProblem = (id: string, image: PluginImage | null | 'failed' | undefined) => (image === 'failed'
+    ? `couldn't download the icon "${id}" from Iconify`
+    : `Iconify has no icon "${id}"; try another name, e.g. from the lucide set`);
+
+  const copilotCreateLayers = async (specs: CopilotNewLayer[]): Promise<CopilotToolOutcome> => {
+    const icons = await copilotLoadIcons(specs.flatMap((spec) => (spec.type === 'icon' && spec.icon ? [spec.icon] : [])));
+    const { pageModules: liveModules, boxes: liveBoxes, activePage: page } = copilotLive.current;
+    const modules = [...(liveModules[page] ?? [])];
+    const added: Record<string, ModuleBox> = {};
+    const boxOf = (id: string) => added[id] ?? liveBoxes[id] ?? {};
+    const refs = new Map<string, string>();
+    const created: { id: ModuleId; ref?: string }[] = [];
+    const problems: string[] = [];
+    const usedNames = [...Object.values(liveBoxes), ...workspaceShapes.map((shape) => shape.box)];
+
+    specs.forEach((spec, index) => {
+      const where = `layers[${index}]${spec.ref ? ` (${spec.ref})` : ''}`;
+      let parentId: string | undefined;
+      if (spec.parent) {
+        parentId = refs.get(spec.parent) ?? (modules.includes(spec.parent as ModuleId) ? spec.parent : undefined);
+        if (!parentId) { problems.push(`${where}: there's no frame "${spec.parent}" on this screen, so it wasn't drawn`); return; }
+        if (!parentId.startsWith('frame-')) { problems.push(`${where}: its parent must be a frame, so it wasn't drawn`); return; }
+      }
+      const image = spec.type === 'icon' && spec.icon ? icons.get(spec.icon) : undefined;
+      if (spec.type === 'icon' && (!image || image === 'failed')) {
+        problems.push(`${where}: ${copilotIconProblem(spec.icon ?? '', image)}, so it wasn't drawn`);
+        return;
+      }
+      const type: CanvasInsertType = spec.type === 'frame' ? 'frame'
+        : spec.type === 'text' ? 'shape-text'
+          : spec.type === 'rectangle' ? 'shape-rect'
+            : spec.type === 'ellipse' ? 'shape-circle' : 'asset';
+      const id = (type === 'asset' ? `asset-copilot-${uniqueIdPart()}-${++canvasObjectIdRef.current}` : createCanvasObjectId(type)) as ModuleId;
+      const parentBox = parentId ? boxOf(parentId) : {};
+      const defaultSize = spec.type === 'icon' ? 24 : spec.type === 'text' ? undefined : 100;
+      let box: ModuleBox = {
+        ...(type === 'asset' ? {} : createShapeBox(type, {})),
+        x: Math.round((parentBox.x ?? 0) + (spec.x ?? 0)),
+        y: Math.round((parentBox.y ?? 0) + (spec.y ?? 0)),
+        w: spec.width ?? defaultSize,
+        h: spec.height ?? defaultSize,
+      };
+      if (image && image !== 'failed') {
+        box = { ...box, assetUrl: image.url, assetName: image.name, iconColor: image.iconColor ? spec.color ?? '#0F172A' : undefined };
+      }
+      const { patch } = copilotStylePatch(spec, spec.type, box);
+      box = { ...box, ...patch };
+      if (type === 'frame' && !box.name) box.name = nextFrameName(usedNames);
+      usedNames.push(box);
+      const frames = modules.filter((moduleId) => moduleId.startsWith('frame-')).map((moduleId) => ({ id: moduleId, box: boxOf(moduleId) }));
+      box.frameId = parentId ?? (type === 'frame' ? undefined : frameContaining(frames, box));
+      added[id] = box;
+      modules.push(id);
+      if (spec.ref) refs.set(spec.ref, id);
+      created.push({ id, ref: spec.ref });
+    });
+
+    if (created.length) {
+      copilotSetModules(page, modules);
+      copilotPatchBoxes(added);
+    }
+    await copilotPaint();
+    const rects = copilotRects(created.map((item) => item.id));
+    const layers = created.map(({ id, ref }) => {
+      const layer = copilotDescribeLayer(id, rects.get(id));
+      return { ...(ref ? { ref } : {}), id, type: layer.type, ...(layer.parent ? { parent: layer.parent } : {}), x: layer.x, y: layer.y, width: layer.width, height: layer.height };
+    });
+    return {
+      result: { created: layers, ...(problems.length ? { problems } : {}) },
+      isError: created.length === 0,
+      label: created.length
+        ? `Drew ${created.length} layer${created.length === 1 ? '' : 's'}${problems.length ? ` (${problems.length} skipped)` : ''}`
+        : 'Couldn\'t draw those layers',
+    };
+  };
+
+  const copilotUpdateLayers = async (updates: CopilotLayerUpdate[]): Promise<CopilotToolOutcome> => {
+    const icons = await copilotLoadIcons(updates.flatMap((update) => (update.icon ? [update.icon] : [])));
+    const { pageModules: liveModules, boxes: liveBoxes, activePage: page } = copilotLive.current;
+    const modules = liveModules[page] ?? [];
+    const changed: Record<string, ModuleBox> = {};
+    const boxOf = (id: string) => changed[id] ?? liveBoxes[id] ?? {};
+    const updated: string[] = [];
+    const problems: string[] = [];
+
+    updates.forEach((update, index) => {
+      const { id } = update;
+      if (!modules.includes(id as ModuleId)) { problems.push(`updates[${index}]: there's no layer "${id}" on this screen`); return; }
+      if (!canvasInsertTypeForId(id)) { problems.push(`updates[${index}]: "${id}" is a library component; use edit_component`); return; }
+      const box = boxOf(id);
+      const kind = copilotLayerType(id, box);
+      const parent = copilotParentOf(box, modules);
+      const parentBox = parent ? boxOf(parent) : {};
+      const next: ModuleBox = { ...box };
+      if (update.x !== undefined) next.x = Math.round((parentBox.x ?? 0) + update.x);
+      if (update.y !== undefined) next.y = Math.round((parentBox.y ?? 0) + update.y);
+      if (update.width !== undefined) next.w = update.width;
+      if (update.height !== undefined) next.h = update.height;
+      const { patch, ignored } = copilotStylePatch(update, kind, box);
+      Object.assign(next, patch);
+      if (update.icon) {
+        const image = icons.get(update.icon);
+        if (kind !== 'icon') ignored.push('icon');
+        else if (!image || image === 'failed') problems.push(`updates[${index}]: ${copilotIconProblem(update.icon, image)}`);
+        else Object.assign(next, { assetUrl: image.url, assetName: image.name, iconColor: image.iconColor ? update.color ?? box.iconColor ?? '#0F172A' : undefined });
+      }
+      if (ignored.length) {
+        const one = ignored.length === 1;
+        problems.push(`updates[${index}]: ${ignored.join(', ')} ${one ? 'does' : 'do'} not apply to a ${kind} layer, so ${one ? 'it was' : 'they were'} left out`);
+      }
+      changed[id] = next;
+      updated.push(id);
+      // Frames (and grouped shapes) carry what's inside them.
+      const deltaX = (next.x ?? 0) - (box.x ?? 0);
+      const deltaY = (next.y ?? 0) - (box.y ?? 0);
+      if (deltaX || deltaY) {
+        descendantIds(id, modules, (moduleId) => boxOf(moduleId).frameId).forEach((child) => {
+          const childBox = boxOf(child);
+          changed[child] = { ...childBox, x: (childBox.x ?? 0) + deltaX, y: (childBox.y ?? 0) + deltaY };
+        });
+      }
+    });
+
+    if (updated.length) copilotPatchBoxes(changed);
+    await copilotPaint();
+    const rects = copilotRects(updated);
+    const layers = [...new Set(updated)].map((id) => {
+      const layer = copilotDescribeLayer(id, rects.get(id));
+      return { id, x: layer.x, y: layer.y, width: layer.width, height: layer.height };
+    });
+    return {
+      result: { updated: layers, ...(problems.length ? { problems } : {}) },
+      isError: updated.length === 0,
+      label: updated.length ? `Updated ${layers.length} layer${layers.length === 1 ? '' : 's'}` : 'Couldn\'t update those layers',
+    };
+  };
+
+  const copilotRemoveItems = async (ids: string[]): Promise<CopilotToolOutcome> => {
+    const { pageModules: liveModules, boxes: liveBoxes, activePage: page } = copilotLive.current;
+    const modules = liveModules[page] ?? [];
+    const removed = new Set<string>();
+    const problems: string[] = [];
+    ids.forEach((id) => {
+      if (!modules.includes(id as ModuleId)) { problems.push(`there's no layer or component "${id}" on this screen`); return; }
+      removed.add(id);
+      if (canvasInsertTypeForId(id)) descendantIds(id, modules, (moduleId) => liveBoxes[moduleId]?.frameId).forEach((child) => removed.add(child));
+    });
+    if (removed.size) {
+      copilotSetModules(page, modules.filter((moduleId) => !removed.has(moduleId)));
+      // A component used on another screen keeps its styling there.
+      const elsewhere = (id: string) => Object.entries(copilotLive.current.pageModules).some(([key, list]) => key !== page && list?.includes(id as ModuleId));
+      copilotPatchBoxes(Object.fromEntries([...removed].filter((id) => !elsewhere(id)).map((id) => [id, null])));
+      if (selectedId && removed.has(selectedId)) setSelectedId(null);
+    }
+    await copilotPaint();
+    return {
+      result: { removed: [...removed], ...(problems.length ? { problems } : {}) },
+      isError: removed.size === 0,
+      label: removed.size ? `Removed ${removed.size} item${removed.size === 1 ? '' : 's'}` : 'Nothing to remove',
+    };
+  };
+
+  const copilotListComponents = (query: string): CopilotToolOutcome => {
+    const { pageModules: liveModules, activePage: page } = copilotLive.current;
+    const onScreen = new Set<string>(liveModules[page] ?? []);
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const seen = new Set<string>();
+    const matches = allModulesFor().filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      const haystack = `${item.id} ${item.title} ${item.subtitle} ${item.category}`.toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    });
+    return {
+      result: {
+        components: matches.slice(0, 60).map((item) => ({
+          id: item.id, title: item.title, subtitle: item.subtitle, category: item.category,
+          ...(onScreen.has(item.id) ? { onThisScreen: true } : {}),
+        })),
+        total: matches.length,
+      },
+      label: words.length ? `Looked for “${query}” components` : 'Browsed the component library',
+    };
+  };
+
+  const copilotAddComponent = async ({ componentId, position }: { componentId: string; position?: number }): Promise<CopilotToolOutcome> => {
+    const id = componentId as ModuleId;
+    const component = moduleFor(id);
+    if (!component) {
+      return { result: { error: `There's no component "${componentId}". Use list_components to find one.` }, isError: true, label: 'Couldn\'t find that component' };
+    }
+    const { pageModules: liveModules, activePage: page } = copilotLive.current;
+    const modules = liveModules[page] ?? [];
+    if (modules.includes(id)) {
+      return { result: { error: `${component.title} is already on this screen.` }, isError: true, label: `${component.title} is already here` };
+    }
+    // A component taken from the library starts as the library has it (see startFromTemplate).
+    if (!Object.values(liveModules).some((list) => list?.includes(id))) {
+      replaceModuleEdits(id, null);
+      copilotPatchBoxes({ [id]: null });
+    }
+    const stack = SINGLE_SLOT[page] ? modules.filter((moduleId) => canvasInsertTypeForId(moduleId)) : [...modules];
+    const componentIndexes = stack.flatMap((moduleId, index) => (canvasInsertTypeForId(moduleId) ? [] : [index]));
+    const at = position !== undefined && position < componentIndexes.length
+      ? componentIndexes[position]
+      : componentIndexes.length ? componentIndexes[componentIndexes.length - 1] + 1 : 0;
+    stack.splice(at, 0, id);
+    copilotSetModules(page, stack);
+    await copilotPaint();
+    return {
+      result: { added: copilotDescribeComponent(id, copilotRects([id]).get(id)) },
+      label: `Added ${component.title}`,
+    };
+  };
+
+  const copilotEditComponent = async (edit: CopilotComponentEdit): Promise<CopilotToolOutcome> => {
+    const id = edit.componentId as ModuleId;
+    const { pageModules: liveModules, boxes: liveBoxes, activePage: page } = copilotLive.current;
+    if (!(liveModules[page] ?? []).includes(id) || canvasInsertTypeForId(id)) {
+      return { result: { error: `There's no library component "${edit.componentId}" on this screen.` }, isError: true, label: 'Couldn\'t find that component' };
+    }
+    const schema = EDITABLE_SCHEMA[id];
+    const problems: string[] = [];
+    let changes = 0;
+    edit.text.forEach(({ slot, value }) => {
+      if (!schema?.text?.some((field) => field.slot === slot)) { problems.push(`no text slot "${slot}"`); return; }
+      setText(id, slot, value);
+      changes += 1;
+    });
+    edit.colors.forEach(({ slot, value }) => {
+      if (!schema?.colors?.some((field) => field.slot === slot)) { problems.push(`no colour slot "${slot}"`); return; }
+      setColor(id, slot, value);
+      changes += 1;
+    });
+    const { patch } = copilotStylePatch(edit.style, 'component', liveBoxes[id] ?? {});
+    if (Object.keys(patch).length) {
+      copilotPatchBoxes({ [id]: { ...(liveBoxes[id] ?? {}), ...patch } });
+      changes += 1;
+    }
+    await copilotPaint();
+    const title = moduleFor(id)?.title ?? edit.componentId;
+    return {
+      result: { edited: copilotDescribeComponent(id, copilotRects([id]).get(id)), ...(problems.length ? { problems } : {}) },
+      isError: changes === 0,
+      label: changes ? `Edited ${title}` : `Couldn't edit ${title}`,
+    };
+  };
+
+  const copilotOpenScreen = async (pageId: string): Promise<CopilotToolOutcome> => {
+    const page = PAGES.find((item) => item.id === pageId)?.id;
+    if (!page) {
+      return { result: { error: `There's no screen "${pageId}". Use a pageId from the screens list.` }, isError: true, label: 'Couldn\'t find that screen' };
+    }
+    copilotLive.current.activePage = page;
+    setActivePage(page);
+    setSelectedId(null);
+    setSelectedWorkspaceShapeId(null);
+    setActiveTextSlot(null);
+    return { result: await copilotScreenState(), label: `Opened ${copilotPageName(page)}` };
+  };
+
+  const copilotRunTool = async (name: string, input: unknown): Promise<CopilotToolOutcome> => {
+    // Input that doesn't fit the tool goes back to Claude as it came, so it can try again.
+    const invalid = (error: string): CopilotToolOutcome => ({
+      result: { INVALID_JSON: JSON.stringify(input), error }, isError: true, label: 'Retrying a step',
+    });
+    switch (name) {
+      case 'get_screen':
+        return { result: await copilotScreenState(), label: 'Read the screen' };
+      case 'create_layers': {
+        const layers = readCreateLayers(input);
+        return layers.ok ? copilotCreateLayers(layers.value) : invalid(layers.error);
+      }
+      case 'update_layers': {
+        const updates = readUpdateLayers(input);
+        return updates.ok ? copilotUpdateLayers(updates.value) : invalid(updates.error);
+      }
+      case 'remove_items': {
+        const ids = readIds(input);
+        return ids.ok ? copilotRemoveItems(ids.value) : invalid(ids.error);
+      }
+      case 'list_components': {
+        const query = readQuery(input);
+        return query.ok ? copilotListComponents(query.value) : invalid(query.error);
+      }
+      case 'add_component': {
+        const request = readAddComponent(input);
+        return request.ok ? copilotAddComponent(request.value) : invalid(request.error);
+      }
+      case 'edit_component': {
+        const edit = readEditComponent(input);
+        return edit.ok ? copilotEditComponent(edit.value) : invalid(edit.error);
+      }
+      case 'open_screen': {
+        const pageId = readPageId(input);
+        return pageId.ok ? copilotOpenScreen(pageId.value) : invalid(pageId.error);
+      }
+      default:
+        return { result: { error: `There's no tool "${name}".` }, isError: true, label: 'Skipped an unknown step' };
+    }
+  };
+
+  // The panel keeps one host for good; it reaches this render's functions through the ref.
+  const copilotImplRef = useRef<CopilotHost | null>(null);
+  useLayoutEffect(() => {
+    copilotImplRef.current = {
+      screenState: copilotScreenState,
+      runTool: copilotRunTool,
+      designSnapshot: () => copilotLive.current.designJson,
+      restoreDesign: (snapshot) => applyDesign(JSON.parse(snapshot) as StudioDesign),
+    };
+  });
+  const [copilotHost] = useState<CopilotHost>(() => ({
+    screenState: () => copilotImplRef.current!.screenState(),
+    runTool: (name, input) => copilotImplRef.current!.runTool(name, input),
+    designSnapshot: () => copilotImplRef.current!.designSnapshot(),
+    restoreDesign: (snapshot) => copilotImplRef.current!.restoreDesign(snapshot),
+  }));
+
   // Layers tree for the left panel: frames, groups and objects in the phone and on the canvas.
   const layerSections: LayerSection[] = [
     {
@@ -8065,7 +8666,14 @@ export default function StudioClient() {
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
-          ) : <ResizablePanel side="left" width={leftPanelWidth} onWidth={setLeftPanelWidth}>{leftView === 'plugins' ? (
+          ) : <ResizablePanel side="left" width={leftPanelWidth} onWidth={setLeftPanelWidth}>{leftView === 'copilot' ? (
+            <CopilotPanel
+              session={copilotSession}
+              host={copilotHost}
+              screenName={currentPageLabel}
+              onCollapse={() => setLeftPanelCollapsed(true)}
+            />
+          ) : leftView === 'plugins' ? (
             <PluginsPanel
               accent={accentColor}
               onInsertImage={insertPluginImage}

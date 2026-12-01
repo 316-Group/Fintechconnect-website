@@ -29,21 +29,42 @@ export const ScaledTemplateScreen = React.memo(function ScaledTemplateScreen({
   );
 });
 
-/** A few of the template's screens, scaled down side by side (decorative). */
-export function TemplateCover({ doc, pages }: { doc: TemplateDoc; pages: string[] }) {
+/** Bezel around each small phone on the cover, and the space between phones, in px. */
+const COVER_BEZEL = 3;
+const COVER_GAP = 10;
+/** Below this scale a narrow card shows two phones instead of three. */
+const COVER_MIN_SCALE = 0.2;
+
+/**
+ * A few of the template's screens as whole phones side by side (decorative). The phones
+ * shrink to fit a narrow card, which shows two of them when three would be too small.
+ */
+export function TemplateCover({ doc, pages, scale = 0.26 }: { doc: TemplateDoc; pages: string[]; scale?: number }) {
   const theme = useMemo(() => resolveTheme(doc, defaultLookOf(doc)), [doc]);
-  const scale = 0.3;
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  // The largest scale (up to `scale`) at which `count` phones fit, with 8 px either side.
+  const fit = (count: number) => (width === null
+    ? scale
+    : Math.min(scale, (width - 16 - (count - 1) * COVER_GAP - count * 2 * COVER_BEZEL) / (count * 320)));
+  const shown = Math.min(pages.length, fit(3) >= COVER_MIN_SCALE ? 3 : 2);
+  const phoneScale = Math.max(0.1, fit(shown));
   return (
-    <div data-theme-keep aria-hidden className="pointer-events-none flex h-full items-start justify-center gap-3 pt-3">
-      {pages.slice(0, 3).map((pageId) => (
+    <div ref={ref} data-theme-keep aria-hidden className="pointer-events-none flex h-full items-center justify-center" style={{ gap: COVER_GAP }}>
+      {pages.slice(0, shown).map((pageId) => (
         <div
           key={pageId}
-          className="shrink-0 overflow-hidden rounded-t-[10px] shadow-[0_6px_16px_rgba(20,20,60,0.18)]"
-          style={{ width: 320 * scale, height: 640 * scale }}
+          className="shrink-0 bg-[#0D0D10] shadow-[0_10px_24px_rgba(20,20,60,0.22)]"
+          style={{ padding: COVER_BEZEL, borderRadius: 40 * phoneScale + COVER_BEZEL }}
         >
-          <div style={{ width: 320, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-            <TemplateScreen doc={doc} pageId={pageId} theme={theme} />
-          </div>
+          <ScaledTemplateScreen doc={doc} pageId={pageId} theme={theme} scale={phoneScale} radius={40} device="iphone" />
         </div>
       ))}
     </div>
@@ -288,7 +309,7 @@ export function TemplatePreviewDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="template-preview-title"
-        className="flex max-w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200"
+        className="flex max-w-full flex-col overflow-hidden rounded-none bg-white shadow-2xl ring-1 ring-slate-200"
         style={{ width: layout.width, maxHeight: layout.maxHeight }}
       >
         <div ref={headerRef} className="relative flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-5">
