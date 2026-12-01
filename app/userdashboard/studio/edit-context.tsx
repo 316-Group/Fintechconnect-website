@@ -6,6 +6,7 @@ import React, {
   useMemo, useLayoutEffect,
 } from 'react';
 import type { ModuleId } from './phone-cards';
+import { TEMPLATE_LAYER_ATTR, isTemplateLayerId } from './template-layers';
 
 export interface ModuleOverrides {
   text:   Record<string, string>;
@@ -72,6 +73,8 @@ export interface EditState {
   hiddenElements: Record<string, string[]>;
   addPlacedAsset: (moduleId: string, asset: PlacedAsset) => void;
   deleteElement: (moduleId: string, elementId: string) => void;
+  /** Hides or shows a part (a part deleted with deleteElement is shown again with this too). */
+  setElementHidden: (moduleId: string, elementId: string, hidden: boolean) => void;
   activeElementId: string | null;
   setActiveElementId: (id: string | null) => void;
   setElementBox: (moduleId: string, elementId: string, patch: Partial<ElementBox> | null) => void;
@@ -175,6 +178,7 @@ export function StaticEdits({
     hiddenElements: edits?.hiddenElements ? { [moduleId]: edits.hiddenElements } : {},
     addPlacedAsset: noop,
     deleteElement: noop,
+    setElementHidden: noop,
     activeElementId: null,
     setActiveElementId: noop,
     setElementBox: noop,
@@ -297,6 +301,20 @@ export function useEditOverrides() {
     setActiveElementId((current) => current === elementId ? null : current);
   }, [setElementBox]);
 
+  // Unlike deleteElement, hiding keeps the part's position and size for when it is shown again.
+  const setElementHidden = useCallback((moduleId: string, elementId: string, hidden: boolean) => {
+    setHiddenElements((prev) => {
+      const ids = prev[moduleId] ?? [];
+      if (ids.includes(elementId) === hidden) return prev;
+      const rest = hidden ? [...ids, elementId] : ids.filter((id) => id !== elementId);
+      if (rest.length) return { ...prev, [moduleId]: rest };
+      const next = { ...prev };
+      delete next[moduleId];
+      return next;
+    });
+    if (hidden) setActiveElementId((current) => current === elementId ? null : current);
+  }, []);
+
   const resetElementBoxes = useCallback((moduleId: string) => {
     setElementBoxes((prev) => {
       const rest = { ...prev };
@@ -379,6 +397,7 @@ export function useEditOverrides() {
     hiddenElements,
     addPlacedAsset,
     deleteElement,
+    setElementHidden,
     activeElementId,
     setActiveElementId,
     setElementBox,
@@ -422,6 +441,9 @@ export function getTinkerElementId(el: HTMLElement, host: HTMLElement): string {
   const button = el.closest<HTMLElement>('button, [role="button"]:not([data-text-slot])');
   if (button && host.contains(button)) {
     if (button.dataset.studioElement) return button.dataset.studioElement;
+    // A template frame that opens a screen is picked as its layer.
+    const layer = button.getAttribute(TEMPLATE_LAYER_ATTR);
+    if (isTemplateLayerId(layer)) return layer;
     const aria = button.getAttribute('aria-label');
     if (aria) return `btn-${aria.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const txt = button.textContent?.trim().slice(0, 16).toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -476,6 +498,12 @@ export function getTinkerElementId(el: HTMLElement, host: HTMLElement): string {
  * Finds the DOM node inside host corresponding to an elementId.
  */
 export function findElementById(host: HTMLElement, id: string): HTMLElement | null {
+  // 0. A template component's layer (picked in the Navigator)
+  if (isTemplateLayerId(id)) {
+    const layer = host.querySelector<HTMLElement>(`[${TEMPLATE_LAYER_ATTR}="${id}"]`);
+    if (layer) return layer;
+  }
+
   // 1. Explicit data-studio-element
   const explicit = host.querySelector<HTMLElement>(`[data-studio-element="${id}"]`);
   if (explicit) return explicit;
@@ -496,8 +524,8 @@ export function findElementById(host: HTMLElement, id: string): HTMLElement | nu
     }
   }
 
-  // 3. Editable text slot
-  const byTextSlotChild = host.querySelector<HTMLElement>(`[data-text-slot="${id}"]`);
+  // 3. Editable text slot (marked as editable only while its component is selected)
+  const byTextSlotChild = host.querySelector<HTMLElement>(`[data-text-slot="${id}"], [data-text-name="${id}"]`);
   if (byTextSlotChild) return byTextSlotChild;
 
   // 5. By data-tap-root or data-slot or id
@@ -513,19 +541,52 @@ export function findElementById(host: HTMLElement, id: string): HTMLElement | nu
   return null;
 }
 
+const PART_STYLE_KEYS = ['width', 'minWidth', 'height', 'minHeight', 'display', 'position', 'transform', 'zIndex'] as const;
+type PartStyle = Record<(typeof PART_STYLE_KEYS)[number], string> & { absolute: boolean };
+
+/**
+ * How a part was styled before the Studio first moved, resized or hid it. Template layers
+ * set their sizes, display and position inline, so undoing an edit puts those values back
+ * instead of clearing them (library parts have none, so they clear as before).
+ */
+function originalPartStyle(el: HTMLElement): PartStyle {
+  const saved = el.dataset.studioOriginal;
+  if (saved) {
+    try { return JSON.parse(saved) as PartStyle; } catch { /* write a fresh one below */ }
+  }
+  const original = {
+    ...Object.fromEntries(PART_STYLE_KEYS.map((key) => [key, el.style[key]])),
+    absolute: window.getComputedStyle(el).position === 'absolute',
+  } as PartStyle;
+  el.dataset.studioOriginal = JSON.stringify(original);
+  return original;
+}
+
+/** The position a moved part gets: absolutely placed parts stay absolute. */
+function movedPosition(el: HTMLElement): string {
+  return el.dataset.studioAsset === 'true' || originalPartStyle(el).absolute ? 'absolute' : 'relative';
+}
+
+/** Shows or hides a part, keeping the display it was drawn with. */
+function setPartHidden(el: HTMLElement, hidden: boolean) {
+  const original = originalPartStyle(el);
+  el.style.display = hidden ? 'none' : original.display;
+}
+
 /**
  * Apply a sub-component's width/height. Parts that contain text use the size as a
  * minimum, so the container keeps growing with the text (e.g. a larger font size);
  * images, icons and other non-text parts get the exact size.
  */
 function applyElementSize(el: HTMLElement, w: number | undefined, h: number | undefined) {
+  const original = originalPartStyle(el);
   const growsWithText = !!el.textContent?.trim();
   const [widthKey, otherWidthKey] = growsWithText ? ['minWidth', 'width'] as const : ['width', 'minWidth'] as const;
   const [heightKey, otherHeightKey] = growsWithText ? ['minHeight', 'height'] as const : ['height', 'minHeight'] as const;
-  el.style[widthKey] = w !== undefined ? `${w}px` : '';
-  el.style[otherWidthKey] = '';
-  el.style[heightKey] = h !== undefined ? `${h}px` : '';
-  el.style[otherHeightKey] = '';
+  el.style[widthKey] = w !== undefined ? `${w}px` : original[widthKey];
+  el.style[otherWidthKey] = w !== undefined ? '' : original[otherWidthKey];
+  el.style[heightKey] = h !== undefined ? `${h}px` : original[heightKey];
+  el.style[otherHeightKey] = h !== undefined ? '' : original[otherHeightKey];
   if ((w !== undefined || h !== undefined) && window.getComputedStyle(el).display === 'inline') {
     el.style.display = 'inline-block';
   }
@@ -626,6 +687,8 @@ export function ElementTinkerHost({
   const placedAssets = moduleAssets ?? EMPTY_PLACED_ASSETS;
   const hiddenElements = edit?.hiddenElements[moduleId] ?? EMPTY_HIDDEN_ELEMENTS;
   const hiddenElementsRef = useRef<{ moduleId: ModuleId; ids: string[] }>({ moduleId, ids: [] });
+  /** The parts the last pass moved or sized, so a removed box can be undone on the page. */
+  const appliedBoxesRef = useRef<{ moduleId: ModuleId; ids: string[] }>({ moduleId, ids: [] });
   // Stabilize currentModBoxes — avoid creating a new {} on every render
   const currentModBoxes = useMemo(
     () => elementBoxes[moduleId] ?? {},
@@ -681,14 +744,31 @@ export function ElementTinkerHost({
     const host = hostRef.current;
     if (!host) return;
 
+    // Parts whose box was removed (Reset) go back to how they were drawn.
+    const previous = appliedBoxesRef.current.moduleId === moduleId ? appliedBoxesRef.current.ids : [];
+    for (const elId of previous) {
+      if (elId in currentModBoxes) continue;
+      const el = findElementById(host, elId);
+      if (el) {
+        const original = originalPartStyle(el);
+        el.style.transform = original.transform;
+        el.style.position = original.position;
+        el.style.zIndex = original.zIndex;
+        applyElementSize(el, undefined, undefined);
+      }
+    }
+    appliedBoxesRef.current = { moduleId, ids: Object.keys(currentModBoxes) };
+
     for (const [elId, box] of Object.entries(currentModBoxes)) {
       const el = findElementById(host, elId);
       if (el) {
+        const original = originalPartStyle(el);
         if (box.x !== undefined || box.y !== undefined) {
           el.style.transform = `translate(${box.x ?? 0}px, ${box.y ?? 0}px)`;
-          el.style.position = el.dataset.studioAsset === 'true' ? 'absolute' : 'relative';
+          el.style.position = movedPosition(el);
         } else {
-          el.style.transform = '';
+          el.style.transform = original.transform;
+          el.style.position = original.position;
         }
         applyElementSize(el, box.w, box.h);
       }
@@ -706,11 +786,11 @@ export function ElementTinkerHost({
     for (const elementId of previous) {
       if (hiddenElements.includes(elementId)) continue;
       const element = findElementById(host, elementId);
-      if (element) element.style.display = '';
+      if (element) setPartHidden(element, false);
     }
     for (const elementId of hiddenElements) {
       const element = findElementById(host, elementId);
-      if (element) element.style.display = 'none';
+      if (element) setPartHidden(element, true);
     }
     hiddenElementsRef.current = { moduleId, ids: hiddenElements };
   }, [hiddenElements, moduleId]);
@@ -751,15 +831,26 @@ export function ElementTinkerHost({
     if (targetNode.closest('[data-overlay-control]')) return;
     if (targetNode.tagName === 'INPUT' || targetNode.tagName === 'TEXTAREA') return;
 
-    const candidate = targetNode.closest('[data-studio-element], button, [data-text-slot], [role="button"]') as HTMLElement | null;
-    if (!candidate || !hostRef.current?.contains(candidate)) {
+    const host = hostRef.current;
+    if (!host) return;
+    // A template layer picked in the Navigator can be dragged from anywhere on it (its
+    // frames aren't parts a click can pick). A click that doesn't move still picks the
+    // part under the cursor, below.
+    const pickedId = isTemplateLayerId(activeElementId) ? activeElementId : null;
+    const picked = pickedId ? findElementById(host, pickedId) : null;
+    const pressedPicked = !!picked && picked.contains(targetNode);
+    const partUnder = targetNode.closest('[data-studio-element], button, [data-text-slot], [role="button"]') as HTMLElement | null;
+    const candidate = pressedPicked ? picked : partUnder;
+    if (!candidate || !host.contains(candidate)) {
       // Clicked outside elements - deselect element
       edit?.setActiveElementId(null);
       return;
     }
 
-    const elementId = getTinkerElementId(candidate, hostRef.current);
-    const targetEl = findElementById(hostRef.current, elementId) || candidate;
+    const elementId = pressedPicked && pickedId ? pickedId : getTinkerElementId(candidate, host);
+    const targetEl = findElementById(host, elementId) || candidate;
+    // Remember how the part was drawn before it moves, for Reset.
+    originalPartStyle(targetEl);
 
     e.preventDefault();
     e.stopPropagation();
@@ -775,9 +866,9 @@ export function ElementTinkerHost({
     const baseX = currentBox.x ?? 0;
     const baseY = currentBox.y ?? 0;
 
-    const hostRect = hostRef.current.getBoundingClientRect();
-    const scaleX = hostRect.width / hostRef.current.offsetWidth || 1;
-    const scaleY = hostRect.height / hostRef.current.offsetHeight || 1;
+    const hostRect = host.getBoundingClientRect();
+    const scaleX = hostRect.width / host.offsetWidth || 1;
+    const scaleY = hostRect.height / host.offsetHeight || 1;
 
     let hasMoved = false;
 
@@ -787,11 +878,13 @@ export function ElementTinkerHost({
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
         hasMoved = true;
       }
+      // Within the picked layer, a press only becomes a drag once it really moves.
+      if (pressedPicked && !hasMoved) return;
       const nextX = Math.round(baseX + dx);
       const nextY = Math.round(baseY + dy);
 
       targetEl.style.transform = `translate(${nextX}px, ${nextY}px)`;
-      targetEl.style.position = targetEl.dataset.studioAsset === 'true' ? 'absolute' : 'relative';
+      targetEl.style.position = movedPosition(targetEl);
       targetEl.style.zIndex = '30';
 
       edit?.setElementBox(moduleId, elementId, {
@@ -805,6 +898,11 @@ export function ElementTinkerHost({
     const onMouseUp = () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      // A click inside the picked layer picks the part under the cursor instead.
+      if (pressedPicked && !hasMoved && partUnder && partUnder !== picked && picked?.contains(partUnder)) {
+        edit?.setActiveElementId(getTinkerElementId(partUnder, host));
+        if (partUnder.dataset.textSlot) edit?.setActiveTextSlot(partUnder.dataset.textSlot);
+      }
       updateOverlayRef.current();
     };
 
@@ -820,6 +918,7 @@ export function ElementTinkerHost({
     if (!hostRef.current || !activeElementId) return;
     const targetEl = findElementById(hostRef.current, activeElementId);
     if (!targetEl) return;
+    originalPartStyle(targetEl);
 
     const startClientX = e.clientX;
     const startClientY = e.clientY;
@@ -867,7 +966,7 @@ export function ElementTinkerHost({
 
       applyElementSize(targetEl, patch.w, patch.h);
       targetEl.style.transform = `translate(${patch.x ?? 0}px, ${patch.y ?? 0}px)`;
-      targetEl.style.position = targetEl.dataset.studioAsset === 'true' ? 'absolute' : 'relative';
+      targetEl.style.position = movedPosition(targetEl);
       targetEl.style.zIndex = '30';
 
       edit?.setElementBox(moduleId, activeElementId, patch);
@@ -1031,8 +1130,10 @@ export function EditableText({
     ...(textStyle.textAlign ? { display: 'block', width: '100%' } : {}),
   };
 
+  // data-text-name is on the text in every state, so the text can be found (to hide it, or
+  // outline it from the Navigator) while its component isn't selected.
   if (!edit || !scope.moduleId || !scope.active) {
-    return <span className={className} style={resolvedStyle}>{displayValue}</span>;
+    return <span data-text-name={slot} className={className} style={resolvedStyle}>{displayValue}</span>;
   }
 
   if (isEditing) {
@@ -1048,6 +1149,7 @@ export function EditableText({
           if (e.key === 'Escape') setEditing(false);
         }}
         data-text-slot={slot}
+        data-text-name={slot}
         className={`${className ?? ''} rounded bg-white px-1 outline-none ring-1 ring-[#0040DF]`}
         style={{ ...resolvedStyle, color: textStyle.color ?? '#0f172a' }}
       />
@@ -1060,6 +1162,7 @@ export function EditableText({
       tabIndex={0}
       title="Click to select/drag, double-click to edit text"
       data-text-slot={slot}
+      data-text-name={slot}
       data-text-slot-selected={isSelectedSlot || undefined}
       onClick={(e) => { 
         if (scope.active) {

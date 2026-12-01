@@ -9,6 +9,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { EditableText, useModuleColor } from '../studio/edit-context';
+import { TEMPLATE_LAYER_ROOT, childLayerId } from '../studio/template-layers';
 import {
   colorOf, ensureWebFont, fillOf, fillVars, radiusOf, type ResolvedTheme,
 } from './template-theme';
@@ -115,18 +116,22 @@ function nodeCss(style: NodeStyle | undefined, theme: ResolvedTheme, parentDir: 
 
 /* ───────────────────────────── nodes ───────────────────────────── */
 
-function NodeView({ node, parentDir }: { node: TemplateNode; parentDir: Dir }) {
+/**
+ * `layer` is the node's layer id (see studio/template-layers), written to
+ * data-template-layer so the Studio's Navigator can pick and outline the node.
+ */
+function NodeView({ node, parentDir, layer }: { node: TemplateNode; parentDir: Dir; layer: string }) {
   switch (node?.type) {
-    case 'frame': return <FrameView node={node} parentDir={parentDir} />;
+    case 'frame': return <FrameView node={node} parentDir={parentDir} layer={layer} />;
     case 'text': return <TextView node={node} parentDir={parentDir} />;
-    case 'icon': return <IconView node={node} parentDir={parentDir} />;
-    case 'image': return <ImageView node={node} parentDir={parentDir} />;
-    case 'toggle': return <ToggleView node={node} parentDir={parentDir} />;
+    case 'icon': return <IconView node={node} parentDir={parentDir} layer={layer} />;
+    case 'image': return <ImageView node={node} parentDir={parentDir} layer={layer} />;
+    case 'toggle': return <ToggleView node={node} parentDir={parentDir} layer={layer} />;
     default: return null;
   }
 }
 
-function FrameView({ node, parentDir }: { node: FrameNode; parentDir: Dir }) {
+function FrameView({ node, parentDir, layer }: { node: FrameNode; parentDir: Dir; layer: string }) {
   const env = useContext(EnvContext)!;
   // An edited fill (Design tab) replaces the template's, gradient included.
   const editedFill = useModuleColor(node.colorSlot ?? '', '');
@@ -147,7 +152,7 @@ function FrameView({ node, parentDir }: { node: FrameNode; parentDir: Dir }) {
   if (node.colorSlot && editedFill) css.background = editedFill;
 
   const children = (node.children ?? []).map((child, index) => (
-    <NodeView key={index} node={child} parentDir={dir} />
+    <NodeView key={index} node={child} parentDir={dir} layer={childLayerId(layer, index)} />
   ));
   const target = node.tap;
   if (target && env.interactive && env.goTo) {
@@ -156,6 +161,7 @@ function FrameView({ node, parentDir }: { node: FrameNode; parentDir: Dir }) {
       <div
         role="button"
         tabIndex={0}
+        data-template-layer={layer}
         aria-label={node.name ?? `Open ${target}`}
         onClick={(event) => { event.stopPropagation(); open(); }}
         onKeyDown={(event) => {
@@ -167,7 +173,7 @@ function FrameView({ node, parentDir }: { node: FrameNode; parentDir: Dir }) {
       </div>
     );
   }
-  return <div data-template-node={node.name} style={css}>{children}</div>;
+  return <div data-template-node={node.name} data-template-layer={layer} style={css}>{children}</div>;
 }
 
 function TextView({ node, parentDir }: { node: TextNode; parentDir: Dir }) {
@@ -189,7 +195,7 @@ function iconifyUrl(name: string): string | null {
   return match ? `${ICONIFY}/${match[1]}/${match[2]}.svg` : null;
 }
 
-function IconView({ node, parentDir }: { node: IconNode; parentDir: Dir }) {
+function IconView({ node, parentDir, layer }: { node: IconNode; parentDir: Dir; layer: string }) {
   const env = useContext(EnvContext)!;
   const url = iconifyUrl(node.icon);
   const size = node.size ?? 16;
@@ -198,6 +204,7 @@ function IconView({ node, parentDir }: { node: IconNode; parentDir: Dir }) {
   return (
     <span
       aria-hidden
+      data-template-layer={layer}
       style={{
         display: 'inline-block',
         width: size,
@@ -218,7 +225,7 @@ function imageUrl(src: string): string | null {
   return null;
 }
 
-function ImageView({ node, parentDir }: { node: ImageNode; parentDir: Dir }) {
+function ImageView({ node, parentDir, layer }: { node: ImageNode; parentDir: Dir; layer: string }) {
   const env = useContext(EnvContext)!;
   const url = imageUrl(node.src);
   if (!url) return null;
@@ -229,6 +236,7 @@ function ImageView({ node, parentDir }: { node: ImageNode; parentDir: Dir }) {
       src={url}
       alt={node.alt ?? ''}
       draggable={false}
+      data-template-layer={layer}
       style={{
         display: 'block',
         flexShrink: 0,
@@ -240,7 +248,7 @@ function ImageView({ node, parentDir }: { node: ImageNode; parentDir: Dir }) {
   );
 }
 
-function ToggleView({ node, parentDir }: { node: ToggleNode; parentDir: Dir }) {
+function ToggleView({ node, parentDir, layer }: { node: ToggleNode; parentDir: Dir; layer: string }) {
   const env = useContext(EnvContext)!;
   const [localOn, setLocalOn] = useState(node.on ?? false);
   const bound = node.bind === 'freeze' && env.freeze
@@ -250,6 +258,7 @@ function ToggleView({ node, parentDir }: { node: ToggleNode; parentDir: Dir }) {
   const track = (
     <span
       aria-hidden
+      data-template-layer={env.interactive ? undefined : layer}
       style={{
         display: 'inline-flex',
         width: 34,
@@ -272,6 +281,7 @@ function ToggleView({ node, parentDir }: { node: ToggleNode; parentDir: Dir }) {
     <button
       type="button"
       role="switch"
+      data-template-layer={layer}
       aria-checked={on}
       aria-label="Toggle"
       onClick={(event) => { event.stopPropagation(); bound.toggle(); }}
@@ -298,7 +308,7 @@ export function TemplateComponentView({ component, env }: { component: TemplateC
           fontSize: 12 * env.theme.textScale,
         }}
       >
-        <NodeView node={component.root} parentDir="col" />
+        <NodeView node={component.root} parentDir="col" layer={TEMPLATE_LAYER_ROOT} />
       </div>
     </EnvContext.Provider>
   );

@@ -7,7 +7,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PAGES } from './phone-cards';
-import { findElementById, getElementDisplayName, getTinkerElementId } from './edit-context';
+import { findElementById, getTinkerElementId } from './edit-context';
+import { partDisplayName } from './template-navigator';
 
 /* ═══════════════════════════ Model ═══════════════════════════ */
 
@@ -910,7 +911,7 @@ export function LogicTab({
   const entry = logic[key] ?? EMPTY_LOGIC;
   const [editing, setEditing] = useState<Editing>(null);
 
-  const elementName = elementId ? getElementDisplayName(elementId) : null;
+  const elementName = elementId ? partDisplayName(moduleId, elementId) : null;
   const scopeName = elementName ?? componentTitle;
   const scopeIdent = elementName ? toIdent(elementName) : `${toIdent(componentTitle)}Component`;
   const scopeKind = elementName ? 'Sub-component' : 'Root Node';
@@ -979,7 +980,7 @@ export function LogicTab({
               <button key={k} type="button" onClick={() => onSelectElement(parts[1])}
                 title={countLabel(value)}
                 className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#0040DF] ring-1 ring-blue-100 hover:ring-[#0040DF]">
-                {parts[1] ? getElementDisplayName(parts[1]) : `All of ${componentTitle}`} · {countLabel(value)}
+                {parts[1] ? partDisplayName(moduleId, parts[1]) : `All of ${componentTitle}`} · {countLabel(value)}
               </button>
             ))}
           </div>
@@ -1137,7 +1138,7 @@ export function LogicSummary({
 }) {
   const key = logicKey(moduleId, elementId);
   const entry = logic[key] ?? EMPTY_LOGIC;
-  const scopeName = elementId ? getElementDisplayName(elementId) : componentTitle;
+  const scopeName = elementId ? partDisplayName(moduleId, elementId) : componentTitle;
   const rootEntry = elementId ? logic[logicKey(moduleId, null)] : undefined;
   const parts = Object.entries(logic)
     .map(([k, value]) => ({ k, value, element: splitKey(k)[1], module: splitKey(k)[0] }))
@@ -1234,7 +1235,7 @@ export function LogicSummary({
               {parts.map(({ k, value, element }) => (
                 <button key={k} type="button" onClick={() => onSelectElement(element)}
                   className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-[#0040DF] ring-1 ring-blue-100 hover:ring-[#0040DF]">
-                  {getElementDisplayName(element!)} · {countLabel(value)}
+                  {partDisplayName(moduleId, element!)} · {countLabel(value)}
                 </button>
               ))}
             </div>

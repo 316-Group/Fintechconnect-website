@@ -77,6 +77,9 @@ import {
   CREATED_DRAG_TYPE, CreatedComponentsMenuItem, findCreatedComponent, saveCreatedComponent, useCreatedComponents,
   type LayerNode, type LayerSection,
 } from './createdcomponents';
+import {
+  TemplateNavigator, partDisplayName, templateNavigatorPages, templatePageLabel,
+} from './template-navigator';
 
 const urbanist = Urbanist({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], display: 'swap' });
 const outfit = Outfit({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' });
@@ -1192,9 +1195,11 @@ function LeftPanel({
   appKind, onAppKind, activePage, onSelectPage, expandedPage, onToggleExpand,
   pageModules, accent, onStartDrag, onEndDrag, drag, onAddModule, onRemoveModule,
   selectedId, onSelectModule, onAssetClick, onAssetApply, measured,
-  onSelectTextSlot, onCollapse, layerSections, selectedLayerKey, onSelectLayer,
+  onSelectTextSlot, onSelectPart, onCollapse, layerSections, selectedLayerKey, onSelectLayer,
   onAddCreatedToPhone, onCreatedDragChange,
 }: {
+  /** Select one part of a component (a template layer), from the template Navigator. */
+  onSelectPart: (id: ModuleId, elementId: string) => void;
   layerSections: LayerSection[];
   selectedLayerKey: string | null;
   onSelectLayer: (key: string) => void;
@@ -1223,6 +1228,8 @@ function LeftPanel({
   const [previewInfo, setPreviewInfo] = useState<{ id: ModuleId; top: number; left: number } | null>(null);
   const [previewVariant, setPreviewVariant] = useState<ComponentVariant>('Default');
   const previewCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Builds made from an app template list the template's screens, components and layers.
+  const templateDoc = React.useContext(StudioTemplateLookContext)?.doc ?? null;
 
   const previewCtx: ViewCtx = {
     radius: RADII.rounded,
@@ -1359,14 +1366,37 @@ function LeftPanel({
       {tab === 'navigator' && (
         <>
           <div className="space-y-3 px-4 pb-2 pt-2">
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                App Flow · Consumer DDA
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="min-w-0 truncate text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                App Flow · {templateDoc ? `${templateDoc.name} Template` : 'Consumer DDA'}
               </span>
+              {templateDoc && (
+                <span className="shrink-0 text-[10px] font-medium text-slate-400">
+                  {templateNavigatorPages(templateDoc, pageModules).length} screens
+                </span>
+              )}
             </div>
           </div>
-          <ul className="m-0 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3 scrollbar-thin-blue [scrollbar-width:thin] [scrollbar-color:#0040DF_transparent] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#0040DF] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#002db3]">
-            {PAGES.map((p) => (
+          <ul data-navigator-scroll className="m-0 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3 scrollbar-thin-blue [scrollbar-width:thin] [scrollbar-color:#0040DF_transparent] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#0040DF] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#002db3]">
+            {templateDoc ? (
+              <TemplateNavigator
+                doc={templateDoc}
+                pageModules={pageModules}
+                activePage={activePage}
+                expandedPage={expandedPage}
+                query={query}
+                selectedId={selectedId}
+                onSelectPage={onSelectPage}
+                onToggleExpand={onToggleExpand}
+                onSelectModule={onSelectModule}
+                onSelectTextSlot={onSelectTextSlot}
+                onSelectPart={onSelectPart}
+                onRemoveModule={onRemoveModule}
+                onShowPreview={handleShowPreview}
+                pageIcon={pageIconMeta}
+                moduleIcon={moduleIconMeta}
+              />
+            ) : PAGES.map((p) => (
               <PageMenuItem
                 key={p.id}
                 pageId={p.id}
@@ -6715,7 +6745,7 @@ function RightPanel({
                   <div className="flex items-center gap-1.5">
                     <Move className="h-3.5 w-3.5 text-[#0040DF]" />
                     <span className="text-[9px] font-bold uppercase tracking-wider text-slate-700">
-                      Component Parts{activeElementId ? ` · ${getElementDisplayName(activeElementId)}` : ''}
+                      Component Parts{activeElementId ? ` · ${partDisplayName(selectedId, activeElementId)}` : ''}
                     </span>
                   </div>
                   {activeElementId && (
@@ -6734,7 +6764,7 @@ function RightPanel({
                     <div className="flex items-center justify-between rounded-md border border-blue-200 bg-white p-2 shadow-sm">
                       <div className="min-w-0">
                         <p className="truncate text-[10px] font-bold text-slate-800">
-                          {getElementDisplayName(activeElementId)}
+                          {partDisplayName(selectedId, activeElementId)}
                         </p>
                         <p className="truncate font-mono text-[8px] text-slate-400">ID: {activeElementId}</p>
                       </div>
@@ -7066,6 +7096,7 @@ export default function StudioClient() {
     hiddenElements,
     addPlacedAsset,
     deleteElement,
+    setElementHidden,
     activeElementId,
     setActiveElementId,
     setElementBox,
@@ -7082,6 +7113,7 @@ export default function StudioClient() {
     hiddenElements,
     addPlacedAsset,
     deleteElement,
+    setElementHidden,
     activeElementId,
     setActiveElementId,
     setElementBox,
@@ -7146,7 +7178,9 @@ export default function StudioClient() {
   }, [activePage]);
 
   const currentModules = pageModules[activePage] ?? [];
-  const currentPageLabel = PAGES.find((p) => p.id === activePage)?.label ?? 'Home';
+  // Template builds use the template's screen names (e.g. "Home Dashboard").
+  const currentPageLabel = templatePageLabel(template, activePage)
+    ?? PAGES.find((p) => p.id === activePage)?.label ?? 'Home';
 
   /* ── Project, Save progress and undo/redo ── */
 
@@ -8065,7 +8099,11 @@ export default function StudioClient() {
               setActiveTextSlot(slot);
               setActiveElementId(slot);
             }}
-            measured={measured} 
+            onSelectPart={(id, elementId) => {
+              handleSelectModule(id);
+              setActiveElementId(elementId);
+            }}
+            measured={measured}
             onAssetClick={(asset) => setAllAssetsForLookup((assets) => [
               ...assets.filter((item) => item.id !== asset.id),
               asset,
