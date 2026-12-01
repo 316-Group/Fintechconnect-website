@@ -387,20 +387,73 @@ export function TemplateNavBar({
   );
 }
 
+/** A phone a screen can be shown on, for its status bar and camera cut-out. */
+export type TemplateDevice = 'iphone' | 'pixel';
+
+/** The phone's status bar: the time, then signal, Wi-Fi and battery (in Android's order on a Pixel). */
+function StatusBar({ device }: { device?: TemplateDevice }) {
+  const pixel = device === 'pixel';
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'relative', display: 'flex', height: 32, alignItems: 'center', justifyContent: 'space-between',
+        padding: pixel ? '2px 18px 0' : '2px 26px 0', fontSize: pixel ? 10.5 : 11, fontWeight: 600, letterSpacing: '-0.01em',
+      }}
+    >
+      <span>9:41</span>
+      {device === 'iphone' && (
+        <span style={{ position: 'absolute', left: '50%', top: 6, width: 80, height: 22, marginLeft: -40, borderRadius: 999, background: '#000' }} />
+      )}
+      {pixel && (
+        <span style={{ position: 'absolute', left: '50%', top: 10, width: 12, height: 12, marginLeft: -6, borderRadius: 999, background: '#000' }} />
+      )}
+      {pixel ? (
+        <svg width="40" height="11" viewBox="0 0 40 11" fill="currentColor">
+          <path d="M6 10.4 0.6 4.2a8.6 8.6 0 0 1 10.8 0Z" />
+          <path d="M14.5 10.4 24 1v9.4Z" />
+          <rect x="31" y="0.6" width="6.4" height="9.8" rx="1.3" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.45" />
+          <rect x="32.3" y="3.4" width="3.8" height="5.7" rx="0.6" />
+          <rect x="32.8" y="0" width="2.8" height="1" rx="0.4" opacity="0.45" />
+        </svg>
+      ) : (
+        <svg width="64" height="11" viewBox="0 0 64 11" fill="currentColor">
+          <rect x="0" y="7" width="3" height="3.5" rx="0.8" />
+          <rect x="4.3" y="5" width="3" height="5.5" rx="0.8" />
+          <rect x="8.6" y="3" width="3" height="7.5" rx="0.8" />
+          <rect x="12.9" y="1" width="3" height="9.5" rx="0.8" />
+          <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <path d="M20.2 4.2a8.2 8.2 0 0 1 11.6 0" />
+            <path d="M22.7 6.7a4.6 4.6 0 0 1 6.6 0" />
+          </g>
+          <circle cx="26" cy="9.3" r="1.3" />
+          <rect x="37.5" y="1.2" width="22" height="9" rx="2.7" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.4" />
+          <rect x="39.2" y="2.9" width="15.6" height="5.6" rx="1.4" />
+          <rect x="60.4" y="4.2" width="1.6" height="3" rx="0.8" opacity="0.45" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
 /**
  * A whole template screen in a phone outline, as it will look in the Studio: status bar,
  * the page's components with the Studio's spacing, and the tab bar. Used by previews.
  * With `height`, the screen is cut to that height like a phone display, with the tab bar
- * kept at its bottom; otherwise it grows to fit the page.
+ * kept at its bottom; otherwise it grows to fit the page. With `device`, the status bar has
+ * that phone's camera cut-out.
  */
 export function TemplateScreen({
-  doc, pageId, theme, minHeight = 640, height,
+  doc, pageId, theme, minHeight = 640, height, radius = 28, device,
 }: {
   doc: TemplateDoc;
   pageId: string;
   theme: ResolvedTheme;
   minHeight?: number;
   height?: number;
+  /** Corner radius of the display. */
+  radius?: number;
+  device?: TemplateDevice;
 }) {
   const page = doc.pages.find((item) => item.pageId === pageId);
   const showNav = !!doc.nav && !(doc.nav.hideOn ?? []).includes(pageId);
@@ -409,19 +462,12 @@ export function TemplateScreen({
   return (
     <div
       style={{
-        position: 'relative', width: 320, ...(height ? { height } : { minHeight }), overflow: 'hidden', borderRadius: 28,
+        position: 'relative', width: 320, ...(height ? { height } : { minHeight }), overflow: 'hidden', borderRadius: radius,
         background: fillOf(doc.screen.bg, theme), color: textColor,
         fontFamily: theme.fontStack,
       }}
     >
-      <div style={{ display: 'flex', height: 32, alignItems: 'flex-end', justifyContent: 'space-between', padding: '0 24px 4px', fontSize: 8, fontWeight: 600 }}>
-        <span>9:41</span>
-        <span style={{ display: 'flex', gap: 2 }}>
-          <span style={{ width: 8, height: 8, borderRadius: 2, border: `1px solid ${textColor}` }} />
-          <span style={{ width: 8, height: 8, borderRadius: 2, border: `1px solid ${textColor}` }} />
-          <span style={{ width: 12, height: 8, borderRadius: 2, border: `1px solid ${textColor}` }} />
-        </span>
-      </div>
+      <StatusBar device={device} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: `4px 12px ${showNav ? 80 : 20}px` }}>
         {(page?.components ?? []).map((key) => {
           const component = doc.components[key];

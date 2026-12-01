@@ -184,6 +184,8 @@ export type TemplateDoc = {
   id: string;
   version: number;
   name: string;
+  /** A few words after the name in the Preview dialog, e.g. "Neobank & Wealth Experience". */
+  tagline?: string;
   themeId: string;
   description: string;
   appKind: 'banking' | 'wallet' | 'crypto';

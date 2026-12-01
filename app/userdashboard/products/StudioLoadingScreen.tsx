@@ -441,6 +441,9 @@ function ScreenCardStrip({ screens }: { screens: LoadingScreenCard[] }) {
   // The current screen sits second from the left (first when only one or two fit).
   const first = Math.max(0, Math.min(screens.length - shown, current - (shown >= 3 ? 1 : 0)));
   const step = CARD_WIDTH + CARD_GAP;
+  // Up next: the first queued screen after the one being designed (or the very first, before any starts).
+  const active = screens.findIndex((screen) => screen.state === 'active');
+  const upNext = screens.findIndex((screen, index) => screen.state === 'queued' && index > active);
 
   return (
     <div ref={areaRef} className="mt-7 w-full max-w-[920px] [@media(max-height:820px)]:mt-5">
@@ -450,7 +453,7 @@ function ScreenCardStrip({ screens }: { screens: LoadingScreenCard[] }) {
           style={{ gap: CARD_GAP, transform: `translateX(${-first * step}px)`, transition: 'transform 700ms cubic-bezier(0.22, 0.7, 0.2, 1)' }}
         >
           {screens.map((screen, index) => (
-            <ScreenCard key={screen.id} card={screen} index={index} upNext={index === current + 1} hidden={index < first || index >= first + shown} />
+            <ScreenCard key={screen.id} card={screen} index={index} upNext={index === upNext} hidden={index < first || index >= first + shown} />
           ))}
         </ol>
       </div>

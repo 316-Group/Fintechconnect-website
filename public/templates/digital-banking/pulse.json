@@ -3,8 +3,9 @@
   "id": "pulse",
   "version": 2,
   "name": "Pulse",
+  "tagline": "Neobank & Wealth Experience",
   "themeId": "digital-banking",
-  "description": "A bright mobile banking app: sign-in, gradient balance card, quick send, a three-step transfer flow, spending statistics, grouped history, savings goals, bills, alerts and a profile.",
+  "description": "A bright mobile banking suite with a gradient balance card, quick send, a three-step transfer flow, category spending statistics, grouped history, savings goals, bills, real-time alerts and a profile.",
   "appKind": "banking",
   "look": {
     "primary": "#5A48F5",
@@ -51,7 +52,7 @@
     },
     {
       "pageId": "home",
-      "label": "Home",
+      "label": "Home Dashboard",
       "components": ["homeHeader", "homeBalance", "homeQuickSend", "homeTransactions"]
     },
     {

@@ -145,7 +145,7 @@ function briefFor(draft: Required<Pick<Draft, "details" | "preferences" | "theme
   };
 }
 
-/** One screen on the template build's loading screen. */
+/** One screen on the loading screen. */
 type ScreenProgress = Omit<LoadingScreenCard, "preview">;
 
 /** The loading screen while the app is generated (by Claude) or built from its template. */
@@ -161,6 +161,13 @@ const STAGE_LABELS = {
   writing: "Designing your screens…",
 } as const;
 const EASE_MS = 22_000;
+/**
+ * How quickly the screen Claude is writing fills up on its card. The stream only says when a
+ * screen starts, so the card eases towards 95% until the next one starts.
+ */
+const AI_SCREEN_EASE_MS = 7000;
+/** How long the finished screens stay on the loading screen before the Studio opens. */
+const AI_OUTRO_MS = 900;
 
 /**
  * Has Claude design the project's screens and saves them as its Studio build, reporting
@@ -176,6 +183,25 @@ function startGeneration(
   const abort = new AbortController();
   const live = () => !abort.signal.aborted;
 
+  // The Studio's screens (known once the generation code loads), in the order Claude writes
+  // them, then the ones it hasn't reached. When it finishes, only the ones it wrote are left.
+  let pages: { id: string; label: string }[] = [];
+  const written: string[] = [];
+  let writingSince = 0;
+  let finished = false;
+  const screens = (): ScreenProgress[] => {
+    const labels = new Map(pages.map((page) => [page.id, page.label]));
+    const waiting = pages.map((page) => page.id).filter((id) => !written.includes(id));
+    const order = finished && written.length ? written : [...written, ...waiting];
+    return order.map((id, index) => {
+      const state = finished || index < written.length - 1 ? "done" : index === written.length - 1 ? "active" : "queued";
+      const percent = state === "done"
+        ? 100
+        : state === "active" ? Math.min(95, Math.floor(100 * (1 - Math.exp(-(Date.now() - writingSince) / AI_SCREEN_EASE_MS)))) : 0;
+      return { id, label: labels.get(id) ?? id, code: `ai.${id}.v1`, state, percent };
+    });
+  };
+
   // The bar eases from where it is towards the current stage's target.
   let shown = 0;
   let from = 0;
@@ -184,7 +210,7 @@ function startGeneration(
   let status: string = STAGE_LABELS.started;
   const show = () => {
     shown = Math.max(shown, from + (to - from) * (1 - Math.exp(-(Date.now() - since) / EASE_MS)));
-    if (live()) onState({ phase: "running", progress: shown, status });
+    if (live()) onState({ phase: "running", progress: shown, status, screens: screens() });
   };
   const enter = (target: number, label: string) => {
     from = shown;
@@ -201,9 +227,14 @@ function startGeneration(
       enter(STAGE_TARGETS[progress.stage], STAGE_LABELS[progress.stage]);
       return;
     }
+    written.push(progress.pageId);
+    writingSince = Date.now();
     const span = 95 - STAGE_TARGETS.writing;
     shown = Math.max(shown, STAGE_TARGETS.writing + (span * (progress.index - 1)) / progress.total);
-    enter(STAGE_TARGETS.writing + (span * progress.index) / progress.total, `Designing ${progress.pageLabel}…`);
+    enter(
+      STAGE_TARGETS.writing + (span * progress.index) / progress.total,
+      `Designing ${progress.pageLabel} · ${progress.index} of ${progress.total}`,
+    );
   };
 
   show();
@@ -213,6 +244,8 @@ function startGeneration(
     let generation: typeof import("../studio/ai-generation") | null = null;
     try {
       generation = await import("../studio/ai-generation");
+      pages = generation.buildGenerationCatalogue().pages.map(({ id, label }) => ({ id, label }));
+      show();
       const { app } = await generation.requestGeneration(brief, onProgress, abort.signal);
       if (!live()) return;
       try {
@@ -222,8 +255,9 @@ function startGeneration(
         return;
       }
       window.clearInterval(timer);
-      onState({ phase: "running", progress: 100, status: "Opening the Studio…" });
-      window.setTimeout(() => { if (live()) onDone(); }, 350);
+      finished = true;
+      onState({ phase: "running", progress: 100, status: "Opening the Studio…", screens: screens() });
+      window.setTimeout(() => { if (live()) onDone(); }, AI_OUTRO_MS);
     } catch (caught) {
       if (generation && caught instanceof generation.GenerationRequestError) {
         if (caught.code !== "cancelled") fail(generation.generationFailureMessage(caught.code));
@@ -361,7 +395,8 @@ export default function ProductBuilderPage() {
   // Leaving the builder stops a generation that is still running.
   useEffect(() => () => generationRef.current?.abort(), []);
 
-  // A template build shows each screen in the project's own look as it is designed.
+  // Every build shows its screens as cards; a template build also draws each screen in the
+  // project's own look as it is designed (an AI build's screens only exist once it finishes).
   const running = generation?.phase === "running" ? generation : null;
   const buildingTemplate = running?.template ?? null;
   const buildTheme = useMemo(() => {
@@ -372,7 +407,7 @@ export default function ProductBuilderPage() {
       ...(currency ? { cur: currency.symbol, code: currency.code } : {}),
     });
   }, [buildingTemplate, draft]);
-  const buildScreens: LoadingScreenCard[] | undefined = running?.screens?.map((screen) => ({
+  const loadingScreens: LoadingScreenCard[] = (running?.screens ?? []).map((screen) => ({
     ...screen,
     preview: buildingTemplate && buildTheme ? (
       <ScaledTemplateScreen doc={buildingTemplate} pageId={screen.id} theme={buildTheme} scale={LOADING_PREVIEW_SCALE} />
@@ -565,7 +600,7 @@ export default function ProductBuilderPage() {
             : "We're designing every screen from your answers, with your brand colours and Studio components. This can take a minute or two."}
           progress={running ? running.progress : 0}
           status={running ? running.status : undefined}
-          screens={draft.templateId ? buildScreens ?? [] : undefined}
+          screens={loadingScreens}
           failure={generation?.phase === "failed" ? {
             title: draft.templateId ? "We couldn't build your screens" : "We couldn't generate your screens",
             message: generation.message,
