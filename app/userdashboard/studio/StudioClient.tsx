@@ -2924,6 +2924,163 @@ function CanvasToolbar({
   );
 }
 
+/* ─────────── Prototype board: every screen in its own phone ─────────── */
+
+const noop = () => {};
+
+/**
+ * The canvas in Prototype mode: all of the app's screens side by side, each in its own
+ * phone frame with the screen's name above its top-left corner. The phones are live
+ * (taps, toggles and navigation work); the screen being shown (the active page) is
+ * outlined, and it scrolls into view when a tap moves to another screen.
+ */
+function PrototypeBoard({
+  device, zoom, onZoom, pages, pageModules, activePage, onActivePage, onNavTab,
+  ctx, accent, isDark, radius, boxes,
+}: {
+  device: DeviceType; zoom: number; onZoom: (z: number) => void;
+  pages: { id: PageId; label: string }[];
+  pageModules: Record<PageId, ModuleId[]>;
+  activePage: PageId;
+  onActivePage: (page: PageId) => void;
+  onNavTab: (tab: TabId) => void;
+  ctx: ViewCtx; accent: string; isDark: boolean; radius: Radius;
+  boxes: Record<string, ModuleBox>;
+}) {
+  const dims = deviceDimensions(device);
+  const frameRadius  = device === 'iphone' ? 'rounded-[42px]' : device === 'pixel' ? 'rounded-[32px]' : 'rounded-[24px]';
+  const screenRadius = device === 'iphone' ? 'rounded-[32px]' : device === 'pixel' ? 'rounded-[24px]' : 'rounded-[18px]';
+  const template = React.useContext(StudioTemplateLookContext)?.doc ?? null;
+  const templateTheme = useStudioTemplateTheme(template, accent, isDark);
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const zoomRef = React.useRef(zoom);
+  React.useEffect(() => { zoomRef.current = zoom; }, [zoom]);
+
+  // Ctrl/Cmd + scroll zooms the board, as on the design canvas (not the browser page).
+  React.useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const next = Math.round(zoomRef.current * (event.deltaY < 0 ? 1.1 : 1 / 1.1));
+      onZoom(Math.min(400, Math.max(25, next)));
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, [onZoom]);
+
+  // A tap that moves to another screen brings that screen's phone into view. (On opening,
+  // the board starts at the first screen, so the flow reads from the left.)
+  const shownPageRef = React.useRef(activePage);
+  React.useEffect(() => {
+    if (shownPageRef.current === activePage) return;
+    shownPageRef.current = activePage;
+    const phone = scrollRef.current?.querySelector(`[data-prototype-page="${activePage}"]`);
+    phone?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, [activePage]);
+
+  return (
+    <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-[#EEF0FB] via-[#F6F7FE] to-[#EEF0FB]">
+      <p className="flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-[10px] font-medium text-slate-500">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+        Prototype · {pages.length} {pages.length === 1 ? 'screen' : 'screens'} · {Math.round(zoom)}%
+        <span className="text-slate-400">· Ctrl+Scroll to zoom · Scroll to move around</span>
+      </p>
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+        <div className="flex w-max items-start gap-14 px-12 pb-16 pt-4" style={{ zoom: zoom / 100 }}>
+          {pages.map((page) => {
+            const active = page.id === activePage;
+            return (
+              <section
+                key={page.id}
+                data-prototype-page={page.id}
+                aria-label={`${page.label} screen`}
+                // Using a screen makes it the active one (for Logic, the panels and Design mode).
+                onPointerDownCapture={() => { if (!active) onActivePage(page.id); }}
+                className="shrink-0"
+              >
+                <p className={`mb-2.5 max-w-full truncate text-[13px] font-semibold ${active ? 'text-[#0040DF]' : 'text-slate-600'}`}
+                  style={{ width: dims.w + 18 }}>
+                  {page.label}
+                </p>
+                {/* data-theme-keep: the phone shows the app's own colours, even in the studio's dark mode. */}
+                <div data-theme-keep className="relative">
+                  <div
+                    className={`relative border-[3px] border-[#1d2b52] bg-[#101c3a] p-[9px] shadow-2xl ${frameRadius} ${active ? 'outline outline-2 outline-offset-4 outline-[#0040DF]' : 'ring-1 ring-white/10'}`}
+                    style={{ width: dims.w + 18 }}
+                  >
+                    {device === 'iphone' ? (
+                      <div className="absolute left-1/2 top-[16px] z-30 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
+                    ) : device === 'pixel' ? (
+                      <div className="absolute left-1/2 top-[16px] z-30 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-black" />
+                    ) : null}
+                    <div
+                      className={`${outfit.className} relative flex w-full flex-col overflow-hidden ${screenRadius} ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-[#F7F8FF] text-slate-900'}`}
+                      style={{
+                        height: dims.h,
+                        ...(template && templateTheme ? {
+                          background: fillOf(template.screen.bg, templateTheme),
+                          color: colorOf(template.screen.text, templateTheme),
+                        } : {}),
+                      }}
+                    >
+                      <div className={`flex h-8 shrink-0 items-end justify-between px-6 pb-1 text-[8px] font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                        <span>09:41</span>
+                        <span className="flex items-center gap-0.5">
+                          <span className={`h-2 w-2 rounded-sm border ${isDark ? 'border-slate-300' : 'border-slate-700'}`} />
+                          <span className={`h-2 w-2 rounded-sm border ${isDark ? 'border-slate-300' : 'border-slate-700'}`} />
+                          <span className={`h-2 w-3 rounded-sm border ${isDark ? 'border-slate-300' : 'border-slate-700'}`} />
+                        </span>
+                      </div>
+                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-3 pb-20 pt-1">
+                        <div className="relative min-h-full">
+                          <PageCanvas
+                            page={page.id} pageLabel={page.label}
+                            modules={pageModules[page.id] ?? []}
+                            ctx={ctx} drag={null} dropIndex={null} accent={accent}
+                            isDark={isDark} radius={radius}
+                            onStartDrag={noop} onEndDrag={noop}
+                            onItemDragOver={noop} onDrop={noop}
+                            onRemove={noop} onQuickAdd={noop}
+                            selectedId={null} onSelect={noop}
+                            boxes={boxes} onMeasure={noop}
+                            onBoxChange={noop}
+                            onShapeMove={noop}
+                            onShapeMoveEnd={noop}
+                            isDrawing={false}
+                            shapeDragPreviewIds={[]}
+                            showGroups={false}
+                            panMode={false}
+                            selectedGroupId={null}
+                            onSelectGroup={noop}
+                          />
+                        </div>
+                      </div>
+                      {template?.nav && templateTheme ? (
+                        !(template.nav.hideOn ?? []).includes(page.id) && (
+                          <TemplateNavBar
+                            nav={template.nav}
+                            pageId={page.id}
+                            theme={templateTheme}
+                            onTab={(tab) => { if (tab in TAB_TO_PAGE) onNavTab(tab as TabId); }}
+                          />
+                        )
+                      ) : (
+                        <BottomDockTabBar activePage={page.id} isDark={isDark} onNavTab={onNavTab} />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function Canvas({
   device, zoom, onZoom, pageModules, activePage, pageLabel, drag, dropIndex,
   ctx, accent, isDark, radius, selectedId, onSelect,
@@ -7370,6 +7527,11 @@ export default function StudioClient() {
   // Template builds use the template's screen names (e.g. "Home Dashboard").
   const currentPageLabel = templatePageLabel(template, activePage)
     ?? PAGES.find((p) => p.id === activePage)?.label ?? 'Home';
+  /** The screens Prototype mode lays out: a template's, in its order; otherwise every screen with content. */
+  const prototypePages = template
+    ? templateNavigatorPages(template, pageModules)
+    : PAGES.filter((p) => p.id === activePage || (pageModules[p.id]?.length ?? 0) > 0)
+      .map((p) => ({ id: p.id, label: p.label }));
 
   /* ── Project, Save progress and undo/redo ── */
 
@@ -8895,6 +9057,22 @@ export default function StudioClient() {
             onAddCreatedToPhone={(id) => placeCreatedRef.current?.(id)}
             onCreatedDragChange={setCreatedDragId}
           />}</ResizablePanel>}
+          {mode === 'prototype' ? (
+          <PrototypeBoard
+            device={device} zoom={zoom} onZoom={setZoom}
+            pages={prototypePages}
+            pageModules={pageModules}
+            activePage={activePage}
+            onActivePage={(page) => {
+              setActivePage(page);
+              setSelectedId(null);
+              setSelectedWorkspaceShapeId(null);
+            }}
+            onNavTab={handleNavTab}
+            ctx={liveCtx} accent={accentColor} isDark={isDark} radius={radius}
+            boxes={boxes}
+          />
+          ) : (
           <Canvas
             leftPanelSpace={leftPanelCollapsed ? 36 : leftPanelWidth}
             device={device} zoom={zoom} onZoom={setZoom}
@@ -8931,6 +9109,7 @@ export default function StudioClient() {
             onActivateComment={setActiveCommentId}
             onCommentModeChange={setCommentMode}
           />
+          )}
           {commentMode ? (
             <ResizablePanel side="right" width={rightPanelWidth} onWidth={setRightPanelWidth}>
               <CommentsPanel

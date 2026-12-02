@@ -8,6 +8,10 @@ import React, {
 import type { ModuleId } from './phone-cards';
 import { TEMPLATE_LAYER_ATTR, TEMPLATE_LAYER_ROOT, isTemplateLayerId } from './template-layers';
 import type { PartStyle as LayerStyle } from './template-part-style';
+import {
+  AlignmentGuides, SNAP_DISTANCE_PX, createSnapSession, elementRect,
+  type Guide, type SnapRect, type SnapSession,
+} from './alignment-guides';
 
 export interface ModuleOverrides {
   text:   Record<string, string>;
@@ -831,6 +835,49 @@ export function ElementTinkerHost({
     return () => observer.disconnect();
   }, [active, activeElementId, moduleTextStyles, moduleOverrides]);
 
+  /* ── Alignment guides for parts (see alignment-guides.tsx) ── */
+
+  /** Guide lines while a part is dragged, in the host's own (unscaled) coordinates. */
+  const [partGuides, setPartGuides] = useState<{ guides: Guide[]; scale: number }>({ guides: [], scale: 1 });
+
+  /**
+   * Snapping for a part of this component: it lines up with the component's other parts
+   * (not its own children, which move with it) and with the component's edges and centre.
+   * Works in the host's coordinates, the same units as the part's saved x / y / w / h.
+   */
+  const startPartSnap = (targetEl: HTMLElement): SnapSession | null => {
+    const host = hostRef.current;
+    if (!host) return null;
+    const hostRect = host.getBoundingClientRect();
+    const scaleX = hostRect.width / host.offsetWidth || 1;
+    const scaleY = hostRect.height / host.offsetHeight || 1;
+    const toHost = (clientX: number, clientY: number) => ({
+      x: (clientX - hostRect.left) / scaleX,
+      y: (clientY - hostRect.top) / scaleY,
+    });
+    const moving = elementRect(targetEl, toHost);
+    if (!moving) return null;
+    const targets: SnapRect[] = [{ x: 0, y: 0, w: host.offsetWidth, h: host.offsetHeight }];
+    const seen = new Set<string>();
+    host.querySelectorAll<HTMLElement>(PICKABLE_PART).forEach((element) => {
+      if (element === targetEl || targetEl.contains(element)) return;
+      if (element.closest('[data-studio-overlay]')) return;
+      const rect = elementRect(element, toHost);
+      if (!rect || rect.w < 1 || rect.h < 1) return;
+      // Nested layers often share a box; one target per box keeps the guides clean.
+      const key = [rect.x, rect.y, rect.w, rect.h].map((value) => Math.round(value * 2)).join(',');
+      if (seen.has(key)) return;
+      seen.add(key);
+      targets.push(rect);
+    });
+    return createSnapSession({
+      moving,
+      targets,
+      threshold: SNAP_DISTANCE_PX / scaleX,
+      onGuides: (guides) => setPartGuides({ guides, scale: scaleX }),
+    });
+  };
+
   // Dragging logic
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!active) return;
@@ -885,15 +932,20 @@ export function ElementTinkerHost({
     const scaleY = hostRect.height / host.offsetHeight || 1;
 
     let hasMoved = false;
+    /** Measured once the part really starts moving (a plain click measures nothing). */
+    let snap: SnapSession | null | undefined;
 
     const onMouseMove = (ev: MouseEvent) => {
-      const dx = (ev.clientX - startClientX) / scaleX;
-      const dy = (ev.clientY - startClientY) / scaleY;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+      const rawDx = (ev.clientX - startClientX) / scaleX;
+      const rawDy = (ev.clientY - startClientY) / scaleY;
+      if (Math.abs(rawDx) > 2 || Math.abs(rawDy) > 2) {
         hasMoved = true;
       }
       // Within the picked layer, a press only becomes a drag once it really moves.
       if (pressedPicked && !hasMoved) return;
+      if (snap === undefined) snap = startPartSnap(targetEl);
+      // Lines up with the component's other parts (Ctrl/Cmd skips snapping).
+      const { dx, dy } = snap ? snap.move(rawDx, rawDy, ev) : { dx: rawDx, dy: rawDy };
       const nextX = Math.round(baseX + dx);
       const nextY = Math.round(baseY + dy);
 
@@ -912,6 +964,7 @@ export function ElementTinkerHost({
     const onMouseUp = () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      snap?.end();
       // A click inside the picked layer picks the part under the cursor instead.
       if (pressedPicked && !hasMoved && partUnder && partUnder !== picked && picked?.contains(partUnder)) {
         edit?.setActiveElementId(getTinkerElementId(partUnder, host));
@@ -950,6 +1003,13 @@ export function ElementTinkerHost({
     const scaleX = hostRect.width / hostRef.current.offsetWidth || 1;
     const scaleY = hostRect.height / hostRef.current.offsetHeight || 1;
 
+    // The dragged edges line up with the component's other parts (Ctrl/Cmd skips snapping).
+    const snap = startPartSnap(targetEl);
+    const startRect = elementRect(targetEl, (clientX, clientY) => ({
+      x: (clientX - hostRect.left) / scaleX,
+      y: (clientY - hostRect.top) / scaleY,
+    }));
+
     const onMouseMove = (ev: MouseEvent) => {
       const dx = (ev.clientX - startClientX) / scaleX;
       const dy = (ev.clientY - startClientY) / scaleY;
@@ -968,6 +1028,27 @@ export function ElementTinkerHost({
       if (handle.includes('n')) {
         patch.h = Math.max(16, Math.round(startH - dy));
         patch.y = Math.round(baseY + dy);
+      }
+
+      if (snap && startRect) {
+        // The box as it would be drawn, snapped, then turned back into x / y / w / h.
+        const moveX = (patch.x ?? baseX) - baseX;
+        const moveY = (patch.y ?? baseY) - baseY;
+        const rect = {
+          x: startRect.x + moveX,
+          y: startRect.y + moveY,
+          w: startRect.w + ((patch.w ?? startW) - startW),
+          h: startRect.h + ((patch.h ?? startH) - startH),
+        };
+        const snapped = snap.resize(rect, handle, ev);
+        if (handle.includes('e') || handle.includes('w')) {
+          patch.w = Math.max(16, Math.round((patch.w ?? startW) + snapped.w - rect.w));
+        }
+        if (handle.includes('w')) patch.x = Math.round(baseX + moveX + snapped.x - rect.x);
+        if (handle.includes('s') || handle.includes('n')) {
+          patch.h = Math.max(16, Math.round((patch.h ?? startH) + snapped.h - rect.h));
+        }
+        if (handle.includes('n')) patch.y = Math.round(baseY + moveY + snapped.y - rect.y);
       }
 
       // Only corner drags scale the text; edges just resize the box.
@@ -990,6 +1071,7 @@ export function ElementTinkerHost({
     const onMouseUp = () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      snap?.end();
       updateOverlayRef.current();
     };
 
@@ -1097,6 +1179,9 @@ export function ElementTinkerHost({
 
         </div>
       )}
+
+      {/* Lines up the dragged part with the others (drawn in the host's coordinates). */}
+      {active && <AlignmentGuides guides={partGuides.guides} scale={partGuides.scale} />}
     </div>
   );
 }
