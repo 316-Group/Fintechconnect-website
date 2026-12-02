@@ -27,6 +27,8 @@ export type TemplateEnv = {
   interactive: boolean;
   goTo?: (pageId: string) => void;
   freeze?: { on: boolean; toggle: () => void };
+  /** Studio only: the Design-tab styling saved for a layer, drawn over the template's own. */
+  layerCss?: (layer: string, kind: 'frame' | 'icon' | 'image') => React.CSSProperties | undefined;
 };
 
 const EnvContext = createContext<TemplateEnv | null>(null);
@@ -150,6 +152,7 @@ function FrameView({ node, parentDir, layer }: { node: FrameNode; parentDir: Dir
     ...nodeCss(s, env.theme, parentDir),
   };
   if (node.colorSlot && editedFill) css.background = editedFill;
+  Object.assign(css, env.layerCss?.(layer, 'frame'));
 
   const children = (node.children ?? []).map((child, index) => (
     <NodeView key={index} node={child} parentDir={dir} layer={childLayerId(layer, index)} />
@@ -214,6 +217,7 @@ function IconView({ node, parentDir, layer }: { node: IconNode; parentDir: Dir; 
         WebkitMask: mask,
         mask,
         ...nodeCss(node.style, env.theme, parentDir),
+        ...env.layerCss?.(layer, 'icon'),
       }}
     />
   );
@@ -243,6 +247,7 @@ function ImageView({ node, parentDir, layer }: { node: ImageNode; parentDir: Dir
         objectFit: 'cover',
         ...(size ? { width: size, height: size } : {}),
         ...nodeCss(node.style, env.theme, parentDir),
+        ...env.layerCss?.(layer, 'image'),
       }}
     />
   );

@@ -35,7 +35,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
-import { applyDashboardTheme, useDashboardTheme } from "./theme";
+import { applyDashboardTheme, readDashboardTheme, useDashboardTheme } from "./theme";
 import "./dashboard-theme.css";
 
 /* ----------------------------- Nav Data ----------------------------- */
@@ -232,7 +232,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   // Dark mode lives on <html> only while a dashboard page is open (the studio gets its own palette).
   useLayoutEffect(() => {
-    applyDashboardTheme(theme, isStudio ? "studio" : null);
+    // The saved theme, not `theme`: while the page hydrates, `theme` is the server's "light",
+    // and applying it would undo the boot script's dark mode for a frame (a light flash on reload).
+    applyDashboardTheme(readDashboardTheme(), isStudio ? "studio" : null);
     return () => applyDashboardTheme(null);
   }, [isStudio, theme]);
 

@@ -18,7 +18,8 @@ export type DashboardTheme = "light" | "dark";
 
 const listeners = new Set<() => void>();
 
-function read(): DashboardTheme {
+/** The saved theme (what the boot script applied before the first paint). */
+export function readDashboardTheme(): DashboardTheme {
   try {
     return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
   } catch {
@@ -40,7 +41,7 @@ function subscribe(listener: () => void) {
 }
 
 export function useDashboardTheme(): DashboardTheme {
-  return useSyncExternalStore(subscribe, read, () => "light");
+  return useSyncExternalStore(subscribe, readDashboardTheme, () => "light");
 }
 
 /** Which part of the dashboard is open: the studio has its own dark palette. */

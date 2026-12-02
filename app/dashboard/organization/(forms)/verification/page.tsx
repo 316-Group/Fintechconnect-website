@@ -20,6 +20,7 @@ import {
   CheckCircle,
 } from "lucide-react";
 import Link from "next/link";
+import { BASE_PATH } from "@/utils/helper";
 
 // Candidate keys to check in localStorage for each previous step
 const KEY_CANDIDATES = {
@@ -86,17 +87,14 @@ export default function VerificationKYBHub() {
   const [sentEmailStatus, setSentEmailStatus] = useState(false);
   const [sentPhoneStatus, setSentPhoneStatus] = useState(false);
 
-  // Dynamic Base Path & Mobile Verification URL resolution
-  const repoName = "/Fintechconnect-website";
+  // Mobile verification URL (with the base path on the GitHub Pages staging site)
   const [mobileVerifyUrl, setMobileVerifyUrl] = useState(
     "https://yourdomain.com/verify/m"
   );
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const currentPath = window.location.pathname;
-      const basePath = currentPath.startsWith(repoName) ? repoName : "";
-      setMobileVerifyUrl(`${window.location.origin}${basePath}/verify/m`);
+      setMobileVerifyUrl(`${window.location.origin}${BASE_PATH}/verify/m`);
     }
   }, []);
 

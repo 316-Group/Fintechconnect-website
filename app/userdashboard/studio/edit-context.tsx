@@ -6,7 +6,8 @@ import React, {
   useMemo, useLayoutEffect,
 } from 'react';
 import type { ModuleId } from './phone-cards';
-import { TEMPLATE_LAYER_ATTR, isTemplateLayerId } from './template-layers';
+import { TEMPLATE_LAYER_ATTR, TEMPLATE_LAYER_ROOT, isTemplateLayerId } from './template-layers';
+import type { PartStyle as LayerStyle } from './template-part-style';
 
 export interface ModuleOverrides {
   text:   Record<string, string>;
@@ -38,6 +39,8 @@ export interface ElementBox {
   y?: number;
   w?: number;
   h?: number;
+  /** A template layer's fill, stroke, corners, effects… from the Design tab. */
+  style?: LayerStyle;
 }
 
 export interface PlacedAsset {
@@ -437,6 +440,10 @@ export function useModuleTextStyle(slot: string): EditableTextStyle {
  * Identifies the element within the host component cleanly and deterministically.
  */
 export function getTinkerElementId(el: HTMLElement, host: HTMLElement): string {
+  // 0. A template component's layer (frame, icon or picture) is picked as its layer.
+  const ownLayer = el.getAttribute(TEMPLATE_LAYER_ATTR);
+  if (isTemplateLayerId(ownLayer) && !el.closest('button, [role="button"]:not([data-text-slot])')) return ownLayer;
+
   // 1. Button element
   const button = el.closest<HTMLElement>('button, [role="button"]:not([data-text-slot])');
   if (button && host.contains(button)) {
@@ -666,6 +673,11 @@ export function DraggableElement({
   );
 }
 
+/** What a click inside a selected component can pick (the innermost match wins). */
+const PICKABLE_PART = `[data-studio-element], button, [data-text-slot], [role="button"], [${TEMPLATE_LAYER_ATTR}]`;
+/** The parts outlined on hover inside a selected component. */
+const HOVER_PARTS = `button, [data-text-slot], [data-studio-element], [data-tap-root], [role="button"], [${TEMPLATE_LAYER_ATTR}]:not([${TEMPLATE_LAYER_ATTR}="${TEMPLATE_LAYER_ROOT}"])`;
+
 /**
  * Wraps every component to provide deep element tinkering (dragging & resizing with 4-corner handles).
  */
@@ -833,17 +845,20 @@ export function ElementTinkerHost({
 
     const host = hostRef.current;
     if (!host) return;
-    // A template layer picked in the Navigator can be dragged from anywhere on it (its
-    // frames aren't parts a click can pick). A click that doesn't move still picks the
-    // part under the cursor, below.
+    // A picked template layer can be dragged from anywhere on it, its children included.
+    // A click that doesn't move still picks the part under the cursor, below.
     const pickedId = isTemplateLayerId(activeElementId) ? activeElementId : null;
     const picked = pickedId ? findElementById(host, pickedId) : null;
     const pressedPicked = !!picked && picked.contains(targetNode);
-    const partUnder = targetNode.closest('[data-studio-element], button, [data-text-slot], [role="button"]') as HTMLElement | null;
+    // The innermost part under the cursor: text, a button, or any layer of a template
+    // component (the template's root layer is the component itself).
+    const under = targetNode.closest(PICKABLE_PART) as HTMLElement | null;
+    const partUnder = under?.getAttribute(TEMPLATE_LAYER_ATTR) === TEMPLATE_LAYER_ROOT ? null : under;
     const candidate = pressedPicked ? picked : partUnder;
     if (!candidate || !host.contains(candidate)) {
       // Clicked outside elements - deselect element
       edit?.setActiveElementId(null);
+      edit?.setActiveTextSlot(null);
       return;
     }
 
@@ -856,9 +871,8 @@ export function ElementTinkerHost({
     e.stopPropagation();
 
     edit?.setActiveElementId(elementId);
-    if (candidate.dataset.textSlot) {
-      edit?.setActiveTextSlot(candidate.dataset.textSlot);
-    }
+    // Text opens the text panel; any other part shows its own properties.
+    edit?.setActiveTextSlot(candidate.dataset.textSlot ?? null);
 
     const startClientX = e.clientX;
     const startClientY = e.clientY;
@@ -901,7 +915,7 @@ export function ElementTinkerHost({
       // A click inside the picked layer picks the part under the cursor instead.
       if (pressedPicked && !hasMoved && partUnder && partUnder !== picked && picked?.contains(partUnder)) {
         edit?.setActiveElementId(getTinkerElementId(partUnder, host));
-        if (partUnder.dataset.textSlot) edit?.setActiveTextSlot(partUnder.dataset.textSlot);
+        edit?.setActiveTextSlot(partUnder.dataset.textSlot ?? null);
       }
       updateOverlayRef.current();
     };
@@ -1002,12 +1016,13 @@ export function ElementTinkerHost({
           .studio-tinker-active [data-text-slot],
           .studio-tinker-active [data-studio-element],
           .studio-tinker-active [data-tap-root],
-          .studio-tinker-active [role="button"]:not([data-text-slot]) {
+          .studio-tinker-active [role="button"]:not([data-text-slot]),
+          .studio-tinker-active [${TEMPLATE_LAYER_ATTR}]:not([${TEMPLATE_LAYER_ATTR}="${TEMPLATE_LAYER_ROOT}"]) {
             cursor: move !important;
             transition: outline 0.15s ease !important;
           }
           /* Highlight only the innermost hovered part, like Figma. */
-          .studio-tinker-active :is(button, [data-text-slot], [data-studio-element], [data-tap-root], [role="button"]):hover:not(:has(:is(button, [data-text-slot], [data-studio-element], [data-tap-root], [role="button"]):hover)) {
+          .studio-tinker-active :is(${HOVER_PARTS}):hover:not(:has(:is(${HOVER_PARTS}):hover)) {
             outline: 1px solid #0040DF !important;
             outline-offset: 2px !important;
           }

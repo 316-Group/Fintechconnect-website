@@ -6,6 +6,8 @@ import React, { createContext, useContext, useMemo } from 'react';
 import type { ViewCtx } from './phone-cards';
 import { templateComponentFor } from './template-registry';
 import { TemplateComponentView, type TemplateEnv } from '../templates/template-render';
+import { useEdit } from './edit-context';
+import { partStyleCss } from './template-part-style';
 import { resolveTheme, type ResolvedTheme, type TemplateLook } from '../templates/template-theme';
 import type { TemplateDoc } from '../templates/template-types';
 
@@ -40,6 +42,9 @@ export function useStudioTemplateTheme(doc: TemplateDoc | null | undefined, prim
 export function TemplateModuleView({ id, ctx }: { id: string; ctx: ViewCtx }) {
   const registered = templateComponentFor(id);
   const theme = useStudioTemplateTheme(registered?.doc, ctx.accent, ctx.isDark);
+  const edit = useEdit();
+  // Layers styled in the Design tab (saved with their part edits).
+  const partEdits = edit?.elementBoxes[id];
   if (!registered || !theme) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-[11px] text-slate-400">
@@ -49,9 +54,11 @@ export function TemplateModuleView({ id, ctx }: { id: string; ctx: ViewCtx }) {
   }
   const env: TemplateEnv = {
     theme,
-    interactive: ctx.interactive,
+    // While designing, a click picks the layer under it; taps and toggles work in Prototype.
+    interactive: ctx.interactive && edit?.mode !== 'edit',
     goTo: ctx.actions.goTo ? (pageId) => ctx.actions.goTo?.(pageId) : undefined,
     freeze: { on: ctx.isCardFrozen, toggle: ctx.actions.toggleFreeze },
+    layerCss: partEdits ? (layer, kind) => partStyleCss(partEdits[layer]?.style, kind) : undefined,
   };
   return <TemplateComponentView component={registered.component} env={env} />;
 }

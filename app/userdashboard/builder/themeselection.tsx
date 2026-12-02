@@ -14,29 +14,75 @@ type ThemeTemplate = { entry: TemplateIndexEntry; doc: TemplateDoc };
 /** Soft backgrounds behind the card covers, taken in turn. */
 const COVER_TINTS = ["#E9E6FD", "#C9F2E2", "#DDEAFE", "#FDE9DA"];
 
-/** The templates in public/templates, by app theme (empty until loaded, or if loading fails). */
-function useThemeTemplates(): Record<string, ThemeTemplate> {
-  const [byTheme, setByTheme] = useState<Record<string, ThemeTemplate>>({});
+type ThemeTemplates = Record<string, ThemeTemplate>;
+
+/** The loaded templates by app theme, once known (kept for the rest of the page's life). */
+let themeTemplates: ThemeTemplates | null = null;
+let themeTemplatesRequest: Promise<ThemeTemplates> | null = null;
+
+/** Fetches the icons the templates draw, so the covers show complete instead of filling in. */
+function warmIcons(doc: TemplateDoc) {
+  const names = new Set<string>();
+  for (const match of JSON.stringify(doc).matchAll(/"(?:icon|src)":"(?:iconify:)?([a-z0-9-]+:[a-z0-9-]+)"/g)) names.add(match[1]);
+  for (const name of [...names].slice(0, 200)) {
+    const [prefix, icon] = name.split(':');
+    // Same URL and mode (CORS) as the icon masks, so the browser reuses the response.
+    fetch(`https://api.iconify.design/${prefix}/${icon}.svg`).catch(() => { /* the icon loads when drawn */ });
+  }
+}
+
+/**
+ * Loads the templates in public/templates, by app theme. The builder calls this as soon as it
+ * opens, so the Theme step usually has them by the time it is reached. Never rejects: without
+ * the list, themes are offered without templates.
+ */
+export function preloadThemeTemplates(): Promise<ThemeTemplates> {
+  themeTemplatesRequest ??= loadTemplateIndex()
+    .then(async (index) => {
+      const loaded = await Promise.all(index.templates.map(async (entry) => {
+        try {
+          return { entry, doc: await loadTemplate(entry) };
+        } catch {
+          return null;
+        }
+      }));
+      const next: ThemeTemplates = {};
+      // The first template listed for a theme is the one its card offers.
+      for (const item of loaded) if (item && !next[item.entry.themeId]) next[item.entry.themeId] = item;
+      for (const item of Object.values(next)) warmIcons(item.doc);
+      return next;
+    })
+    .catch(() => ({}))
+    .then((next) => {
+      themeTemplates = next;
+      // An empty result may be a network blip: let the next visit try again.
+      if (Object.keys(next).length === 0) themeTemplatesRequest = null;
+      return next;
+    });
+  return themeTemplatesRequest;
+}
+
+/** The templates by app theme, or null while they are still loading. */
+function useThemeTemplates(): ThemeTemplates | null {
+  // Already loaded (the usual case): shown on the first render, with no placeholder.
+  const [byTheme, setByTheme] = useState<ThemeTemplates | null>(themeTemplates);
   useEffect(() => {
     let live = true;
-    loadTemplateIndex()
-      .then(async (index) => {
-        const loaded = await Promise.all(index.templates.map(async (entry) => {
-          try {
-            return { entry, doc: await loadTemplate(entry) };
-          } catch {
-            return null;
-          }
-        }));
-        const next: Record<string, ThemeTemplate> = {};
-        // The first template listed for a theme is the one its card offers.
-        for (const item of loaded) if (item && !next[item.entry.themeId]) next[item.entry.themeId] = item;
-        if (live) setByTheme(next);
-      })
-      .catch(() => { /* without the list, themes are offered without templates */ });
+    preloadThemeTemplates().then((next) => { if (live) setByTheme(next); });
     return () => { live = false; };
   }, []);
   return byTheme;
+}
+
+/** Stands in for a card's cover until it is known whether the theme has a template. */
+function CoverPlaceholder() {
+  return (
+    <div aria-hidden className="flex h-full items-center justify-center gap-3">
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="h-[172px] w-[86px] animate-pulse rounded-[18px] bg-white/60" />
+      ))}
+    </div>
+  );
 }
 
 /** "Select Visual Theme & Brand Experience": pick one of the app themes (some come with a template). */
@@ -56,8 +102,9 @@ export default function ThemeSelection({
   const [selectedId, setSelectedId] = useState(initialThemeId ?? APP_THEMES[0].id);
   const [previewThemeId, setPreviewThemeId] = useState<string | null>(null);
   const templates = useThemeTemplates();
-  const preview = previewThemeId ? templates[previewThemeId] : undefined;
-  const continueWith = (themeId: string) => onContinue(themeId, templates[themeId]?.doc ?? null);
+  const loading = templates === null;
+  const preview = previewThemeId ? templates?.[previewThemeId] : undefined;
+  const continueWith = (themeId: string) => onContinue(themeId, templates?.[themeId]?.doc ?? null);
 
   return (
     <div className="mx-auto w-full max-w-7xl animate-in fade-in duration-300">
@@ -71,7 +118,7 @@ export default function ThemeSelection({
       <div role="radiogroup" aria-label="App theme" className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {APP_THEMES.map((theme, index) => {
           const selected = theme.id === selectedId;
-          const template = templates[theme.id];
+          const template = templates?.[theme.id];
           return (
             <div key={theme.id} className="relative">
               <button
@@ -90,7 +137,9 @@ export default function ThemeSelection({
                   className="relative h-56 shrink-0 overflow-hidden"
                   style={{ backgroundColor: COVER_TINTS[index % COVER_TINTS.length] }}
                 >
-                  {template ? (
+                  {loading ? (
+                    <CoverPlaceholder />
+                  ) : template ? (
                     <TemplateCover doc={template.doc} pages={template.entry.cover} />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -112,7 +161,7 @@ export default function ThemeSelection({
                     <div className="flex items-center justify-around gap-3 rounded-xl bg-slate-50 px-3 py-3 text-[13px] font-medium text-slate-700">
                       <span className="inline-flex items-center gap-2">
                         <MonitorSmartphone className="h-4 w-4 text-[#0040DF]" aria-hidden />
-                        {template?.entry.screens ?? STUDIO_SCREENS} Screens
+                        {loading ? "–" : template?.entry.screens ?? STUDIO_SCREENS} Screens
                       </span>
                       <span className="inline-flex items-center gap-2">
                         <Shapes className="h-4 w-4 text-violet-600" aria-hidden />

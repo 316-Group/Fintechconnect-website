@@ -14,7 +14,7 @@ import {
   Bell, List, ArrowRightLeft, Landmark, PiggyBank, Activity,
   CircleDollarSign, Coins, LayoutGrid, Type, Square, Circle, Minus,
   Sparkles, Sun, Droplet, SlidersHorizontal, Move, MousePointer2, Hand,
-  Frame, Star, ArrowRight, Spline, MessageCircle,
+  Frame, Star, ArrowRight, Spline, MessageCircle, CornerLeftUp,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, Underline, Pencil, Puzzle,
 } from 'lucide-react';
 import {
@@ -48,7 +48,11 @@ import { EDITABLE_SCHEMA } from './editable-schema';
 import AssetTab, { draggedAssetId, isAssetDrag, type AssetItem } from './assettab';
 import { PluginsPanel, type PluginImage } from './plugins';
 import { LottiePlayer } from './lottie-player';
-import { registerTemplate } from './template-registry';
+import { isTemplateModuleId, registerTemplate, templateComponentFor } from './template-registry';
+import {
+  TEMPLATE_LAYER_ATTR, TEMPLATE_LAYER_ROOT, isTemplateLayerId, layerPath, templateLayerTree, type TemplateLayer,
+} from './template-layers';
+import { patchPartStyle, readPartStyle, type PartStyle } from './template-part-style';
 import { StudioTemplateLookContext, useStudioTemplateTheme, type StudioTemplateLook } from './template-module';
 import { TemplateNavBar } from '../templates/template-render';
 import { colorOf, fillOf } from '../templates/template-theme';
@@ -1696,6 +1700,17 @@ function radiusForBox(box: ModuleBox): string | undefined {
   return undefined;
 }
 
+/** A template component's layers from its root down to the one picked by `elementId`. */
+function templateLayerPath(moduleId: string, elementId: string): TemplateLayer[] | null {
+  const registered = templateComponentFor(moduleId);
+  return registered ? layerPath(templateLayerTree(registered.component), elementId) : null;
+}
+
+/** The text slots inside a template layer. */
+function layerTextSlots(layer: TemplateLayer): string[] {
+  return layer.kind === 'text' && layer.slot ? [layer.slot] : layer.children.flatMap(layerTextSlots);
+}
+
 function canvasObjectTitle(id: ModuleId | null, box?: ModuleBox): string | null {
   if (id?.startsWith('asset-')) return box?.assetName ?? 'Image Asset';
   if (id?.startsWith('frame-')) return box?.name ?? 'Frame';
@@ -2318,6 +2333,35 @@ function GenericShape({
   );
 }
 
+/** A part of a component picked with the click that selects the component. */
+type CanvasPart = { elementId: string; textSlot?: string };
+
+/**
+ * The layer of a template component under the cursor: its text, else the innermost frame,
+ * icon or picture. The template's root layer is the component itself (no part).
+ */
+function templatePartAt(target: EventTarget, content: HTMLElement | null): CanvasPart | undefined {
+  if (!(target instanceof Element) || !content) return undefined;
+  const element = target.closest<HTMLElement>(`[data-text-name], [${TEMPLATE_LAYER_ATTR}]`);
+  if (!element || !content.contains(element)) return undefined;
+  const slot = element.dataset.textName;
+  if (slot) return { elementId: slot, textSlot: slot };
+  const layer = element.getAttribute(TEMPLATE_LAYER_ATTR);
+  return isTemplateLayerId(layer) && layer !== TEMPLATE_LAYER_ROOT ? { elementId: layer } : undefined;
+}
+
+/**
+ * Hovering a template component that isn't selected outlines the innermost layer under the
+ * cursor (the layer a click picks); the root layer stands for the whole component.
+ */
+const TEMPLATE_HOVER_PARTS = `[${TEMPLATE_LAYER_ATTR}], [data-text-name]`;
+const TEMPLATE_HOVER_CSS = `
+  [data-module-id^="tpl-"]:not([data-module-selected]) :is(${TEMPLATE_HOVER_PARTS}):hover:not(:has(:is(${TEMPLATE_HOVER_PARTS}):hover)) {
+    outline: 1px solid #0040DF;
+    outline-offset: 1px;
+  }
+`;
+
 function ModuleWrapper({
   id, index, total, selected, drag, dropIndex, accent, isDark, radius, ctx,
   box, onSelect, onStartDrag, onEndDrag, onItemDragOver, onDrop, onRemove,
@@ -2335,7 +2379,7 @@ function ModuleWrapper({
   isDrawing: boolean; isShapeDragSource: boolean;
   accent: string; isDark: boolean; radius: Radius; ctx: ViewCtx;
   box: ModuleBox;
-  onSelect: (id: ModuleId) => void;
+  onSelect: (id: ModuleId, part?: CanvasPart) => void;
   onStartDrag: (e: React.DragEvent, id: ModuleId, from: 'library' | 'canvas') => void;
   onEndDrag: () => void;
   onItemDragOver: (e: React.DragEvent, index: number) => void;
@@ -2365,6 +2409,10 @@ function ModuleWrapper({
   const isElement = id.startsWith('element-');
   const isShape = isFrame || isAsset || isElement || id.startsWith('shape-');
   const isTextShape = id.startsWith('shape-text-');
+  const isTemplate = isTemplateModuleId(id);
+  // With one of its layers picked, a template component shows only that layer's handles.
+  const activePart = useEdit()?.activeElementId;
+  const layerPicked = isTemplate && !!activePart;
 
   useEffect(() => {
     const el = contentRef.current;
@@ -2572,7 +2620,12 @@ function ModuleWrapper({
         } : undefined);
       }}
       onMouseDown={startShapeMove}
-      onClick={(e) => { e.stopPropagation(); onSelect(id); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        // In a template component, a click picks the layer under the cursor straight away
+        // (once selected, the component's tinker host picks parts itself).
+        onSelect(id, isTemplate && !selected ? templatePartAt(e.target, contentRef.current) : undefined);
+      }}
       style={{
         ...wrapperStyle,
         cursor: isDrawing ? 'crosshair' : undefined,
@@ -2582,8 +2635,10 @@ function ModuleWrapper({
         isDark ? 'ring-offset-slate-950' : 'ring-offset-[#F7F8FF]'
       } ${
         // Figma-style hover highlight (the selection outline takes over once selected).
-        !selected && !isDrawing && !drag ? 'hover:outline hover:outline-1 hover:outline-[#0040DF]' : ''
+        // Template components outline the hovered layer instead (TEMPLATE_HOVER_CSS).
+        !selected && !isDrawing && !drag && !isTemplate ? 'hover:outline hover:outline-1 hover:outline-[#0040DF]' : ''
       } ${isSource ? 'opacity-40' : ''}`}
+      data-module-selected={selected || undefined}
     >
       {drag && dropIndex === index && <DropLine side="top" accent={accent} />}
       {drag && dropIndex === total && index === total - 1 && (
@@ -2616,7 +2671,7 @@ function ModuleWrapper({
           : <ModuleView id={id} ctx={ctxWithBox} />}
       </div>
 
-      {selected && !hideSelectionChrome && !drag && !isShapeDragSource && chromeHost && createPortal(
+      {selected && !hideSelectionChrome && !layerPicked && !drag && !isShapeDragSource && chromeHost && createPortal(
         <SelectionChrome attr="data-module-id" id={id} inset={4} onResizeStart={startResize} />,
         chromeHost,
       )}
@@ -2653,7 +2708,7 @@ function PageCanvas({
   onRemove: (id: ModuleId) => void;
   onQuickAdd: (id: ModuleId) => void;
   selectedId: ModuleId | null;
-  onSelect: (id: ModuleId | null) => void;
+  onSelect: (id: ModuleId | null, part?: CanvasPart) => void;
   boxes: Record<string, ModuleBox>;
   onMeasure: (id: ModuleId, size: { w: number; h: number }) => void;
   onBoxChange: (id: ModuleId, patch: ModuleBox) => void;
@@ -2663,6 +2718,7 @@ function PageCanvas({
   shapeDragPreviewIds: string[];
 }) {
   const empty = modules.length === 0;
+  const editMode = useEdit()?.mode;
 
   if (empty) {
     return (
@@ -2688,6 +2744,7 @@ function PageCanvas({
   const parentOf = (id: string) => boxes[id]?.frameId;
   const isFrameId = (id: string) => id.startsWith('frame-');
   const levels = stackLevels(modules, parentOf, isFrameId);
+  const designing = editMode === 'edit';
   const groups = showGroups ? canvasGroups(modules, parentOf, isFrameId) : [];
   // Placed objects don't make the page taller by themselves, so without this the lowest
   // ones could never scroll up past the tab bar. (Text has no stored height: allow for one.)
@@ -2700,6 +2757,7 @@ function PageCanvas({
   return (
     // `isolate` keeps the objects' draw-order z-indexes inside the page.
     <div className="relative isolate min-h-full space-y-3 pb-20">
+      {designing && !drag && !isDrawing && <style>{TEMPLATE_HOVER_CSS}</style>}
       {lowestObject > 0 && (
         <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 w-px" style={{ height: lowestObject + 80 }} />
       )}
@@ -2888,7 +2946,7 @@ function Canvas({
   activePage: PageId; pageLabel: string;
   drag: DragState; dropIndex: number | null;
   ctx: ViewCtx; accent: string; isDark: boolean; radius: Radius;
-  selectedId: ModuleId | null; onSelect: (id: ModuleId | null) => void;
+  selectedId: ModuleId | null; onSelect: (id: ModuleId | null, part?: CanvasPart) => void;
   onStartDrag: (e: React.DragEvent, id: ModuleId, from: 'library' | 'canvas') => void;
   onEndDrag: () => void;
   onItemDragOver: (e: React.DragEvent, index: number) => void;
@@ -5831,7 +5889,7 @@ function TextFormattingPanel({
 
 function RightPanel({
   tab, onTab, selectedId: moduleSelectedId, accent, wsStatus, workflowOpen, onToggleWorkflow,
-  box: moduleBox, measured, onBoxChange: onModuleBoxChange, onResetBox,
+  box: moduleBox, measured: componentMeasured, onBoxChange: onModuleBoxChange, onResetBox,
   workspaceShape, onWorkspaceShapeBoxChange,
   onSelectVariant,
   overrides, textStyles, setText, setColor, setTextStyle, onResetModuleOverrides,
@@ -5893,15 +5951,68 @@ function RightPanel({
   const selectedId = workspaceShape
     ? `${workspaceShape.type === 'frame' ? 'frame' : workspaceShape.type}-${workspaceShape.id}` as ModuleId
     : moduleSelectedId;
-  const box = workspaceShape?.box ?? moduleBox;
-  const onBoxChange = workspaceShape
+  const componentBox = workspaceShape?.box ?? moduleBox;
+  const onComponentBoxChange = workspaceShape
     ? (_id: ModuleId, patch: ModuleBox) => onWorkspaceShapeBoxChange(workspaceShape.id, patch)
     : onModuleBoxChange;
+
+  // A layer of a template component picked on the phone or in the Navigator: the Design tab
+  // edits that layer (saved with its part edits) instead of the whole component.
+  const partModuleId = !workspaceShape && moduleSelectedId && isTemplateModuleId(moduleSelectedId) ? moduleSelectedId : null;
+  const partPath = partModuleId && isTemplateLayerId(activeElementId) && activeElementId !== TEMPLATE_LAYER_ROOT
+    ? templateLayerPath(partModuleId, activeElementId)
+    : null;
+  const pickedLayer = partPath && partPath.length > 1 ? partPath[partPath.length - 1] : null;
+  const partLayer = pickedLayer && pickedLayer.kind !== 'text' && pickedLayer.kind !== 'toggle' ? pickedLayer : null;
+  const partEdits = partModuleId && partLayer ? elementBoxes[partModuleId]?.[partLayer.layerId] : undefined;
+  const partKey = partModuleId && partLayer ? `${partModuleId}|${partLayer.layerId}` : null;
+  // How the layer looks on the phone (the template's look, with any saved style).
+  const [partShown, setPartShown] = useState<{ key: string; style: PartStyle; size: { w: number; h: number } } | null>(null);
+  const moduleOverridesForPart = partModuleId ? overrides[partModuleId] : undefined;
+  useEffect(() => {
+    if (!partKey || !partModuleId || !partLayer) return;
+    const frame = requestAnimationFrame(() => {
+      const element = document.querySelector<HTMLElement>(
+        `[data-module-id="${CSS.escape(partModuleId)}"] [${TEMPLATE_LAYER_ATTR}="${partLayer.layerId}"]`,
+      );
+      if (element) setPartShown({ key: partKey, ...readPartStyle(element, partLayer.kind) });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [partKey, partModuleId, partLayer, partEdits, moduleOverridesForPart, accent]);
+  const shownPart = partShown?.key === partKey ? partShown : null;
+  const partBox: ModuleBox | null = partLayer ? {
+    ...shownPart?.style,
+    ...partEdits?.style,
+    x: partEdits?.x,
+    y: partEdits?.y,
+    w: partEdits?.w,
+    h: partEdits?.h,
+  } : null;
+  const onPartChange = (patch: ModuleBox) => {
+    if (!partModuleId || !partLayer || !partBox) return;
+    const next: ElementBox = { ...partEdits, style: patchPartStyle(partEdits?.style, partBox, patch) };
+    for (const key of ['x', 'y', 'w', 'h'] as const) if (key in patch) next[key] = patch[key];
+    const empty = (Object.keys(next) as (keyof ElementBox)[]).every((key) => next[key] === undefined);
+    setElementBox(partModuleId, partLayer.layerId, empty ? null : next);
+  };
+  /** Picks the layer that holds the picked one (the component itself at the top). */
+  const selectParentLayer = () => {
+    const parent = partPath && partPath.length > 2 ? partPath[partPath.length - 2] : null;
+    setActiveTextSlot(null);
+    setActiveElementId(parent ? parent.elementId : null);
+  };
+  /** The text inside the picked layer, for the Content section. */
+  const partTextSlots = partLayer ? new Set(layerTextSlots(partLayer)) : null;
+
+  const box = partBox ?? componentBox;
+  const measured = partLayer ? shownPart?.size ?? null : componentMeasured;
+  const onBoxChange = partLayer ? (_id: ModuleId, patch: ModuleBox) => onPartChange(patch) : onComponentBoxChange;
   const mod = selectedId ? moduleFor(selectedId) : null;
   const selectedShapeTitle = canvasObjectTitle(selectedId, box);
   const selectedTitle = mod?.title ?? selectedShapeTitle;
   const selectedSubtitle = mod?.subtitle ?? (selectedShapeTitle ? 'Canvas shape' : null);
   const schema = selectedId ? EDITABLE_SCHEMA[selectedId] : undefined;
+  const contentFields = (schema?.text ?? []).filter((field) => !partTextSlots || partTextSlots.has(field.slot));
   const mOver = selectedId ? overrides[selectedId] : undefined;
   const activeTextField = schema?.text?.find((field) => field.slot === activeTextSlot);
   const activeTextValue = activeTextSlot && selectedId
@@ -6186,13 +6297,66 @@ function RightPanel({
           />
         ) : tab === 'layout' ? (
           <LayoutTab
-            box={box}
-            measured={measured}
+            box={componentBox}
+            measured={componentMeasured}
             supportsAutoLayout={!!mod && !workspaceShape}
-            onChange={(patch) => onBoxChange(selectedId!, patch)}
+            onChange={(patch) => onComponentBoxChange(selectedId!, patch)}
           />
         ) : (
           <>
+            {partLayer && partModuleId ? (
+              <div className="border-b border-slate-200 px-3 py-2.5">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {partLayer.kind === 'icon' ? <Star className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                        : partLayer.kind === 'image' ? <ImageIcon className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                          : <Frame className="h-3.5 w-3.5 shrink-0 text-indigo-500" />}
+                      <p className="truncate text-[11px] font-bold">{partLayer.name}</p>
+                    </div>
+                    <span className="ml-2 shrink-0 rounded bg-indigo-100 px-1.5 py-0.5 text-[11px] font-bold text-indigo-700">Layer</span>
+                  </div>
+                  <p className="mt-1 truncate text-[9px] text-slate-500">
+                    {partLayer.kind === 'icon' ? 'Icon' : partLayer.kind === 'image' ? 'Image' : 'Frame'} in {selectedTitle}
+                  </p>
+                  <div className="mt-2 flex items-center gap-1 border-t border-slate-200 pt-2">
+                    <button
+                      type="button"
+                      onClick={selectParentLayer}
+                      title="Select the layer this one sits in"
+                      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-[#0040DF] hover:bg-blue-50"
+                    >
+                      <CornerLeftUp className="h-3 w-3" />
+                      {partPath && partPath.length > 2 ? 'Select parent' : 'Select component'}
+                    </button>
+                    <span className="flex-1" />
+                    <button
+                      type="button"
+                      aria-label="Reset layer"
+                      title="Undo every change to this layer"
+                      disabled={!partEdits}
+                      onClick={() => setElementBox(partModuleId, partLayer.layerId, null)}
+                      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      <Undo2 className="h-3 w-3" />
+                      Reset
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Delete layer"
+                      title="Delete layer (show it again from the Navigator)"
+                      onClick={() => {
+                        deleteElement(partModuleId, partLayer.layerId);
+                        setActiveElementId(null);
+                      }}
+                      className="grid h-6 w-6 place-items-center rounded text-rose-500 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="border-b border-slate-200 px-3 py-2.5">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
                 <div className="flex items-center justify-between">
@@ -6230,6 +6394,7 @@ function RightPanel({
                 )}
               </div>
             </div>
+            )}
 
             {/* Layout & Box Model */}
             <section className="border-b border-slate-200 px-3 py-3">
@@ -6272,6 +6437,7 @@ function RightPanel({
             </section>
 
             {/* Padding / Gap */}
+            {(!partLayer || partLayer.kind === 'frame') && (
             <section className="border-b border-slate-200 px-3 py-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Padding / Gap</span>
@@ -6333,6 +6499,7 @@ function RightPanel({
                 </label>
               </div>
             </section>
+            )}
 
             {/* Corner Radius */}
             <section className="border-b border-slate-200 px-3 py-3">
@@ -6426,6 +6593,7 @@ function RightPanel({
             <section className="relative border-b border-slate-200 bg-[#F6F7FF] px-3 py-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Fills</span>
+                {(!partLayer || partLayer.kind === 'frame') && (
                 <div className="flex gap-2">
                   <button
                     onClick={() => onBoxChange(selectedId!, { fillType: 'color', fillColor: box.fillColor || '#6D28D9', fillGradient: undefined })}
@@ -6441,6 +6609,7 @@ function RightPanel({
                   </button>
                   <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
                 </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -6600,7 +6769,7 @@ function RightPanel({
                 )}
 
                 {/* 3. Component Specific Colors (Schema) */}
-                {schema?.colors && schema.colors.length > 0 && (
+                {!partLayer && schema?.colors && schema.colors.length > 0 && (
                   <div className="space-y-2">
                     {schema.colors.map((c) => {
                       const current = mOver?.colors[c.slot] ?? c.defaultValue;
@@ -6758,8 +6927,8 @@ function RightPanel({
               )}
             </section>
 
-            {/* Component Parts — Sub-Element Tinkering */}
-            {selectedId && !workspaceShape && !selectedId.startsWith('shape-') && !selectedId.startsWith('asset-') && (
+            {/* Component Parts — Sub-Element Tinkering (a picked template layer has its own header) */}
+            {selectedId && !workspaceShape && !partLayer && !selectedId.startsWith('shape-') && !selectedId.startsWith('asset-') && (
               <section className="border-b border-slate-200 bg-blue-50/25 px-3 py-3">
                 <div className="mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
@@ -6873,7 +7042,7 @@ function RightPanel({
             )}
 
             {/* Content */}
-            {schema?.text && schema.text.length > 0 && (
+            {contentFields.length > 0 && (
               <section className="border-b border-slate-200 px-4 py-4">
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Content</span>
@@ -6884,7 +7053,7 @@ function RightPanel({
                   )}
                 </div>
                 <div className="space-y-2.5">
-                  {schema.text.map((s) => (
+                  {contentFields.map((s) => (
                     <label key={s.slot} className="block">
                       <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">{s.label}</span>
                       <div className="flex items-center gap-1.5">
@@ -7969,13 +8138,15 @@ export default function StudioClient() {
     setSelectedWorkspaceShapeId(null);
   };
 
-  // Wrapper to reset text slot on new selection
-  const handleSelectModule = (id: ModuleId | null) => {
+  // Wrapper to reset text slot on new selection. `part`: a layer picked with the same click
+  // (in a template component), which is selected with it.
+  const handleSelectModule = (id: ModuleId | null, part?: CanvasPart) => {
     // A part selected inside another component no longer applies.
-    if (id !== selectedId) setActiveElementId(null);
+    if (part) setActiveElementId(part.elementId);
+    else if (id !== selectedId) setActiveElementId(null);
     setSelectedId(id);
     setSelectedWorkspaceShapeId(null);
-    setActiveTextSlot(null);
+    setActiveTextSlot(part?.textSlot ?? null);
   };
 
   const workspaceShapeSelection = workspaceShapes.find((shape) => shape.id === selectedWorkspaceShapeId) ?? null;

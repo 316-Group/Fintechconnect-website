@@ -20,7 +20,7 @@ import {
   type ProjectDetailsData,
 } from "../products/projectrecords";
 import BuilderLanding from "./landing";
-import ThemeSelection from "./themeselection";
+import ThemeSelection, { preloadThemeTemplates } from "./themeselection";
 import AppLookStep from "./applook";
 import VisionStep, { type VisionData } from "./vision";
 import { APP_THEMES, DEFAULT_LOOK, PALETTES } from "./builder-data";
@@ -391,6 +391,8 @@ export default function ProductBuilderPage() {
   /** The brief last sent, so "Try again" can resend it. */
   const [brief, setBrief] = useState<ProjectBrief | null>(null);
   const generationRef = useRef<AbortController | null>(null);
+  // Fetch the template covers now, so the Theme step shows them straight away.
+  useEffect(() => { void preloadThemeTemplates(); }, []);
 
   // Leaving the builder stops a generation that is still running.
   useEffect(() => () => generationRef.current?.abort(), []);

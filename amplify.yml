@@ -1,0 +1,26 @@
+# AWS Amplify build settings (the GitHub Pages staging site uses .github/workflows/nextjs.yml).
+# Builds the full Next.js app, with its API routes, served from the domain root.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        # Next.js 16 needs Node 20.9 or later.
+        - nvm install 22
+        - npm ci
+        # The Prisma client is generated (lib/generated is not in git).
+        - npx prisma generate
+    build:
+      commands:
+        # Amplify's environment variables exist only while building. Writing the server's ones to
+        # .env.production makes them available to the API routes when the site runs.
+        - env | grep -E '^(DATABASE_URL|RESEND_API_KEY|RESEND_FROM_EMAIL|UNSPLASH_ACCESS_KEY|PEXELS_API_KEY|STUDIO_ANTHROPIC_API_KEY|STUDIO_ANTHROPIC_MODEL)=' >> .env.production || true
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .next/cache/**/*
+      - node_modules/**/*

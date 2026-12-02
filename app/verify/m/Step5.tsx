@@ -163,12 +163,8 @@ export default function Step5Success({
       onDone();
     }
 
-    // Account for optional repository base path (e.g., GitHub Pages)
-    const repoName = "/Fintechconnect-website";
-    const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
-    const basePath = currentPath.startsWith(repoName) ? repoName : "";
-
-    router.push(`${basePath}${redirectPath}`);
+    // The router adds the base path itself (GitHub Pages staging), so the path goes in as is.
+    router.push(redirectPath);
   };
 
   return (
