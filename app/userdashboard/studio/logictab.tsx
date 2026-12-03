@@ -9,13 +9,14 @@ import {
 import { PAGES } from './phone-cards';
 import { findElementById, getTinkerElementId } from './edit-context';
 import { partDisplayName } from './template-navigator';
+import type { ProtoTransition } from './prototype-links';
 
 /* ═══════════════════════════ Model ═══════════════════════════ */
 
 export type LogicEvent =
   | 'tap' | 'doubleTap' | 'longPress' | 'hold' | 'swipe' | 'amountChange' | 'pullToRefresh' | 'appear';
 export type LogicAction =
-  | 'navigate' | 'openSheet' | 'biometric' | 'startTransfer' | 'dispatchApi'
+  | 'navigate' | 'back' | 'openSheet' | 'biometric' | 'startTransfer' | 'dispatchApi'
   | 'toggleFreeze' | 'haptic' | 'showToast' | 'openLink';
 export type LogicOperator = '==' | '!=' | '<' | '<=' | '>' | '>=';
 export type StyleEffect = 'none' | 'warning' | 'highlight' | 'dim' | 'error' | 'success' | 'hide';
@@ -33,6 +34,8 @@ export interface LogicTrigger {
   haptic: string;
   throttle: string;
   requireKyc: boolean;
+  /** How the screen changes in the Prototype preview (set in the Prototype tab). */
+  transition?: ProtoTransition;
 }
 
 export interface LogicCondition {
@@ -60,6 +63,8 @@ export interface ElementLogic {
   rules: LogicRule[];
   route?: string;
   authGuard?: boolean;
+  /** The template's own link on this layer (e.g. "Log in" → Home) is switched off. */
+  noTemplateLink?: boolean;
 }
 
 /** Keyed by `logicKey(moduleId, elementId)`. Saved with the build and part of undo/redo. */
@@ -70,7 +75,7 @@ export type LogicState = Record<string, string | number | boolean>;
 
 const ROOT = '@root';
 export const logicKey = (moduleId: string, elementId: string | null) => `${moduleId}::${elementId ?? ROOT}`;
-const splitKey = (key: string): [string, string | null] => {
+export const splitKey = (key: string): [string, string | null] => {
   const at = key.lastIndexOf('::');
   const element = key.slice(at + 2);
   return [key.slice(0, at), element === ROOT ? null : element];
@@ -78,7 +83,7 @@ const splitKey = (key: string): [string, string | null] => {
 
 const EMPTY_LOGIC: ElementLogic = { triggers: [], rules: [] };
 const isEmptyLogic = (entry: ElementLogic) =>
-  entry.triggers.length === 0 && entry.rules.length === 0 && !entry.route && !entry.authGuard;
+  entry.triggers.length === 0 && entry.rules.length === 0 && !entry.route && !entry.authGuard && !entry.noTemplateLink;
 
 const newId = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -110,6 +115,7 @@ const pageLabel = (id: string) => PAGES.find((page) => page.id === id)?.label ??
 
 const ACTIONS: Record<LogicAction, { label: string; targetLabel?: string; targets?: string[] | 'pages'; payloadLabel: string }> = {
   navigate: { label: 'Navigate to Screen', targetLabel: 'Destination screen', targets: 'pages', payloadLabel: 'Success Route & Payload' },
+  back: { label: 'Go Back (previous screen)', payloadLabel: 'Success Route & Payload' },
   openSheet: { label: 'Open Sheet / Modal', targetLabel: 'Sheet / modal', targets: SHEETS, payloadLabel: 'Success Route & Payload' },
   biometric: {
     label: 'Trigger Biometric Auth / Passkey', targetLabel: 'Authenticator',
@@ -133,7 +139,7 @@ const ACTIONS: Record<LogicAction, { label: string; targetLabel?: string; target
   openLink: { label: 'Open Deep Link', payloadLabel: 'Deep Link URL' },
 };
 const ACTION_ORDER: LogicAction[] = [
-  'navigate', 'openSheet', 'biometric', 'startTransfer', 'dispatchApi', 'toggleFreeze', 'haptic', 'showToast', 'openLink',
+  'navigate', 'back', 'openSheet', 'biometric', 'startTransfer', 'dispatchApi', 'toggleFreeze', 'haptic', 'showToast', 'openLink',
 ];
 
 const ANIMATIONS = ['Spring (250ms)', 'Spring (0.3s)', 'Ease In-Out (200ms)', 'Slide Up (Sheet)', 'Fade (180ms)', 'None'];
@@ -398,6 +404,7 @@ function CardActions({ onEdit, onDelete, name }: { onEdit: () => void; onDelete:
 function defaultPayload(action: LogicAction, target: string, scheme: string): string {
   switch (action) {
     case 'navigate': return `${scheme}://${target}`;
+    case 'back': return '';
     case 'openSheet': return `${scheme}://wallet/details?view=full`;
     case 'biometric': return `${scheme}://auth/verified`;
     case 'startTransfer': return `${scheme}://send/review`;
@@ -1251,25 +1258,36 @@ export function LogicSummary({
 const LONG_PRESS_MS = 500;
 const HOLD_MS = 1000;
 const SWIPE_PX = 40;
-const PART_SELECTOR = '[data-studio-element], button, [data-text-slot], [role="button"]';
+const PART_SELECTOR = '[data-studio-element], button, [data-text-slot], [role="button"], [data-template-layer]';
 
-type Hit = { moduleId: string; elementId: string | null; host: HTMLElement };
+/** The parts under a pointer, innermost first (a tapped text, the row around it…). */
+type Hit = { moduleId: string; elementIds: string[]; host: HTMLElement };
 
-/** The component (and part inside it) under a pointer event, for components in the phone. */
-function hitFor(target: EventTarget | null): Hit | null {
+/** The component (and the parts inside it) under a pointer event, for components in the phone. */
+function hitFor(target: EventTarget | null, scope?: string): Hit | null {
   if (!(target instanceof Element)) return null;
+  if (scope && !target.closest(scope)) return null;
   const host = target.closest<HTMLElement>('[data-studio-tinker-host]');
   if (!host || !host.closest('[data-module-id]')) return null;
   const moduleId = host.dataset.studioTinkerHost;
   if (!moduleId) return null;
-  const part = target.closest<HTMLElement>(PART_SELECTOR);
-  const elementId = part && host.contains(part) ? getTinkerElementId(part, host) : null;
-  return { moduleId, elementId, host };
+  return { moduleId, elementIds: partChain(target, host), host };
 }
 
-/** The logic entries that apply to a hit: the part's own logic first, then the whole component's. */
+/** The ids of the parts around `target` inside a component, innermost first (no duplicates). */
+export function partChain(target: Element, host: HTMLElement): string[] {
+  const elementIds: string[] = [];
+  for (let part = target.closest<HTMLElement>(PART_SELECTOR); part && part !== host && host.contains(part);
+    part = part.parentElement?.closest<HTMLElement>(PART_SELECTOR) ?? null) {
+    const id = getTinkerElementId(part, host);
+    if (!elementIds.includes(id)) elementIds.push(id);
+  }
+  return elementIds;
+}
+
+/** The logic entries that apply to a hit: the parts' own logic (innermost first), then the whole component's. */
 function entriesFor(logic: LogicMap, hit: Hit): ElementLogic[] {
-  const keys = hit.elementId ? [logicKey(hit.moduleId, hit.elementId), logicKey(hit.moduleId, null)] : [logicKey(hit.moduleId, null)];
+  const keys = [...hit.elementIds.map((id) => logicKey(hit.moduleId, id)), logicKey(hit.moduleId, null)];
   return keys.map((k) => logic[k]).filter((entry): entry is ElementLogic => !!entry);
 }
 
@@ -1298,19 +1316,21 @@ const EFFECT_CSS = `
  * are true apply their style overrides and can block, step up or reroute an action.
  */
 export function LogicRuntime({
-  enabled, logic, state, pageId, onTrigger, onNotice,
+  enabled, logic, state, pageId, onTrigger, onNotice, scope,
 }: {
   enabled: boolean;
   logic: LogicMap;
   state: LogicState;
   pageId: string;
+  /** Only components inside this selector run (the Preview player's phone). */
+  scope?: string;
   /** Performs a trigger's side effect (navigation, card freeze…). */
   onTrigger: (trigger: LogicTrigger) => void;
   onNotice: (message: string) => void;
 }) {
-  const latest = useRef({ logic, state, onTrigger, onNotice });
+  const latest = useRef({ logic, state, onTrigger, onNotice, scope });
   useLayoutEffect(() => {
-    latest.current = { logic, state, onTrigger, onNotice };
+    latest.current = { logic, state, onTrigger, onNotice, scope };
   });
 
   // Gestures.
@@ -1339,7 +1359,8 @@ export function LogicRuntime({
         ].join(' · '));
         return true;
       }
-      if (!triggers.length) return false;
+      // A template link that was switched off in the Prototype tab does nothing.
+      if (!triggers.length) return event === 'tap' && entries.some((entry) => entry.noTemplateLink);
 
       const kycRule = activeRules.find((rule) => rule.behaviorEffect === 'routeKyc');
       if (kycRule) {
@@ -1357,9 +1378,11 @@ export function LogicRuntime({
           continue;
         }
         perform(trigger);
+        // Moving between screens shows itself; other actions are described in a notice.
+        if ((trigger.action === 'navigate' || trigger.action === 'back') && trigger.haptic === 'None') continue;
         messages.push(`${label} → ${describeTrigger(trigger)}${trigger.haptic !== 'None' ? ` · ${trigger.haptic} haptic` : ''}`);
       }
-      notify([...messages, ...pushes].join(' · '));
+      if (messages.length || pushes.length) notify([...messages, ...pushes].join(' · '));
       return true;
     };
 
@@ -1374,7 +1397,7 @@ export function LogicRuntime({
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
       clearPress();
-      const hit = hitFor(event.target);
+      const hit = hitFor(event.target, latest.current.scope);
       if (!hit) return;
       const current = { hit, x: event.clientX, y: event.clientY, timers: [] as number[], fired: false };
       const timed: [LogicEvent, number][] = [['longPress', LONG_PRESS_MS], ['hold', HOLD_MS]];
@@ -1398,7 +1421,7 @@ export function LogicRuntime({
       if (handled) suppressClickUntil = Date.now() + 400;
     };
     const onClick = (event: MouseEvent) => {
-      const hit = hitFor(event.target);
+      const hit = hitFor(event.target, latest.current.scope);
       if (!hit) return;
       const stop = () => { event.preventDefault(); event.stopPropagation(); };
       if (Date.now() < suppressClickUntil) { stop(); return; }
@@ -1407,7 +1430,7 @@ export function LogicRuntime({
       if (has(hit, 'doubleTap')) stop();
     };
     const onDoubleClick = (event: MouseEvent) => {
-      const hit = hitFor(event.target);
+      const hit = hitFor(event.target, latest.current.scope);
       if (hit && run('doubleTap', hit)) { event.preventDefault(); event.stopPropagation(); }
     };
 
@@ -1430,9 +1453,9 @@ export function LogicRuntime({
   useEffect(() => {
     if (!enabled) return;
     const timer = window.setTimeout(() => {
-      const { logic: map, onTrigger: perform, onNotice: notify } = latest.current;
+      const { logic: map, onTrigger: perform, onNotice: notify, scope: within } = latest.current;
       const messages: string[] = [];
-      for (const host of document.querySelectorAll<HTMLElement>('[data-module-id] [data-studio-tinker-host]')) {
+      for (const host of document.querySelectorAll<HTMLElement>(`${within ? `${within} ` : ''}[data-module-id] [data-studio-tinker-host]`)) {
         const entry = map[logicKey(host.dataset.studioTinkerHost ?? '', null)];
         for (const trigger of entry?.triggers.filter((t) => t.event === 'appear') ?? []) {
           perform(trigger);

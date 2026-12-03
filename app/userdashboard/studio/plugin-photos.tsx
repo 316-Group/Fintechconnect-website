@@ -14,6 +14,7 @@ import { ChevronLeft, ClipboardCopy, ExternalLink, LoaderCircle, PanelLeftClose,
 import type { PluginImage } from './plugin-iconify';
 import { startAssetDrag } from './assettab';
 import type { PhotoOrientation, PhotoProvider, StockPhoto, StockPhotoPage } from '@/lib/stock-photos';
+import { keySetupHint } from '@/utils/helper';
 
 const ENDPOINT = '/api/plugins/photos/';
 const SEARCH_DELAY_MS = 450;
@@ -100,9 +101,9 @@ function messageFor(code: PhotoErrorCode, provider: PhotoProvider) {
   const { site, keyName } = PROVIDERS[provider];
   switch (code) {
     case 'not_configured':
-      return `${site} isn't connected yet. Add ${keyName} to client/.env, then restart npm run dev.`;
+      return `${site} isn't connected yet. ${keySetupHint(keyName)}`;
     case 'bad_key':
-      return `${site} refused the API key. Check ${keyName} in client/.env, then restart npm run dev.`;
+      return `${site} refused the API key. ${keySetupHint(keyName, 'Check')}`;
     case 'rate_limited':
       return `${site}'s hourly search limit has been reached. Try again later.`;
     case 'no_server':

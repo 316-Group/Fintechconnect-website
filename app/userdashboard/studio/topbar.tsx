@@ -11,6 +11,14 @@ import { archetypes } from '../products/archetypeselectionform';
 import { listStudioProjects, studioUrlFor, type StudioProjectInfo } from '../products/projectstorage';
 
 export type DeviceType = 'iphone' | 'pixel' | 'tablet' | 'desktop';
+
+/** The screen size of each preview device, in canvas pixels. */
+export function deviceDimensions(device: DeviceType) {
+  return device === 'iphone' ? { w: 320, h: 640 }
+    : device === 'pixel' ? { w: 340, h: 640 }
+    : device === 'desktop' ? { w: 960, h: 600 }
+    : { w: 700, h: 680 };
+}
 export type StudioMode = 'design' | 'prototype' | 'workflows' | 'code';
 /** `never` = nothing saved for this project yet. */
 export type SaveStatus = { state: 'never' | 'saved' | 'unsaved' | 'saving' | 'error'; savedAt: number | null };
@@ -157,7 +165,7 @@ function IconButton({
 
 export function TopBar({
   project, mode, onMode, device, onDevice, zoom, onZoom,
-  saveStatus, onSave, canUndo, canRedo, onUndo, onRedo, onPublish,
+  saveStatus, onSave, canUndo, canRedo, onUndo, onRedo, onPublish, previewing, onPreview,
 }: {
   project: StudioProjectInfo | null;
   mode: StudioMode; onMode: (mode: StudioMode) => void;
@@ -166,6 +174,9 @@ export function TopBar({
   saveStatus: SaveStatus; onSave: () => void;
   canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void;
   onPublish: () => void;
+  /** The Preview player is open. */
+  previewing: boolean;
+  onPreview: () => void;
 }) {
   const now = useNow(5_000);
   const [fullscreen, setFullscreen] = useState(false);
@@ -277,10 +288,10 @@ export function TopBar({
         <button
           type="button"
           aria-label="Preview"
-          title="Preview"
-          aria-pressed={mode === 'prototype'}
-          onClick={() => onMode(mode === 'prototype' ? 'design' : 'prototype')}
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border transition ${mode === 'prototype' ? 'border-[#0040DF]/30 bg-[#0040DF]/5 text-[#0040DF]' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+          title="Preview the prototype"
+          aria-pressed={previewing}
+          onClick={onPreview}
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border transition ${previewing ? 'border-[#0040DF]/30 bg-[#0040DF]/5 text-[#0040DF]' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
         >
           <MonitorSmartphone className="h-4 w-4" />
         </button>

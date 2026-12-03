@@ -7,7 +7,7 @@
 import { APP_KINDS, PAGES, SINGLE_SLOT, allModulesFor, pageModulesFor, type PageId } from './phone-cards';
 import { EDITABLE_SCHEMA } from './editable-schema';
 import { saveStudioBuild } from '../products/projectstorage';
-import { getPath } from '@/utils/helper';
+import { getPath, keySetupHint } from '@/utils/helper';
 import {
   GENERATION_ENDPOINT, cleanGeneratedApp,
   type GeneratedApp, type GenerationCatalogue, type GenerationErrorCode, type GenerationEvent,
@@ -148,9 +148,9 @@ export function generationFailureMessage(code: GenerationFailureCode): string {
   const dev = process.env.NODE_ENV === 'development';
   switch (code) {
     case 'not_configured':
-      return 'AI generation isn\'t connected yet. Add STUDIO_ANTHROPIC_API_KEY to client/.env, then restart npm run dev.';
+      return `AI generation isn't connected yet. ${keySetupHint('STUDIO_ANTHROPIC_API_KEY')}`;
     case 'bad_key':
-      return 'Claude refused the API key. Check STUDIO_ANTHROPIC_API_KEY in client/.env, then restart npm run dev.';
+      return `Claude refused the API key. ${keySetupHint('STUDIO_ANTHROPIC_API_KEY', 'Check')}`;
     case 'billing':
       return 'The Claude account behind STUDIO_ANTHROPIC_API_KEY has run out of credit. Add credit in the Claude Console and try again.';
     case 'rate_limited':

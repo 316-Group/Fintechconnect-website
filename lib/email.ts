@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { keySetupHint } from "@/utils/helper";
 
 export type VerificationEntry = {
   code: string;
@@ -63,7 +64,7 @@ export async function sendVerificationEmail({
     }
 
     throw new Error(
-      "Email delivery is not configured. Add RESEND_API_KEY to client/.env.local and restart the dev server."
+      `Email delivery is not configured. ${keySetupHint("RESEND_API_KEY and RESEND_FROM_EMAIL")}`
     );
   }
 

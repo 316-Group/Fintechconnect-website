@@ -17,7 +17,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalSto
 import {
   AlertTriangle, ArrowUp, Check, Loader2, PanelLeftClose, Sparkles, Square, SquarePen, Undo2,
 } from 'lucide-react';
-import { getPath } from '@/utils/helper';
+import { getPath, keySetupHint } from '@/utils/helper';
 import {
   COPILOT_ENDPOINT, COPILOT_MAX_BODY_BYTES,
   type CopilotAssistantBlock, type CopilotErrorCode, type CopilotEvent, type CopilotMessage,
@@ -123,9 +123,9 @@ function failureMessage(code: CopilotFailureCode): string {
   const dev = process.env.NODE_ENV === 'development';
   switch (code) {
     case 'not_configured':
-      return 'The AI Copilot isn\'t connected yet. Add STUDIO_ANTHROPIC_API_KEY to client/.env, then restart npm run dev.';
+      return `The AI Copilot isn't connected yet. ${keySetupHint('STUDIO_ANTHROPIC_API_KEY')}`;
     case 'bad_key':
-      return 'Claude refused the API key. Check STUDIO_ANTHROPIC_API_KEY in client/.env, then restart npm run dev.';
+      return `Claude refused the API key. ${keySetupHint('STUDIO_ANTHROPIC_API_KEY', 'Check')}`;
     case 'billing':
       return 'The Claude account behind STUDIO_ANTHROPIC_API_KEY has run out of credit. Add credit in the Claude Console and try again.';
     case 'rate_limited':

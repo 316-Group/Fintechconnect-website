@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import {
   AlertCircle, ArrowDown, ArrowDownLeft, ArrowRight, ArrowUp, BarChart3,
   BatteryFull, Bell, Check, ChevronDown, ChevronRight, ChevronUp,
-  ChevronsUpDown, Clock, Contrast, Copy, Download, Eye, FileText,
+  ChevronsUpDown, Clock, Contrast, Copy, CreditCard, Download, Eye, FileText,
   Fingerprint, Globe, GripVertical, Home, Landmark, Lock, LogIn, Mail,
   Monitor, Moon, Palette, Pencil, Phone, Plus, PlusCircle, QrCode,
   Receipt, RefreshCw, Search, Send, Share2, ShieldCheck, ShoppingCart,
@@ -509,6 +509,32 @@ export const PAGE_TO_TAB: Record<PageId, TabId> = {
 export const TAB_TO_PAGE: Record<TabId, PageId> = {
   home: 'home', cards: 'cards', activity: 'history', settings: 'profile', send: 'send', fx: 'home',
 };
+/** The phone's default bottom tab bar (when the app has no template nav bar). */
+export function BottomDockTabBar({ activePage, isDark, onNavTab }: { activePage: PageId; isDark: boolean; onNavTab: (tab: TabId) => void; }) {
+  const tabs = [
+    { id: 'home' as TabId, label: 'Home', Icon: Home },
+    { id: 'cards' as TabId, label: 'Cards', Icon: CreditCard },
+    { id: 'activity' as TabId, label: 'Insights', Icon: BarChart3 },
+    { id: 'settings' as TabId, label: 'Profile', Icon: User },
+  ];
+
+  return (
+    <div className={`absolute inset-x-3 bottom-2.5 z-10 flex items-center justify-around rounded-[18px] px-3 py-2 shadow-[0_8px_24px_rgba(20,20,40,0.12)] ring-1 ${isDark ? 'bg-slate-900 ring-slate-800' : 'bg-white ring-slate-100'}`}>
+      {tabs.map(({ id, label, Icon }) => {
+        const active = PAGE_TO_TAB[activePage] === id;
+        return (
+          <button key={id} aria-label={label} onClick={() => onNavTab(id)}
+            className={`relative flex flex-col items-center gap-0.5 rounded-lg px-2 py-0.5 ${active ? 'text-[#0040DF]' : 'text-slate-400'}`}>
+            <Icon className="h-3.5 w-3.5" />
+            <span className="text-[7px] font-semibold">{label}</span>
+            {active && <span className="absolute -bottom-1 h-1 w-1 rounded-full bg-[#0040DF]" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export const SINGLE_SLOT: Partial<Record<PageId, boolean>> = { transfers: true };
 
 export const INITIAL_BALANCE = 25000.4;

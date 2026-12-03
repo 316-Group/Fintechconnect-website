@@ -18,7 +18,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, Underline, Pencil, Puzzle,
 } from 'lucide-react';
 import {
-  PAGES, APP_KINDS, PAGE_TO_TAB, TAB_TO_PAGE, SINGLE_SLOT,
+  PAGES, APP_KINDS, PAGE_TO_TAB, TAB_TO_PAGE, SINGLE_SLOT, BottomDockTabBar,
   ModuleView, pageModulesFor, moduleFor, allModulesFor,
   buildInitialPages,
   type ModuleId, type PageId, type AppKind, type TabId,
@@ -63,12 +63,19 @@ import {
 } from './othertabs';
 import { CodeTab, type CodeSource } from './codetab';
 import {
-  DEFAULT_LOGIC_STATE, LogicRuntime, LogicSummary, LogicTab, appSchemeFor, logicKey,
-  type LogicMap, type LogicState, type LogicTrigger,
+  DEFAULT_LOGIC_STATE, LogicRuntime, LogicSummary, LogicTab, appSchemeFor, logicKey, partChain,
+  type ElementLogic, type LogicMap, type LogicState, type LogicTrigger,
 } from './logictab';
 import { getPath } from '@/utils/helper';
 import { takeGeneratedNotice } from './ai-generation';
-import { TopBar, type DeviceType, type SaveStatus, type StudioMode } from './topbar';
+import { TopBar, deviceDimensions, type DeviceType, type SaveStatus, type StudioMode } from './topbar';
+import { PrototypeBoard, type PrototypeScreen } from './prototype-board';
+import { PREVIEW_SCOPE, PrototypePlayer, type PreviewNav } from './prototype-player';
+import { PrototypeFlowsPanel, PrototypeInspector, type LinkPatch } from './prototype-panels';
+import {
+  TAB_TRANSITION, TEMPLATE_TRANSITION, animationLabel, effectiveFlows, newLinkTrigger, prototypeLinks,
+  readFlows, readTransition, type PrototypeFlow, type ProtoLink, type ProtoSelection, type ProtoTransition,
+} from './prototype-links';
 import {
   AlignmentGuides, SNAP_DISTANCE_PX, createSnapSession, elementRect, unionRect,
   type Guide, type SnapPointer, type SnapRect, type SnapSession,
@@ -93,6 +100,10 @@ import {
 
 const urbanist = Urbanist({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], display: 'swap' });
 const outfit = Outfit({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' });
+
+const noop = () => {};
+/** A new Logic trigger id for a prototype connection. */
+const newTriggerId = () => `link-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const CORNER_HANDLES = [
   { k: 'nw', cls: 'top-0 left-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize' },
@@ -478,6 +489,8 @@ type StudioDesign = {
   boxes: Record<string, ModuleBox>;
   workspaceShapes: WorkspaceShape[];
   logic: LogicMap;
+  /** Prototype flows (starting screens). */
+  flows: PrototypeFlow[];
 } & EditOverridesSnapshot;
 type SavedBuildData = {
   design?: Partial<StudioDesign>;
@@ -837,14 +850,6 @@ function LibraryDragPreview({ id, ctx, onMeasure }: {
       </div>
     </DragFollower>
   );
-}
-
-/** The screen size of each preview device, in canvas pixels. */
-function deviceDimensions(device: DeviceType) {
-  return device === 'iphone' ? { w: 320, h: 640 }
-    : device === 'pixel' ? { w: 340, h: 640 }
-    : device === 'desktop' ? { w: 960, h: 600 }
-    : { w: 700, h: 680 };
 }
 
 /** Height of the phone's status bar, above the page body that objects are placed in. */
@@ -1652,31 +1657,6 @@ function LeftPanel({
 }
 
 /* ═══════════════════════════ Phone Canvas ═══════════════════════════ */
-
-function BottomDockTabBar({ activePage, isDark, onNavTab }: { activePage: PageId; isDark: boolean; onNavTab: (tab: TabId) => void; }) {
-  const tabs = [
-    { id: 'home' as TabId, label: 'Home', Icon: Home },
-    { id: 'cards' as TabId, label: 'Cards', Icon: CreditCard },
-    { id: 'activity' as TabId, label: 'Insights', Icon: BarChart3 },
-    { id: 'settings' as TabId, label: 'Profile', Icon: User },
-  ];
-
-  return (
-    <div className={`absolute inset-x-3 bottom-2.5 z-10 flex items-center justify-around rounded-[18px] px-3 py-2 shadow-[0_8px_24px_rgba(20,20,40,0.12)] ring-1 ${isDark ? 'bg-slate-900 ring-slate-800' : 'bg-white ring-slate-100'}`}>
-      {tabs.map(({ id, label, Icon }) => {
-        const active = PAGE_TO_TAB[activePage] === id;
-        return (
-          <button key={id} aria-label={label} onClick={() => onNavTab(id)}
-            className={`relative flex flex-col items-center gap-0.5 rounded-lg px-2 py-0.5 ${active ? 'text-[#0040DF]' : 'text-slate-400'}`}>
-            <Icon className="h-3.5 w-3.5" />
-            <span className="text-[7px] font-semibold">{label}</span>
-            {active && <span className="absolute -bottom-1 h-1 w-1 rounded-full bg-[#0040DF]" />}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function DropLine({ side, accent }: { side: 'top' | 'bottom'; accent: string }) {
   return (
@@ -2921,163 +2901,6 @@ function CanvasToolbar({
         </button>
       </div>
     </div>
-  );
-}
-
-/* ─────────── Prototype board: every screen in its own phone ─────────── */
-
-const noop = () => {};
-
-/**
- * The canvas in Prototype mode: all of the app's screens side by side, each in its own
- * phone frame with the screen's name above its top-left corner. The phones are live
- * (taps, toggles and navigation work); the screen being shown (the active page) is
- * outlined, and it scrolls into view when a tap moves to another screen.
- */
-function PrototypeBoard({
-  device, zoom, onZoom, pages, pageModules, activePage, onActivePage, onNavTab,
-  ctx, accent, isDark, radius, boxes,
-}: {
-  device: DeviceType; zoom: number; onZoom: (z: number) => void;
-  pages: { id: PageId; label: string }[];
-  pageModules: Record<PageId, ModuleId[]>;
-  activePage: PageId;
-  onActivePage: (page: PageId) => void;
-  onNavTab: (tab: TabId) => void;
-  ctx: ViewCtx; accent: string; isDark: boolean; radius: Radius;
-  boxes: Record<string, ModuleBox>;
-}) {
-  const dims = deviceDimensions(device);
-  const frameRadius  = device === 'iphone' ? 'rounded-[42px]' : device === 'pixel' ? 'rounded-[32px]' : 'rounded-[24px]';
-  const screenRadius = device === 'iphone' ? 'rounded-[32px]' : device === 'pixel' ? 'rounded-[24px]' : 'rounded-[18px]';
-  const template = React.useContext(StudioTemplateLookContext)?.doc ?? null;
-  const templateTheme = useStudioTemplateTheme(template, accent, isDark);
-  const scrollRef = React.useRef<HTMLDivElement>(null);
-  const zoomRef = React.useRef(zoom);
-  React.useEffect(() => { zoomRef.current = zoom; }, [zoom]);
-
-  // Ctrl/Cmd + scroll zooms the board, as on the design canvas (not the browser page).
-  React.useEffect(() => {
-    const element = scrollRef.current;
-    if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      const next = Math.round(zoomRef.current * (event.deltaY < 0 ? 1.1 : 1 / 1.1));
-      onZoom(Math.min(400, Math.max(25, next)));
-    };
-    element.addEventListener('wheel', onWheel, { passive: false });
-    return () => element.removeEventListener('wheel', onWheel);
-  }, [onZoom]);
-
-  // A tap that moves to another screen brings that screen's phone into view. (On opening,
-  // the board starts at the first screen, so the flow reads from the left.)
-  const shownPageRef = React.useRef(activePage);
-  React.useEffect(() => {
-    if (shownPageRef.current === activePage) return;
-    shownPageRef.current = activePage;
-    const phone = scrollRef.current?.querySelector(`[data-prototype-page="${activePage}"]`);
-    phone?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  }, [activePage]);
-
-  return (
-    <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-[#EEF0FB] via-[#F6F7FE] to-[#EEF0FB]">
-      <p className="flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-[10px] font-medium text-slate-500">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-        Prototype · {pages.length} {pages.length === 1 ? 'screen' : 'screens'} · {Math.round(zoom)}%
-        <span className="text-slate-400">· Ctrl+Scroll to zoom · Scroll to move around</span>
-      </p>
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
-        <div className="flex w-max items-start gap-14 px-12 pb-16 pt-4" style={{ zoom: zoom / 100 }}>
-          {pages.map((page) => {
-            const active = page.id === activePage;
-            return (
-              <section
-                key={page.id}
-                data-prototype-page={page.id}
-                aria-label={`${page.label} screen`}
-                // Using a screen makes it the active one (for Logic, the panels and Design mode).
-                onPointerDownCapture={() => { if (!active) onActivePage(page.id); }}
-                className="shrink-0"
-              >
-                <p className={`mb-2.5 max-w-full truncate text-[13px] font-semibold ${active ? 'text-[#0040DF]' : 'text-slate-600'}`}
-                  style={{ width: dims.w + 18 }}>
-                  {page.label}
-                </p>
-                {/* data-theme-keep: the phone shows the app's own colours, even in the studio's dark mode. */}
-                <div data-theme-keep className="relative">
-                  <div
-                    className={`relative border-[3px] border-[#1d2b52] bg-[#101c3a] p-[9px] shadow-2xl ${frameRadius} ${active ? 'outline outline-2 outline-offset-4 outline-[#0040DF]' : 'ring-1 ring-white/10'}`}
-                    style={{ width: dims.w + 18 }}
-                  >
-                    {device === 'iphone' ? (
-                      <div className="absolute left-1/2 top-[16px] z-30 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
-                    ) : device === 'pixel' ? (
-                      <div className="absolute left-1/2 top-[16px] z-30 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-black" />
-                    ) : null}
-                    <div
-                      className={`${outfit.className} relative flex w-full flex-col overflow-hidden ${screenRadius} ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-[#F7F8FF] text-slate-900'}`}
-                      style={{
-                        height: dims.h,
-                        ...(template && templateTheme ? {
-                          background: fillOf(template.screen.bg, templateTheme),
-                          color: colorOf(template.screen.text, templateTheme),
-                        } : {}),
-                      }}
-                    >
-                      <div className={`flex h-8 shrink-0 items-end justify-between px-6 pb-1 text-[8px] font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                        <span>09:41</span>
-                        <span className="flex items-center gap-0.5">
-                          <span className={`h-2 w-2 rounded-sm border ${isDark ? 'border-slate-300' : 'border-slate-700'}`} />
-                          <span className={`h-2 w-2 rounded-sm border ${isDark ? 'border-slate-300' : 'border-slate-700'}`} />
-                          <span className={`h-2 w-3 rounded-sm border ${isDark ? 'border-slate-300' : 'border-slate-700'}`} />
-                        </span>
-                      </div>
-                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-3 pb-20 pt-1">
-                        <div className="relative min-h-full">
-                          <PageCanvas
-                            page={page.id} pageLabel={page.label}
-                            modules={pageModules[page.id] ?? []}
-                            ctx={ctx} drag={null} dropIndex={null} accent={accent}
-                            isDark={isDark} radius={radius}
-                            onStartDrag={noop} onEndDrag={noop}
-                            onItemDragOver={noop} onDrop={noop}
-                            onRemove={noop} onQuickAdd={noop}
-                            selectedId={null} onSelect={noop}
-                            boxes={boxes} onMeasure={noop}
-                            onBoxChange={noop}
-                            onShapeMove={noop}
-                            onShapeMoveEnd={noop}
-                            isDrawing={false}
-                            shapeDragPreviewIds={[]}
-                            showGroups={false}
-                            panMode={false}
-                            selectedGroupId={null}
-                            onSelectGroup={noop}
-                          />
-                        </div>
-                      </div>
-                      {template?.nav && templateTheme ? (
-                        !(template.nav.hideOn ?? []).includes(page.id) && (
-                          <TemplateNavBar
-                            nav={template.nav}
-                            pageId={page.id}
-                            theme={templateTheme}
-                            onTab={(tab) => { if (tab in TAB_TO_PAGE) onNavTab(tab as TabId); }}
-                          />
-                        )
-                      ) : (
-                        <BottomDockTabBar activePage={page.id} isDark={isDark} onNavTab={onNavTab} />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </div>
-    </main>
   );
 }
 
@@ -7395,6 +7218,14 @@ export default function StudioClient() {
 
   const [appKind, setAppKind] = useState<AppKind>('banking');
   const [activePage, setActivePage] = useState<PageId>('home');
+  // Prototype tab: flows, the selected layer / connection, and the Preview player.
+  const [flows, setFlows] = useState<PrototypeFlow[]>([]);
+  const [activeFlowId, setActiveFlowId] = useState<string | null>(null);
+  const [protoSelection, setProtoSelection] = useState<ProtoSelection | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  /** The screens the Preview came through (for Back), with the transition that left each. */
+  const [previewTrail, setPreviewTrail] = useState<{ page: PageId; transition: ProtoTransition }[]>([]);
+  const [previewNav, setPreviewNav] = useState<PreviewNav | null>(null);
   // Every page starts collapsed in the left panel.
   const [expandedPage, setExpandedPage] = useState<PageId | null>(null);
   const [pageModules, setPageModules] = useState<Record<PageId, ModuleId[]>>(buildInitialPages);
@@ -7450,7 +7281,7 @@ export default function StudioClient() {
   } = useEditOverrides();
 
   const editState = {
-    mode: (mode === 'design' ? 'edit' : 'view') as 'view' | 'edit',
+    mode: (mode === 'design' && !previewOpen ? 'edit' : 'view') as 'view' | 'edit',
     selectedId,
     overrides,
     textStyles,
@@ -7560,7 +7391,7 @@ export default function StudioClient() {
 
   // The app design: what Save progress stores and what undo/redo steps through.
   const design: StudioDesign = {
-    appKind, pageModules, boxes, workspaceShapes, logic,
+    appKind, pageModules, boxes, workspaceShapes, logic, flows,
     overrides, textStyles, elementBoxes, placedAssets, hiddenElements,
   };
   const designJson = JSON.stringify(design);
@@ -7579,6 +7410,8 @@ export default function StudioClient() {
     setBoxes(saved.boxes ?? {});
     setWorkspaceShapes(Array.isArray(saved.workspaceShapes) ? saved.workspaceShapes : []);
     setLogic(saved.logic && typeof saved.logic === 'object' ? saved.logic : {});
+    setFlows(readFlows(saved.flows));
+    setProtoSelection(null);
     restoreEdits(saved);
     setSelectedId(null);
     setSelectedWorkspaceShapeId(null);
@@ -7762,7 +7595,27 @@ export default function StudioClient() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [hasUnsavedChanges]);
 
-  const goToPage = (p: PageId) => { setActivePage(p); setSelectedId(null); };
+  /** Moves the prototype to a screen; in the Preview, remembers the way back and how to animate. */
+  const goToPage = (p: PageId, transition: ProtoTransition = TEMPLATE_TRANSITION) => {
+    if (previewOpen && p !== activePage) {
+      setPreviewTrail((trail) => [...trail, { page: activePage, transition }]);
+      setPreviewNav({ to: p, transition, back: false });
+    }
+    setActivePage(p);
+    setSelectedId(null);
+  };
+  /** The Preview's Back: the previous screen, reversing the transition that left it. */
+  const goBackInPreview = () => {
+    const previous = previewTrail[previewTrail.length - 1];
+    if (!previous) {
+      showStudioNotice('Prototype · This is the first screen of the flow');
+      return;
+    }
+    setPreviewTrail((trail) => trail.slice(0, -1));
+    setPreviewNav({ to: previous.page, transition: previous.transition, back: true });
+    setActivePage(previous.page);
+    setSelectedId(null);
+  };
   const actions: ViewActions = {
     send: () => goToPage('send'), payments: () => goToPage('payments'),
     payBill: () => {}, topUp: () => {}, openWallet: () => goToPage('cards'),
@@ -7792,13 +7645,187 @@ export default function StudioClient() {
   /** A Logic trigger's effect on the prototype (the rest is shown as a notice). */
   const runLogicTrigger = (trigger: LogicTrigger) => {
     if (trigger.action === 'navigate' && PAGES.some((page) => page.id === trigger.target)) {
-      goToPage(trigger.target as PageId);
+      goToPage(trigger.target as PageId, readTransition(trigger.transition));
+    } else if (trigger.action === 'back') {
+      goBackInPreview();
     } else if (trigger.action === 'startTransfer') {
       goToPage('send');
     } else if (trigger.action === 'toggleFreeze') {
       setIsCardFrozen((value) => !value);
     }
   };
+
+  /* ── Prototype tab: connections, flows and the Preview ── */
+
+  const protoData = mode === 'prototype' || previewOpen
+    ? prototypeLinks(logic, pageModules, prototypePages)
+    : { links: [] as ProtoLink[], templateTargets: new Map<string, PageId>() };
+  const protoLinks = protoData.links;
+  const shownFlows = effectiveFlows(flows, prototypePages);
+  const activeFlow = shownFlows.find((flow) => flow.id === activeFlowId) ?? shownFlows[0] ?? null;
+
+  /** Changes one layer's logic (dropping the entry when nothing is left in it). */
+  const updateLogicEntry = (key: string, change: (entry: ElementLogic) => ElementLogic) => {
+    setLogic((map) => {
+      const next = change(map[key] ?? { triggers: [], rules: [] });
+      if (!next.triggers.length && !next.rules.length && !next.route && !next.authGuard && !next.noTemplateLink) {
+        const rest = { ...map };
+        delete rest[key];
+        return rest;
+      }
+      return { ...map, [key]: next };
+    });
+  };
+
+  const selectProto = (selection: ProtoSelection | null) => {
+    setProtoSelection(selection);
+    if (selection && selection.pageId !== activePage) setActivePage(selection.pageId);
+    setSelectedId(null);
+    setSelectedWorkspaceShapeId(null);
+  };
+
+  /** A layer dragged (or pointed, in the inspector) to a screen, or to Back. */
+  const connectLayer = (
+    source: { pageId: PageId; moduleId: ModuleId | null; elementId: string | null },
+    target: PageId | 'back',
+  ) => {
+    if (!source.moduleId) return;
+    const key = logicKey(source.moduleId, source.elementId);
+    const back = target === 'back';
+    const own = protoLinks.find((link) => link.key === key && link.triggerId && link.event === 'tap');
+    if (own?.triggerId) {
+      updateLogicEntry(key, (entry) => ({
+        ...entry,
+        triggers: entry.triggers.map((trigger) => (trigger.id === own.triggerId ? {
+          ...trigger,
+          action: back ? 'back' as const : 'navigate' as const,
+          target: back ? '' : target,
+          payload: back ? '' : `${appScheme}://${target}`,
+        } : trigger)),
+      }));
+      selectProto({ ...source, linkId: own.id });
+      return;
+    }
+    const id = newTriggerId();
+    const trigger = newLinkTrigger(id, back ? source.pageId : target, appScheme);
+    updateLogicEntry(key, (entry) => ({
+      ...entry,
+      triggers: [...entry.triggers, back ? { ...trigger, action: 'back' as const, target: '', payload: '' } : trigger],
+    }));
+    selectProto({ ...source, linkId: `${key}#${id}` });
+  };
+
+  /** A change made in the inspector (a template link becomes the user's own trigger). */
+  const updateProtoLink = (link: ProtoLink, patch: LinkPatch) => {
+    const transition = patch.transition ?? link.transition;
+    const action = patch.action ?? link.action;
+    const fallbackTarget = prototypePages.find((page) => !link.sourcePages.includes(page.id))?.id ?? 'home';
+    const target = action === 'back' ? null : patch.target ?? link.target ?? fallbackTarget;
+    const fields = {
+      event: patch.event ?? link.event,
+      action,
+      target: target ?? '',
+      payload: target ? `${appScheme}://${target}` : '',
+      transition,
+      animation: animationLabel(transition),
+    };
+    if (link.triggerId) {
+      updateLogicEntry(link.key, (entry) => ({
+        ...entry,
+        triggers: entry.triggers.map((trigger) => (trigger.id === link.triggerId ? { ...trigger, ...fields } : trigger)),
+      }));
+      return;
+    }
+    const id = newTriggerId();
+    updateLogicEntry(link.key, (entry) => ({
+      ...entry,
+      triggers: [...entry.triggers, { ...newLinkTrigger(id, target ?? 'home', appScheme, transition), ...fields }],
+    }));
+    if (protoSelection) setProtoSelection({ ...protoSelection, linkId: `${link.key}#${id}` });
+  };
+
+  /** Removes a connection (a template link is switched off, so it can be restored). */
+  const deleteProtoLink = (link: ProtoLink) => {
+    if (link.triggerId) {
+      updateLogicEntry(link.key, (entry) => ({ ...entry, triggers: entry.triggers.filter((trigger) => trigger.id !== link.triggerId) }));
+    } else {
+      updateLogicEntry(link.key, (entry) => ({ ...entry, noTemplateLink: true }));
+    }
+    if (protoSelection?.linkId === link.id) setProtoSelection({ ...protoSelection, linkId: null });
+  };
+
+  /** Back to the template's own link on the selected layer. */
+  const resetTemplateLink = () => {
+    if (!protoSelection?.moduleId) return;
+    const key = logicKey(protoSelection.moduleId, protoSelection.elementId);
+    updateLogicEntry(key, (entry) => {
+      const next: ElementLogic = {
+        ...entry,
+        triggers: entry.triggers.filter((trigger) => !(
+          (trigger.event === 'tap' || trigger.event === 'doubleTap') && (trigger.action === 'navigate' || trigger.action === 'back')
+        )),
+      };
+      delete next.noTemplateLink;
+      return next;
+    });
+    setProtoSelection({ ...protoSelection, linkId: `${key}#template` });
+  };
+
+  /** Selects the layer around the selected one (or the whole component). */
+  const selectParentLayer = () => {
+    const selection = protoSelection;
+    if (!selection?.moduleId || !selection.elementId) return;
+    const host = document.querySelector<HTMLElement>(
+      `[data-prototype-page="${selection.pageId}"] [data-studio-tinker-host="${CSS.escape(selection.moduleId)}"]`,
+    );
+    const element = host ? findElementById(host, selection.elementId) : null;
+    const chain = host && element ? partChain(element, host) : [];
+    const parent = chain.find((id) => id !== selection.elementId) ?? null;
+    const key = logicKey(selection.moduleId, parent);
+    const link = protoLinks.find((item) => item.key === key && item.sourcePages.includes(selection.pageId));
+    setProtoSelection({ ...selection, elementId: parent, linkId: link?.id ?? null });
+  };
+
+  const openPreview = (options: { flowId?: string | null; startPage?: PageId } = {}) => {
+    const flow = shownFlows.find((item) => item.id === options.flowId) ?? activeFlow;
+    if (flow) setActiveFlowId(flow.id);
+    setActivePage(options.startPage ?? flow?.startPage ?? activePage);
+    setPreviewTrail([]);
+    setPreviewNav(null);
+    setSelectedId(null);
+    setPreviewOpen(true);
+  };
+  const restartPreview = (flow: PrototypeFlow | null = activeFlow) => {
+    const start = flow?.startPage ?? activePage;
+    setPreviewTrail([]);
+    setPreviewNav({ to: start, transition: TAB_TRANSITION, back: false });
+    setActivePage(start);
+    setSelectedId(null);
+  };
+
+  /** A screen as designed, with editing turned off (the Prototype board and the Preview). */
+  const renderPrototypeScreen = (page: PrototypeScreen) => (
+    <PageCanvas
+      page={page.id} pageLabel={page.label}
+      modules={pageModules[page.id] ?? []}
+      ctx={liveCtx} drag={null} dropIndex={null} accent={accentColor}
+      isDark={isDark} radius={radius}
+      onStartDrag={noop} onEndDrag={noop}
+      onItemDragOver={noop} onDrop={noop}
+      onRemove={noop} onQuickAdd={noop}
+      selectedId={null} onSelect={noop}
+      boxes={boxes} onMeasure={noop}
+      onBoxChange={noop}
+      onShapeMove={noop}
+      onShapeMoveEnd={noop}
+      isDrawing={false}
+      shapeDragPreviewIds={[]}
+      showGroups={false}
+      panMode={false}
+      selectedGroupId={null}
+      onSelectGroup={noop}
+    />
+  );
 
   const commit = (next: ModuleId[]) => {
     if (next.length === currentModules.length && next.every((m, i) => m === currentModules[i])) return;
@@ -8155,7 +8182,12 @@ export default function StudioClient() {
   const quickAdd = (id: ModuleId) => addModule(id);
 
   const handleNavTab = (tab: TabId) => {
-    setActivePage(TAB_TO_PAGE[tab]);
+    const page = TAB_TO_PAGE[tab];
+    if (previewOpen && page !== activePage) {
+      setPreviewTrail((trail) => [...trail, { page: activePage, transition: TAB_TRANSITION }]);
+      setPreviewNav({ to: page, transition: TAB_TRANSITION, back: false });
+    }
+    setActivePage(page);
     setSelectedId(null);
     setSelectedWorkspaceShapeId(null);
   };
@@ -8973,6 +9005,8 @@ export default function StudioClient() {
           canUndo={historyCounts.undo > 0} canRedo={historyCounts.redo > 0}
           onUndo={() => stepHistory('undo')} onRedo={() => stepHistory('redo')}
           onPublish={() => {}}
+          previewing={previewOpen}
+          onPreview={() => (previewOpen ? setPreviewOpen(false) : openPreview())}
         />
         {studioNotice && (
           <div role="status" className="pointer-events-none fixed bottom-6 left-1/2 z-[300] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-[12.5px] font-medium text-white shadow-lg">
@@ -9018,6 +9052,18 @@ export default function StudioClient() {
               onCollapse={() => setLeftPanelCollapsed(true)}
               modalClassName={urbanist.className}
             />
+          ) : mode === 'prototype' ? (
+            <PrototypeFlowsPanel
+              pages={prototypePages}
+              flows={shownFlows}
+              activeFlowId={activeFlow?.id ?? null}
+              onActiveFlow={setActiveFlowId}
+              links={protoLinks}
+              template={template}
+              selectedPage={protoSelection?.pageId ?? null}
+              onSelectPage={(page) => selectProto({ pageId: page, moduleId: null, elementId: null, linkId: null })}
+              onCollapse={() => setLeftPanelCollapsed(true)}
+            />
           ) : <LeftPanel
             appKind={appKind} onAppKind={setAppKind}
             activePage={activePage} onSelectPage={(p) => {
@@ -9061,16 +9107,15 @@ export default function StudioClient() {
           <PrototypeBoard
             device={device} zoom={zoom} onZoom={setZoom}
             pages={prototypePages}
-            pageModules={pageModules}
-            activePage={activePage}
-            onActivePage={(page) => {
-              setActivePage(page);
-              setSelectedId(null);
-              setSelectedWorkspaceShapeId(null);
-            }}
-            onNavTab={handleNavTab}
-            ctx={liveCtx} accent={accentColor} isDark={isDark} radius={radius}
-            boxes={boxes}
+            flows={shownFlows}
+            links={protoLinks}
+            selection={protoSelection}
+            onSelect={selectProto}
+            onConnect={connectLayer}
+            onDeleteLink={deleteProtoLink}
+            accent={accentColor} isDark={isDark}
+            fontClassName={outfit.className}
+            renderScreen={renderPrototypeScreen}
           />
           ) : (
           <Canvas
@@ -9131,6 +9176,35 @@ export default function StudioClient() {
                 <ChevronLeft className="h-4 w-4" />
               </button>
             </div>
+          ) : mode === 'prototype' ? (
+            <ResizablePanel side="right" width={rightPanelWidth} onWidth={setRightPanelWidth}>
+              <PrototypeInspector
+                selection={protoSelection}
+                links={protoLinks}
+                pages={prototypePages}
+                flows={shownFlows}
+                activeFlowId={activeFlow?.id ?? null}
+                onActiveFlow={setActiveFlowId}
+                onFlowsChange={setFlows}
+                templateTarget={protoSelection?.moduleId
+                  ? protoData.templateTargets.get(logicKey(protoSelection.moduleId, protoSelection.elementId)) ?? null
+                  : null}
+                templateName={template?.name ?? null}
+                onSelectLink={(link, page) => selectProto({
+                  pageId: page ?? link.sourcePages[0], moduleId: link.moduleId, elementId: link.elementId, linkId: link.id,
+                })}
+                onClearSelection={() => setProtoSelection(protoSelection ? { ...protoSelection, moduleId: null, elementId: null, linkId: null } : null)}
+                onCreateLink={(target) => {
+                  if (protoSelection) connectLayer(protoSelection, target);
+                }}
+                onUpdateLink={updateProtoLink}
+                onDeleteLink={deleteProtoLink}
+                onResetTemplateLink={resetTemplateLink}
+                onSelectParent={selectParentLayer}
+                onPreview={(flowId) => openPreview({ flowId })}
+                onCollapse={() => setRightPanelCollapsed(true)}
+              />
+            </ResizablePanel>
           ) : <ResizablePanel side="right" width={rightPanelWidth} onWidth={setRightPanelWidth}><RightPanel
             tab={rightTab} onTab={setRightTab}
             selectedId={selectedId} accent={accentColor} wsStatus={wsStatus}
@@ -9167,16 +9241,41 @@ export default function StudioClient() {
             logicState={logicState}
             appScheme={appScheme}
             pageId={activePage}
-            onPreview={() => setMode('prototype')}
+            onPreview={() => openPreview({ startPage: activePage })}
           /></ResizablePanel>}
           <LogicRuntime
-            enabled={mode === 'prototype'}
+            enabled={previewOpen}
+            scope={PREVIEW_SCOPE}
             logic={logic}
             state={logicState}
             pageId={activePage}
             onTrigger={runLogicTrigger}
             onNotice={(message) => showStudioNotice(`Prototype · ${message}`)}
           />
+          {previewOpen && (
+            <PrototypePlayer
+              device={device}
+              page={activePage}
+              pages={prototypePages}
+              flows={shownFlows}
+              flowId={activeFlow?.id ?? null}
+              onFlow={(flowId) => {
+                const flow = shownFlows.find((item) => item.id === flowId) ?? null;
+                setActiveFlowId(flowId);
+                restartPreview(flow);
+              }}
+              nav={previewNav}
+              canGoBack={previewTrail.length > 0}
+              onBack={goBackInPreview}
+              onRestart={() => restartPreview()}
+              onClose={() => setPreviewOpen(false)}
+              isDark={isDark}
+              accent={accentColor}
+              fontClassName={outfit.className}
+              onNavTab={handleNavTab}
+              renderScreen={renderPrototypeScreen}
+            />
+          )}
         </div>
       </div>
       </StudioTemplateLookContext.Provider>
