@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getPath } from "@/utils/helper";
+import AnimatedContinents from "@/app/AnimatedContinents";
 
 export default function Hero() {
   const [visible, setVisible] = useState(false);
@@ -25,13 +25,13 @@ export default function Hero() {
     return () => observer.disconnect();
   }, []);
 
-  const fadeIn = `transition-all duration-700 ease-out ${
+  const fadeIn = `transition-all duration-200 ease-out ${
     visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
   }`;
 
   return (
     <section ref={heroRef} className="relative w-full overflow-hidden bg-black text-white">
-      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pt-24 text-center md:pt-32">
+      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pt-16 text-center md:pt-24">
         <p className={`text-lg font-semibold text-[#1a6dff] md:text-xl ${fadeIn}`}>
           How it works
         </p>
@@ -73,22 +73,14 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Dotted world map along the bottom of the hero */}
+      {/* Dotted world map along the bottom of the hero, drifting and fading (see AnimatedContinents) */}
       <div
-        className={`relative mx-auto mt-14 w-full max-w-[1440px] transition-opacity duration-1000 ease-out md:mt-16 ${
+        className={`relative mx-auto mt-2 w-full max-w-[1440px] transition-opacity duration-1000 ease-out md:mt-0 ${
           visible ? "opacity-100" : "opacity-0"
         }`}
         style={{ transitionDelay: "400ms" }}
       >
-        <img
-          src={getPath("/continents.png")}
-          alt=""
-          aria-hidden="true"
-          width={1440}
-          height={374}
-          className="block h-auto w-full select-none"
-          draggable={false}
-        />
+        <AnimatedContinents />
       </div>
     </section>
   );

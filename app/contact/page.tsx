@@ -3,7 +3,7 @@ import { ArrowRight, BookOpenText, Headset, MessagesSquare, Presentation, type L
 import Navbar from "@/app/navbar";
 import FooterSection from "@/app/Footersection";
 import ContactForm from "@/app/contact/ContactForm";
-import { getPath } from "@/utils/helper";
+import AnimatedContinents from "@/app/AnimatedContinents";
 
 type Resource = {
   title: string;
@@ -72,13 +72,7 @@ export default function ContactPage() {
 
       {/* Hero: blue gradient with the dotted map, and the form card on top */}
       <section className="relative overflow-hidden bg-blue-800 px-4 pb-20 pt-20 text-white sm:px-6 md:pb-28 md:pt-24">
-        <img
-          src={getPath("/continents.png")}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="pointer-events-none absolute bottom-0 left-1/2 w-[1440px] max-w-none -translate-x-1/2 select-none opacity-90 sm:w-full sm:min-w-[1100px]"
-        />
+        <AnimatedContinents className="absolute bottom-0 left-1/2 w-[1440px] max-w-none -translate-x-1/2 opacity-100 sm:w-full sm:min-w-[1100px]" />
 
         <div className="relative mx-auto max-w-5xl text-center">
           <h1 className="text-[34px] font-bold leading-[1.15] tracking-tight sm:text-[44px] lg:text-[48px]">
