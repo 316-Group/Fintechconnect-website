@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getPath } from "@/utils/helper";
 import Link from "next/link";
 
@@ -50,9 +50,27 @@ const columns = [
 ];
 
 export default function NewPartnersSection() {
+  // The marquee only animates while the section is on (or near) the screen.
+  const sectionRef = useRef<HTMLElement>(null);
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), {
+      rootMargin: "200px 0px",
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section className="relative bg-[#f6f8fc] text-slate-900 py-24 md:py-32 px-2 overflow-hidden font-sans min-h-[600px] flex items-center justify-center">
-      {/* GPU-ACCELERATED KEYFRAME ANIMATIONS */}
+    <section
+      ref={sectionRef}
+      data-paused={onScreen ? undefined : ""}
+      className="partner-marquee relative bg-[#f6f8fc] text-slate-900 py-24 md:py-32 px-2 overflow-hidden font-sans min-h-[600px] flex items-center justify-center"
+    >
+      {/* Keyframes. Only the columns' movement and the tiles' opacity animate, so the browser
+          runs both off the main thread. */}
       <style>{`
         @keyframes marqueeUp {
           0% {
@@ -77,12 +95,24 @@ export default function NewPartnersSection() {
         }
         .animate-fade-pulse {
           animation: fadePulse 5s ease-in-out infinite;
-          will-change: opacity;
+        }
+        .partner-marquee[data-paused] .animate-scroll-up,
+        .partner-marquee[data-paused] .animate-fade-pulse {
+          animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .partner-marquee .animate-scroll-up,
+          .partner-marquee .animate-fade-pulse {
+            animation: none;
+          }
+          .partner-marquee .animate-fade-pulse {
+            opacity: 0.6;
+          }
         }
       `}</style>
 
       {/* BACKGROUND VERTICAL MARQUEE GRID */}
-      <div className="absolute inset-0 z-0 flex justify-center gap-2.5 sm:gap-3.5 px-1 pointer-events-none [mask-image:linear-gradient(to_bottom,transparent_0%,black_15%,black_85%,transparent_100%)]">
+      <div className="absolute inset-0 z-0 flex justify-center gap-2.5 sm:gap-3.5 px-1 pointer-events-none [contain:strict]">
         {columns.map((col, colIdx) => (
           <div
             key={`col-${colIdx}`}
@@ -99,7 +129,7 @@ export default function NewPartnersSection() {
                 return (
                   <div
                     key={`${item.id}-col${colIdx}-${itemIdx}`}
-                    className="animate-fade-pulse w-full aspect-square bg-white rounded-2xl sm:rounded-3xl flex items-center justify-center p-3 shadow-[0_2px_8px_rgba(0,0,0,0.02)] border border-slate-100/80 transition-transform transform-gpu"
+                    className="animate-fade-pulse w-full aspect-square bg-white rounded-2xl sm:rounded-3xl flex items-center justify-center p-3 shadow-[0_2px_8px_rgba(0,0,0,0.02)] border border-slate-100/80"
                     style={{
                       animationDelay: delay,
                       animationDuration: duration,
@@ -120,6 +150,11 @@ export default function NewPartnersSection() {
           </div>
         ))}
       </div>
+
+      {/* TOP AND BOTTOM FADES. Gradients in the section colour look the same as the old mask-image
+          fade, but a mask over moving content has to be redrawn on every frame. */}
+      <div className="absolute inset-x-0 top-0 z-10 h-[15%] pointer-events-none bg-gradient-to-b from-[#f6f8fc] to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 z-10 h-[15%] pointer-events-none bg-gradient-to-t from-[#f6f8fc] to-transparent" />
 
       {/* RADIAL BACKDROP OVERLAY */}
       <div className="absolute inset-0 z-10 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(246,248,252,0.98)_0%,rgba(246,248,252,0.88)_38%,rgba(246,248,252,0.15)_75%,transparent_100%)]" />

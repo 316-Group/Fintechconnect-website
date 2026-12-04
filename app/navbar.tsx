@@ -56,7 +56,7 @@ export default function Navbar() {
       { 
         label: "Contact", 
         description: "Modernise your intitution without replacing your legacy core. Launch a secure digital brand, real time payments.",
-        href: "#encryption" 
+        href: "/contact" 
       },
       { 
         label: "Support Hub", 
@@ -67,6 +67,16 @@ export default function Navbar() {
         label: "Resource Hub", 
         description: "Granular permissions and role-based access management",
         href: "/About" 
+      },
+      { 
+        label: "How It Works", 
+        description: "Explore how our platform works and how it can benefit your business",
+        href: "/HowItWorks" 
+      },
+      { 
+        label: "Glossary", 
+        description: "Discover the intricacies of payments with our comprehensive glossary.",
+        href: "/Glossary" 
       },
     ],
   };

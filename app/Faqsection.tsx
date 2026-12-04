@@ -61,7 +61,7 @@ export default function FAQSection() {
   };
 
   return (
-    <section className="w-full bg-[#fcfcfd] py-12 md:py-12 md:px-12 border-t border-slate-100">
+    <section id="faq" className="scroll-mt-20 w-full bg-[#fcfcfd] py-12 md:py-12 md:px-12 border-t border-slate-100">
       <div className="max-w-full mx-auto px-6 lg:px-8">
         
         {/* CLICKABLE SECTION HEADER */}
