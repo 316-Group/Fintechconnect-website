@@ -4,6 +4,8 @@ import Hero from "@/app/HowItWorks/Hero";
 import Phases from "@/app/HowItWorks/Phases";
 import TwoWays from "@/app/HowItWorks/TwoWays";
 import Journey from "@/app/HowItWorks/Journey";
+import Connect from "@/app/HowItWorks/Connect";
+import ViewModule from "@/app/HowItWorks/ViewModule";
 import NewPartnerSection from "@/app/products/aifraud/newpartnersection";
 
 export default function HowItWorksPage() {
@@ -15,7 +17,10 @@ export default function HowItWorksPage() {
       <Phases />
       <Journey />
       <TwoWays />
+      <Connect />
+      
       <NewPartnerSection />
+      <ViewModule />
       <FooterSection />
     </div>
   );

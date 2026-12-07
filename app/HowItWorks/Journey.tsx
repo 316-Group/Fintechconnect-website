@@ -147,6 +147,27 @@ export default function Journey() {
     return () => observer.disconnect();
   }, []);
 
+  // The card currently lined up at the start. Cards before it fade out, so the previous
+  // card doesn't peek in from the left once you've moved on.
+  const [current, setCurrent] = useState(0);
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const update = () => {
+      const [first, second] = cardRefs.current;
+      if (!first || !second) return;
+      const step = second.offsetLeft - first.offsetLeft;
+      if (step > 0) setCurrent(Math.round(scroller.scrollLeft / step));
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   // Slides the carousel so the given card lines up where the first one starts.
   const scrollToCard = (index: number) => {
     const scroller = scrollerRef.current;
@@ -185,7 +206,9 @@ export default function Journey() {
               }}
               data-index={index}
               aria-label={`Stage ${stage.number}: ${stage.label}`}
-              className="w-[calc(100vw-64px)] max-w-[1180px] shrink-0 snap-start"
+              className={`w-[calc(100vw-64px)] max-w-[1180px] shrink-0 snap-start transition-opacity duration-300 motion-reduce:transition-none ${
+                index < current ? "pointer-events-none opacity-0" : "opacity-100"
+              }`}
             >
               <p className="mb-3 text-[44px] font-bold leading-none tracking-tight text-[#4D8DFF] md:text-[52px]">
                 {stage.number}
@@ -194,7 +217,7 @@ export default function Journey() {
               <div className="flex flex-col overflow-hidden rounded-[24px] shadow-[0_10px_40px_rgba(15,23,42,0.06)] lg:min-h-[480px] lg:flex-row">
                 {/* 1 · Blue side */}
                 <div
-                  className={`relative flex flex-col overflow-hidden bg-[#0040DF] px-6 py-9 text-white sm:px-10 lg:w-[42%] lg:py-12 ${ANIMATED} ${
+                  className={`relative flex flex-col overflow-hidden bg-[#0040DF] px-6 pb-10 pt-9 text-white sm:px-10 sm:pb-9 lg:w-[42%] lg:py-12 ${ANIMATED} ${
                     visible ? "translate-x-0 opacity-100" : "-translate-x-10 opacity-0 motion-reduce:translate-x-0 motion-reduce:opacity-100"
                   }`}
                 >
@@ -206,20 +229,20 @@ export default function Journey() {
                     className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-[30%_center] opacity-30"
                   />
                   <div className="relative flex flex-1 flex-col">
-                    <p className="text-lg font-semibold text-white/90 md:text-xl">{stage.label}</p>
-                    <h3 className="mt-8 text-[26px] font-bold leading-[1.2] tracking-tight md:text-[30px] lg:mt-12">
+                    <p className="text-[13px] font-semibold text-white/90 sm:text-lg md:text-xl">{stage.label}</p>
+                    <h3 className="mt-5 text-[22px] font-bold leading-[1.2] tracking-tight sm:mt-8 sm:text-[26px] md:text-[30px] lg:mt-12">
                       {stage.title}
                     </h3>
-                    <p className="mt-6 text-[15px] leading-snug text-white/85 md:text-base">
+                    <p className="mt-4 text-[12px] leading-snug text-white/85 sm:mt-6 sm:text-[15px] md:text-base">
                       {stage.description}
                     </p>
                     <button
                       type="button"
                       onClick={() => scrollToCard(isLast ? 0 : index + 1)}
-                      className="group mt-10 inline-flex items-center gap-4 self-start text-left text-[15px] text-white/90 transition-colors hover:text-white md:text-[17px] lg:mt-auto lg:pt-10"
+                      className="group mt-7 inline-flex items-center gap-3 self-end text-left text-[12px] text-white/90 transition-colors hover:text-white sm:mt-10 sm:gap-4 sm:self-start sm:text-[15px] md:text-[17px] lg:mt-auto lg:pt-10"
                     >
                       Next : {stage.next}
-                      <ArrowRight className="h-5 w-8 shrink-0 stroke-[1.5] transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-6 shrink-0 stroke-[1.5] transition-transform group-hover:translate-x-1 sm:h-5 sm:w-8" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -228,11 +251,11 @@ export default function Journey() {
                 <div className="relative z-10 h-0 lg:h-auto lg:w-0" aria-hidden="true">
                   <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 lg:left-0 lg:top-1/2">
                     <div
-                      className={`grid h-14 w-14 place-items-center rounded-full bg-[#A9CCFF] text-[#0B4BE5] shadow-sm md:h-[60px] md:w-[60px] ${ANIMATED} ${
+                      className={`grid h-11 w-11 place-items-center rounded-full bg-[#A9CCFF] text-[#0B4BE5] shadow-sm sm:h-14 sm:w-14 md:h-[60px] md:w-[60px] ${ANIMATED} ${
                         visible ? "scale-100 opacity-100 delay-[450ms]" : "scale-50 opacity-0 motion-reduce:scale-100 motion-reduce:opacity-100"
                       }`}
                     >
-                      <ArrowRight className="h-6 w-6 rotate-90 stroke-[1.75] lg:rotate-0" />
+                      <ArrowRight className="h-5 w-5 rotate-90 stroke-[1.75] sm:h-6 sm:w-6 lg:rotate-0" />
                     </div>
                   </div>
                 </div>
@@ -243,21 +266,30 @@ export default function Journey() {
                     visible ? "translate-x-0 opacity-100 delay-[800ms]" : "translate-x-10 opacity-0 motion-reduce:translate-x-0 motion-reduce:opacity-100"
                   }`}
                 >
-                  <div className="flex flex-col px-6 pb-8 pt-12 sm:px-10 lg:w-[52%] lg:shrink-0 lg:py-12">
-                    <p className="text-2xl font-bold text-[#0040DF] md:text-[28px]">Output</p>
-                    <p className="mt-6 text-[24px] font-bold leading-[1.2] tracking-tight md:text-[28px] lg:mt-10">
+                  <div className="flex flex-col px-6 pb-10 pt-10 sm:px-10 sm:pb-8 sm:pt-12 lg:w-[52%] lg:shrink-0 lg:py-12">
+                    <p className="text-[20px] font-bold text-[#0040DF] sm:text-2xl md:text-[28px]">Output</p>
+                    <p className="mt-5 text-[20px] font-bold leading-[1.2] tracking-tight sm:mt-6 sm:text-[24px] md:text-[28px] lg:mt-10">
                       {stage.output}
                     </p>
-                    <p className="mt-10 text-base font-semibold text-[#B5D0FF] md:text-lg lg:mt-auto">
+                    <p className="mt-8 text-[12px] font-semibold text-[#B5D0FF] sm:mt-10 sm:text-base md:text-lg lg:mt-auto">
                       Relevant Modules
                     </p>
-                    <p className="mt-3 text-[15px] font-semibold leading-relaxed text-[#1460F5] md:text-base">
-                      {stage.modules.join(" · ")}
+                    <p className="mt-2 text-[13px] font-semibold leading-relaxed text-[#1460F5] sm:mt-3 sm:text-[15px] md:text-base">
+                      {stage.modules.map((module, i) => (
+                        <React.Fragment key={module}>
+                          {i > 0 && (
+                            <span aria-hidden="true" className="mx-2 text-[#B5D0FF] sm:mx-1 sm:text-current">
+                              ·
+                            </span>
+                          )}
+                          <span className="whitespace-nowrap">{module}</span>
+                        </React.Fragment>
+                      ))}
                     </p>
                   </div>
 
-                  {/* Screenshot slot: set `image` on the stage above. It sits on the right and runs off the card's edge. */}
-                  <div className="relative min-h-[220px] flex-1 overflow-hidden sm:min-h-[300px] lg:min-h-0">
+                  {/* Screenshot slot: set `image` on the stage above. It sits on the right and runs off the card's edge. Hidden on phones. */}
+                  <div className="relative hidden min-h-[300px] flex-1 overflow-hidden sm:block lg:min-h-0">
                     {stage.image && (
                       <img
                         src={getPath(stage.image)}
