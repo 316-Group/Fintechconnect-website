@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** The FintecConnect logo (navbar artwork, spelt "Fintec" without the final h), with configurable text and ray colours. */
+/** The FintecConnect logo (same artwork as the navbar), with configurable text and ray colours. */
 export default function FintecLogo({
   textColor = "white",
   rayColor = "#0A63F8",

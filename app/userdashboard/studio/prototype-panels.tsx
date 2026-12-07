@@ -17,6 +17,18 @@ import {
 import type { PrototypeScreen } from './prototype-board';
 
 const kicker = 'text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500';
+
+/** Shows a `.scrollbar-on-scroll` scrollbar while scrolling, then hides it again shortly after. */
+function useScrollReveal() {
+  const timer = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (event: React.UIEvent<HTMLElement>) => {
+    const el = event.currentTarget;
+    el.dataset.scrolling = '';
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => delete el.dataset.scrolling, 900);
+  };
+}
 const fieldCls = 'h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-[12.5px] font-medium text-slate-800 outline-none focus:border-[#0040DF] focus:bg-white';
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -36,6 +48,7 @@ export function PrototypeFlowsPanel({
   onCollapse: () => void;
 }) {
   const [query, setQuery] = React.useState('');
+  const revealScrollbar = useScrollReveal();
   const activeFlow = flows.find((flow) => flow.id === activeFlowId) ?? flows[0] ?? null;
   const reached = new Map(flows.map((flow) => [flow.id, flowScreens(flow.startPage, links, pages, template)]));
   const inAnyFlow = new Set([...reached.values()].flat());
@@ -73,7 +86,7 @@ export function PrototypeFlowsPanel({
   };
 
   return (
-    <aside className="flex h-full min-h-0 flex-col bg-white">
+    <aside className="flex h-full w-full min-w-0 min-h-0 flex-col border-r border-slate-200 bg-white">
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-slate-200 px-4">
         <p className={kicker}>Flows &amp; screens</p>
         <button type="button" onClick={onCollapse} aria-label="Collapse left panel" title="Collapse"
@@ -81,7 +94,7 @@ export function PrototypeFlowsPanel({
           <PanelLeftClose className="h-4 w-4" />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      <div onScroll={revealScrollbar} className="scrollbar-on-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3">
         <label className="mb-3 flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-slate-400 focus-within:border-[#0040DF]">
           <Search className="h-3.5 w-3.5" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter screens"
@@ -264,7 +277,7 @@ export function PrototypeInspector({
     };
 
     return (
-      <aside className="flex h-full min-h-0 flex-col bg-white">
+      <aside className="flex h-full w-full min-w-0 min-h-0 flex-col border-l border-slate-200 bg-white">
         {header}
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="border-b border-slate-200 px-4 py-3">
@@ -432,7 +445,7 @@ export function PrototypeInspector({
   const screen = selection?.pageId ?? null;
   const shown = screen ? linksFrom(links, screen) : links;
   return (
-    <aside className="flex h-full min-h-0 flex-col bg-white">
+    <aside className="flex h-full w-full min-w-0 min-h-0 flex-col border-l border-slate-200 bg-white">
       {header}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <FlowList

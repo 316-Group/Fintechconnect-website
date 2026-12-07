@@ -83,6 +83,7 @@ export default function BookingSection() {
 
   const [errors, setErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [sendFailed, setSendFailed] = useState(false)
 
   // Calendar Booking State
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
@@ -137,12 +138,15 @@ export default function BookingSection() {
     }
   }
 
-  const handleStep2Submit = async (e: FormEvent) => {
+  const handleStep2Submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!validateStep2()) return
+    if (validateStep2()) setStep(3)
+  }
 
+  // Sends the demo request. Called at the end of the flow so the chosen call slot is saved with it.
+  const sendDetails = async (requestedCall: string): Promise<boolean> => {
     setIsSubmitting(true)
-
+    setSendFailed(false)
     try {
       const payload = {
         fullName: `${formData.firstName} ${formData.lastName}`.trim(),
@@ -153,7 +157,7 @@ export default function BookingSection() {
         phone: `${formData.phonePrefix} ${formData.phone}`.trim(),
         jobTitle: formData.role,
         companyType: formData.industryType,
-        requirements: formData.notes || "Submitted via Demo Request Flow",
+        requirements: [formData.notes.trim() || "Submitted via Demo Request Flow", `Requested call: ${requestedCall}`].join("\n"),
       }
 
       const response = await fetch("/api/booking", {
@@ -161,22 +165,29 @@ export default function BookingSection() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })
-
-      const data = await response.json()
-
       if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
         throw new Error(data.error || "Something went wrong")
       }
-
-      console.log("Form successfully saved to DB:", data)
-      setStep(3)
+      return true
     } catch (error) {
       console.error("Submission failed:", error)
-      // Transition to next step anyway for demonstration if backend is not live
-      setStep(3)
+      setSendFailed(true)
+      return false
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const handleBook = async () => {
+    if (!selectedDate || !selectedTime) return
+    const slot = `${formatLongDate(selectedDate)}, ${selectedTime} ${timezoneLabel(selectedDate, timezone)} (${timezone})`
+    if (await sendDetails(slot)) setStep(5)
+  }
+
+  const handleStartChat = async () => {
+    await sendDetails("none (chose chat with sales)")
+    alert("Connecting to live chat...")
   }
 
   return (
@@ -591,7 +602,7 @@ export default function BookingSection() {
                     disabled={isSubmitting}
                     className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium py-2.5 px-6 rounded-1xl transition-all flex items-center gap-1.5 shadow-md shadow-blue-500/20 disabled:opacity-70"
                   >
-                    {isSubmitting ? "Submitting..." : <>Submit <span>&rarr;</span></>}
+                    Continue <span>&rarr;</span>
                   </button>
                 </div>
 
@@ -616,11 +627,11 @@ export default function BookingSection() {
               transition={{ duration: 0.2 }}
             >
               <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-                Thanks for your submission
+                Thanks for your details
               </h2>
               <p className="mt-1 text-medium text-slate-500 leading-relaxed mb-6">
-                Our representative will reach out within 72 hrs. Select an option below to connect
-                more quickly
+                Choose how you&apos;d like to connect with our team. Your details are sent once you start a
+                chat or book a call.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -638,7 +649,8 @@ export default function BookingSection() {
                     </p>
                   </div>
                   <button
-                    onClick={() => alert("Connecting to live chat...")}
+                    onClick={handleStartChat}
+                    disabled={isSubmitting}
                     className="mt-5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-medium py-2 px-3.5 rounded-xl w-max flex items-center gap-1 transition-all shadow-sm shadow-blue-500/20"
                   >
                     Start Chat <span>&rarr;</span>
@@ -659,7 +671,10 @@ export default function BookingSection() {
                     </p>
                   </div>
                   <button
-                    onClick={() => setStep(4)}
+                    onClick={() => {
+                      setSendFailed(false)
+                      setStep(4)
+                    }}
                     className="mt-5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-medium py-2 px-3.5 rounded-xl w-max flex items-center gap-1 transition-all shadow-sm shadow-blue-500/20"
                   >
                     Book call <span>&rarr;</span>
@@ -705,6 +720,12 @@ export default function BookingSection() {
     {/* Horizontal Divider */}
     <div className="h-px bg-slate-100 w-full" />
 
+    {sendFailed && (
+      <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-xs text-red-700">
+        We couldn&apos;t book your call. Please try again in a moment.
+      </p>
+    )}
+
     {/* Action Buttons */}
     <div className="flex items-center justify-between pt-1">
       <button
@@ -716,11 +737,11 @@ export default function BookingSection() {
       </button>
       <button
         type="button"
-        onClick={() => setStep(5)}
-        disabled={!selectedDate || !selectedTime}
+        onClick={handleBook}
+        disabled={!selectedDate || !selectedTime || isSubmitting}
         className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2.5 px-6 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-blue-600"
       >
-        Book <span>&rarr;</span>
+        {isSubmitting ? "Booking..." : <>Book <span>&rarr;</span></>}
       </button>
     </div>
   </motion.div>
