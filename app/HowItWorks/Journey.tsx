@@ -277,10 +277,14 @@ export default function Journey() {
                     <p className="mt-2 text-[13px] font-semibold leading-relaxed text-[#1460F5] sm:mt-3 sm:text-[15px] md:text-base">
                       {stage.modules.map((module, i) => (
                         <React.Fragment key={module}>
+                          {/* The spaces around the dot are where the list wraps onto the next line. */}
                           {i > 0 && (
-                            <span aria-hidden="true" className="mx-2 text-[#B5D0FF] sm:mx-1 sm:text-current">
-                              ·
-                            </span>
+                            <>
+                              {" "}
+                              <span aria-hidden="true" className="mx-1 text-[#B5D0FF] sm:mx-0 sm:text-current">
+                                ·
+                              </span>{" "}
+                            </>
                           )}
                           <span className="whitespace-nowrap">{module}</span>
                         </React.Fragment>

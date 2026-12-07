@@ -56,7 +56,7 @@ type Offering = {
 // Tile positions, shared by every offering so the layout stays put while the content changes.
 const SLOTS = [
   { x: 116, y: 112 },
-  { x: 318, y: 90 },
+  { x: 318, y: 58 }, // as far above the hub (157) as the bottom tile is below it
   { x: 490, y: 118 },
   { x: 512, y: 294 },
   { x: 318, y: 372 },
@@ -138,7 +138,7 @@ function tagPlacement(node: DiagramNode) {
   );
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   // A leg starting at the hub is partly hidden behind the logo, so centre the tag on the visible part.
-  const hidden = from === CENTER ? Math.min(95, length * 0.5) : 0;
+  const hidden = from === CENTER ? Math.min(78, length * 0.5) : 0;
   const ux = (to.x - from.x) / length;
   const uy = (to.y - from.y) / length;
   const start = { x: from.x + ux * hidden, y: from.y + uy * hidden };
@@ -217,7 +217,7 @@ function Tile({ node, index }: { node: DiagramNode; index: number }) {
 function Diagram({ offering }: { offering: Offering }) {
   return (
     <svg
-      viewBox="0 0 600 450"
+      viewBox="0 -20 600 470"
       className="block h-auto w-full"
       role="img"
       aria-label={`FintecConnect at the centre, connected to: ${offering.nodes.map((n) => n.label).join(", ")}.`}
@@ -276,8 +276,8 @@ function Diagram({ offering }: { offering: Offering }) {
       </g>
 
       {/* The hub: FintecConnect in the middle, everything else connects to it */}
-      <ellipse cx={CENTER.x} cy={CENTER.y} rx="112" ry="64" fill="url(#cx-glow)" />
-      <FintecLogo x={CENTER.x - 75} y={CENTER.y - 40} width={150} height={80} textColor="#0B1220" />
+      <ellipse cx={CENTER.x} cy={CENTER.y} rx="92" ry="54" fill="url(#cx-glow)" />
+      <FintecLogo x={CENTER.x - 60} y={CENTER.y - 32} width={120} height={64} textColor="#0B1220" />
     </svg>
   );
 }

@@ -4,6 +4,7 @@ import React, { useState, ChangeEvent, FormEvent } from "react"
 import { motion, AnimatePresence } from "motion/react"
 import { cn } from "@/lib/utils"
 import { getPath } from "@/utils/helper"
+import BookingCalendar, { formatLongDate, timezoneLabel } from "@/app/BookingCalendar"
 
 interface FormState {
   // Step 1
@@ -62,28 +63,6 @@ const INDUSTRY_TYPES = [
   "Other",
 ]
 
-const DAYS_SLOTS = [
-  { day: "TUE", date: "28", fullDate: "Wed, 28 July 2026" },
-  { day: "WED", date: "29", fullDate: "Wed, 29 July 2026" },
-  { day: "THU", date: "30", fullDate: "Thu, 30 July 2026" },
-  { day: "FRI", date: "31", fullDate: "Fri, 31 July 2026" },
-  { day: "SAT", date: "1", fullDate: "Sat, 1 August 2026" },
-  { day: "SUN", date: "2", fullDate: "Sun, 2 August 2026" },
-  { day: "MON", date: "3", fullDate: "Mon, 3 August 2026" },
-]
-
-const TIME_SLOTS = [
-  "9:00 AM",
-  "9:15 AM",
-  "10:00 AM",
-  "10:15 AM",
-  "10:30 AM",
-  "10:45 AM",
-  "11:00 AM",
-  "11:15 AM",
-  "11:30 AM",
-]
-
 export default function BookingSection() {
   // Step flow: 1 (Email), 2 (Information), 3 (Options), 4 (Date/Time), 5 (Confirmation)
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1)
@@ -106,8 +85,8 @@ export default function BookingSection() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Calendar Booking State
-  const [selectedDateObj, setSelectedDateObj] = useState(DAYS_SLOTS[1]) // Default Wed 29
-  const [selectedTime, setSelectedTime] = useState("9:15 AM")
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null)
+  const [selectedTime, setSelectedTime] = useState<string | null>(null)
   const [timezone, setTimezone] = useState("Europe/London")
 
   const handleChange = (
@@ -713,113 +692,15 @@ export default function BookingSection() {
     {/* Horizontal Divider */}
     <div className="h-px bg-slate-100 w-full" />
 
-    {/* Month Navigation Header */}
-    <div className="flex items-center justify-between">
-      <span className="text-sm font-bold text-slate-900">July 2026</span>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition-colors"
-        >
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition-colors"
-        >
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    {/* Horizontal Days Strip */}
-    <div className="grid grid-cols-7 gap-2">
-      {DAYS_SLOTS.map((slot) => {
-        const isSelected = selectedDateObj.date === slot.date
-        return (
-          <button
-            type="button"
-            key={slot.date}
-            onClick={() => setSelectedDateObj(slot)}
-            className={cn(
-              "flex flex-col items-center justify-center py-3 px-1 rounded-2xl border transition-all",
-              isSelected
-                ? "border-2 border-blue-600 bg-white text-blue-600 shadow-sm"
-                : "border-slate-100 bg-slate-50/50 text-slate-900 hover:bg-slate-100/70"
-            )}
-          >
-            <span
-              className={cn(
-                "text-[10px] uppercase font-bold tracking-wider",
-                isSelected ? "text-blue-500" : "text-slate-500"
-              )}
-            >
-              {slot.day}
-            </span>
-            <span
-              className={cn(
-                "text-sm font-bold mt-1",
-                isSelected ? "text-blue-600" : "text-slate-900"
-              )}
-            >
-              {slot.date}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-
-    {/* Horizontal Divider */}
-    <div className="h-px bg-slate-100 w-full" />
-
-    {/* Timezone Select */}
-    <div className="flex items-center">
-      <div className="relative inline-flex items-center">
-        <select
-          value={timezone}
-          onChange={(e) => setTimezone(e.target.value)}
-          className="bg-transparent text-sm font-bold text-slate-900 appearance-none pr-6 cursor-pointer focus:outline-none"
-        >
-          <option value="Europe/London">Europe/London</option>
-          <option value="America/New_York">America/New_York</option>
-          <option value="Asia/Tokyo">Asia/Tokyo</option>
-        </select>
-        <svg
-          className="w-3.5 h-3.5 absolute right-0 text-slate-700 pointer-events-none stroke-[2.5]"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </div>
-    </div>
-
-    {/* Time Slot Grid */}
-    <div className="grid grid-cols-3 gap-3">
-      {TIME_SLOTS.map((time) => {
-        const isSelected = selectedTime === time
-        return (
-          <button
-            type="button"
-            key={time}
-            onClick={() => setSelectedTime(time)}
-            className={cn(
-              "py-3 rounded-2xl border text-xs font-semibold transition-all text-center",
-              isSelected
-                ? "border-2 border-blue-600 bg-white text-blue-600 shadow-sm"
-                : "border-slate-100 bg-slate-50/40 text-slate-800 hover:bg-slate-100/70"
-            )}
-          >
-            {time}
-          </button>
-        )
-      })}
-    </div>
+    {/* Month calendar (weekends and past days greyed out), timezone and time slots */}
+    <BookingCalendar
+      date={selectedDate}
+      onDateChange={setSelectedDate}
+      time={selectedTime}
+      onTimeChange={setSelectedTime}
+      timezone={timezone}
+      onTimezoneChange={setTimezone}
+    />
 
     {/* Horizontal Divider */}
     <div className="h-px bg-slate-100 w-full" />
@@ -836,7 +717,8 @@ export default function BookingSection() {
       <button
         type="button"
         onClick={() => setStep(5)}
-        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2.5 px-6 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-blue-500/20"
+        disabled={!selectedDate || !selectedTime}
+        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2.5 px-6 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-blue-600"
       >
         Book <span>&rarr;</span>
       </button>
@@ -893,7 +775,7 @@ export default function BookingSection() {
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-slate-800">Date</p>
-                    <p className="text-xs text-slate-500">{selectedDateObj.fullDate}</p>
+                    <p className="text-xs text-slate-500">{selectedDate ? formatLongDate(selectedDate) : ""}</p>
                   </div>
                 </div>
 
@@ -906,7 +788,7 @@ export default function BookingSection() {
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-slate-800">Time</p>
-                    <p className="text-xs text-slate-500">{selectedTime} (BST)</p>
+                    <p className="text-xs text-slate-500">{selectedTime} ({selectedDate ? timezoneLabel(selectedDate, timezone) : timezone})</p>
                   </div>
                 </div>
 
