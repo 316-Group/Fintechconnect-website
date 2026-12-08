@@ -5,20 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, HelpCircle, Check, Menu, X, ChevronDown } from "lucide-react";
 
-interface CurrentUser {
-  id: string;
-  fullName: string;
-  email: string;
-}
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0].toUpperCase())
-    .join("");
-}
+import { initialsOf as getInitials, useCurrentUser, type CurrentUser } from "@/lib/current-user";
 
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/dashboard/organization" },
@@ -47,6 +34,8 @@ export default function OrganizationLayout({
   const pathname = usePathname();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isMobileStepperOpen, setIsMobileStepperOpen] = useState(false);
+  const current = useCurrentUser();
+  const me: CurrentUser | null = current.status === "signed-in" ? current.user : null;
 
   // Find active step based on exact or matching path
   const currentStepIndex =
@@ -118,12 +107,14 @@ export default function OrganizationLayout({
           <button className="p-1.5 hover:bg-slate-100 rounded-lg transition" aria-label="Help">
             <HelpCircle className="w-4 h-4" />
           </button>
-          <div className="w-8 h-8 rounded-full bg-slate-300 overflow-hidden border border-slate-200">
-            <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-              alt="User profile"
-              className="w-full h-full object-cover"
-            />
+          <div
+            title={me?.fullName}
+            aria-label={me ? `Signed in as ${me.fullName}` : undefined}
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+              me ? "bg-gradient-to-br from-blue-500 to-indigo-600 text-white" : "bg-slate-200 text-slate-500"
+            } ${current.status === "loading" ? "animate-pulse" : ""}`}
+          >
+            {me ? getInitials(me.fullName) : current.status === "loading" ? "" : "?"}
           </div>
 
           {/* Mobile Navigation Menu Toggle */}

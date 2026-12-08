@@ -18,7 +18,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify, Underline, Pencil, Puzzle,
 } from 'lucide-react';
 import {
-  PAGES, APP_KINDS, PAGE_TO_TAB, TAB_TO_PAGE, SINGLE_SLOT, BottomDockTabBar,
+  PAGES, APP_KINDS, PAGE_TO_TAB, TAB_TO_PAGE, SINGLE_SLOT, BottomDockTabBar, BOTTOM_DOCK_ID, BottomDockStyleContext,
   ModuleView, pageModulesFor, moduleFor, allModulesFor,
   buildInitialPages,
   type ModuleId, type PageId, type AppKind, type TabId,
@@ -71,10 +71,11 @@ import { takeGeneratedNotice } from './ai-generation';
 import { TopBar, deviceDimensions, type DeviceType, type SaveStatus, type StudioMode } from './topbar';
 import { PrototypeBoard, type PrototypeScreen } from './prototype-board';
 import { PREVIEW_SCOPE, PrototypePlayer, type PreviewNav } from './prototype-player';
+import { previewUrl, readPreviewHandoff, studioUrl, writePreviewHandoff } from './preview-handoff';
 import { PrototypeFlowsPanel, PrototypeInspector, type LinkPatch } from './prototype-panels';
 import {
   TAB_TRANSITION, TEMPLATE_TRANSITION, animationLabel, effectiveFlows, newLinkTrigger, prototypeLinks,
-  readFlows, readTransition, type PrototypeFlow, type ProtoLink, type ProtoSelection, type ProtoTransition,
+  readBoardPositions, readFlows, readTransition, type BoardPositions, type PrototypeFlow, type ProtoLink, type ProtoSelection, type ProtoTransition,
 } from './prototype-links';
 import {
   AlignmentGuides, SNAP_DISTANCE_PX, createSnapSession, elementRect, unionRect,
@@ -491,6 +492,8 @@ type StudioDesign = {
   logic: LogicMap;
   /** Prototype flows (starting screens). */
   flows: PrototypeFlow[];
+  /** Where the phones have been dragged to on the Prototype board. */
+  boardPositions: BoardPositions;
 } & EditOverridesSnapshot;
 type SavedBuildData = {
   design?: Partial<StudioDesign>;
@@ -1818,6 +1821,34 @@ function ctxForBox(ctx: ViewCtx, box: ModuleBox): ViewCtx {
   };
 }
 
+/**
+ * The bottom dock's styling from its box on the Design tab: fill, corners, stroke, padding,
+ * opacity, rotation, an offset and a size. It stays docked at the bottom of the screen.
+ */
+function dockStyleForBox(box: ModuleBox | undefined): React.CSSProperties | undefined {
+  if (!box) return undefined;
+  const style: React.CSSProperties = { ...backgroundForBox(box) };
+  const radius = radiusForBox(box);
+  if (radius) style.borderRadius = radius;
+  if (box.strokeWidth) style.border = `${box.strokeWidth}px ${box.strokeStyle ?? 'solid'} ${box.strokeColor ?? '#6941C6'}`;
+  if (box.padding) {
+    const { top = 0, right = 0, bottom = 0, left = 0 } = box.padding;
+    style.padding = `${top}px ${right}px ${bottom}px ${left}px`;
+  }
+  if (box.opacity !== undefined) style.opacity = box.opacity / 100;
+  if (box.h !== undefined) style.height = box.h;
+  const transforms: string[] = [];
+  if (box.w !== undefined) {
+    // A set width centres the bar instead of spanning the screen.
+    Object.assign(style, { width: box.w, left: '50%', right: 'auto' });
+    transforms.push('translateX(-50%)');
+  }
+  if (box.x || box.y) transforms.push(`translate(${box.x ?? 0}px, ${box.y ?? 0}px)`);
+  if (box.rotation) transforms.push(`rotate(${box.rotation}deg)`);
+  if (transforms.length) style.transform = transforms.join(' ');
+  return Object.keys(style).length ? style : undefined;
+}
+
 /** A flattened copy of a component part. The markup is a clone of the studio's own rendered DOM. */
 function CanvasElementSnapshot({ box }: { box: ModuleBox }) {
   return (
@@ -2937,7 +2968,8 @@ function Canvas({
   ) => void;
   onRemove: (id: ModuleId) => void;
   onQuickAdd: (id: ModuleId) => void;
-  onNavTab: (tab: TabId) => void;
+  /** Switches screens from the tab bar; left out on the Design tab, where the bar is edited instead. */
+  onNavTab?: (tab: TabId) => void;
   boxes: Record<string, ModuleBox>;
   onMeasure: (id: ModuleId, size: { w: number; h: number }) => void;
   onBoxChange: (id: ModuleId, patch: ModuleBox) => void;
@@ -4814,11 +4846,14 @@ function Canvas({
                   nav={template.nav}
                   pageId={activePage}
                   theme={templateTheme}
-                  onTab={(tab) => { if (tab in TAB_TO_PAGE) onNavTab(tab as TabId); }}
+                  onTab={onNavTab ? (tab) => { if (tab in TAB_TO_PAGE) onNavTab(tab as TabId); } : undefined}
                 />
               )
             ) : (
-              <BottomDockTabBar activePage={activePage} isDark={isDark} onNavTab={onNavTab} />
+              <BottomDockTabBar
+                activePage={activePage} isDark={isDark} onNavTab={onNavTab}
+                editing={onNavTab ? undefined : { selected: selectedId === BOTTOM_DOCK_ID, onSelect: () => onSelect(BOTTOM_DOCK_ID) }}
+              />
             )}
           </div>
         </div>
@@ -5989,8 +6024,9 @@ function RightPanel({
   const onBoxChange = partLayer ? (_id: ModuleId, patch: ModuleBox) => onPartChange(patch) : onComponentBoxChange;
   const mod = selectedId ? moduleFor(selectedId) : null;
   const selectedShapeTitle = canvasObjectTitle(selectedId, box);
-  const selectedTitle = mod?.title ?? selectedShapeTitle;
-  const selectedSubtitle = mod?.subtitle ?? (selectedShapeTitle ? 'Canvas shape' : null);
+  const isDock = selectedId === BOTTOM_DOCK_ID;
+  const selectedTitle = isDock ? 'Bottom navigation' : mod?.title ?? selectedShapeTitle;
+  const selectedSubtitle = isDock ? 'Tab bar · on every screen' : mod?.subtitle ?? (selectedShapeTitle ? 'Canvas shape' : null);
   const schema = selectedId ? EDITABLE_SCHEMA[selectedId] : undefined;
   const contentFields = (schema?.text ?? []).filter((field) => !partTextSlots || partTextSlots.has(field.slot));
   const mOver = selectedId ? overrides[selectedId] : undefined;
@@ -7188,7 +7224,11 @@ function ResizablePanel({
 
 /* ═══════════════════════════ StudioClient ═══════════════════════════ */
 
-export default function StudioClient() {
+/**
+ * The White-label Studio. With `previewOnly` (the /userdashboard/studio/preview page) it's the
+ * Preview in its own tab: the design handed over by the Studio, played in one phone on black.
+ */
+export default function StudioClient({ previewOnly = false }: { previewOnly?: boolean }) {
   const [mode, setMode] = useState<StudioMode>('design');
   const [device, setDevice] = useState<DeviceType>('iphone');
   const [zoom, setZoom] = useState(100);
@@ -7220,6 +7260,7 @@ export default function StudioClient() {
   const [activePage, setActivePage] = useState<PageId>('home');
   // Prototype tab: flows, the selected layer / connection, and the Preview player.
   const [flows, setFlows] = useState<PrototypeFlow[]>([]);
+  const [boardPositions, setBoardPositions] = useState<BoardPositions>({});
   const [activeFlowId, setActiveFlowId] = useState<string | null>(null);
   const [protoSelection, setProtoSelection] = useState<ProtoSelection | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -7391,7 +7432,7 @@ export default function StudioClient() {
 
   // The app design: what Save progress stores and what undo/redo steps through.
   const design: StudioDesign = {
-    appKind, pageModules, boxes, workspaceShapes, logic, flows,
+    appKind, pageModules, boxes, workspaceShapes, logic, flows, boardPositions,
     overrides, textStyles, elementBoxes, placedAssets, hiddenElements,
   };
   const designJson = JSON.stringify(design);
@@ -7411,6 +7452,7 @@ export default function StudioClient() {
     setWorkspaceShapes(Array.isArray(saved.workspaceShapes) ? saved.workspaceShapes : []);
     setLogic(saved.logic && typeof saved.logic === 'object' ? saved.logic : {});
     setFlows(readFlows(saved.flows));
+    setBoardPositions(readBoardPositions(saved.boardPositions));
     setProtoSelection(null);
     restoreEdits(saved);
     setSelectedId(null);
@@ -7447,8 +7489,32 @@ export default function StudioClient() {
       const at = Date.parse(saved?.savedAt ?? '');
       setLastSave({ at: Number.isNaN(at) ? null : at, failed: false });
     }
-    // Screens just generated in the Product Builder are announced once.
-    const generated = active ? takeGeneratedNotice(active.id) : null;
+    if (previewOnly) {
+      // What the Studio had on screen when Preview was clicked (it may not be auto-saved yet).
+      const params = new URLSearchParams(window.location.search);
+      const handoff = readPreviewHandoff(params.get('id'));
+      const handed = handoff?.data as SavedBuildData | undefined;
+      if (handoff && handed && typeof handed === 'object') {
+        const handedTemplate = readTemplateDoc(handed.template);
+        if (handedTemplate) registerTemplate(handedTemplate);
+        setTemplate(handedTemplate);
+        if (handed.design && typeof handed.design === 'object') applyDesign(handed.design);
+        const { look } = handoff;
+        setAccentColor(look.accentColor);
+        setButtonRadius(look.buttonRadius);
+        setIsDark(look.isDark);
+        setBrandAccent(look.brandAccent);
+        setBrandFont(look.brandFont);
+        setTextSize(look.textSize);
+        setDevice(handoff.device);
+      }
+      const startPage = handoff?.startPage ?? params.get('page');
+      setActiveFlowId(handoff?.flowId ?? params.get('flow'));
+      if (startPage && PAGES.some((item) => item.id === startPage)) setActivePage(startPage as PageId);
+      setPreviewOpen(true);
+    }
+    // Screens just generated in the Product Builder are announced once (in the Studio, not a preview).
+    const generated = active && !previewOnly ? takeGeneratedNotice(active.id) : null;
     if (generated) {
       setStudioNotice(generated);
       window.setTimeout(() => setStudioNotice((current) => (current === generated ? null : current)), 6000);
@@ -7515,7 +7581,7 @@ export default function StudioClient() {
 
   /** Store the build in the project. `announce` is for Save progress; auto-saves are silent unless they fail. */
   const writeBuild = (announce: boolean) => {
-    if (!buildLoaded) return;
+    if (!buildLoaded || previewOnly) return;
     try {
       const data: SavedBuildData = { design, comments, ...(template ? { template } : {}) };
       const savedAt = Date.parse(saveStudioBuild(project?.id ?? null, data));
@@ -7589,11 +7655,11 @@ export default function StudioClient() {
 
   // Warn before leaving the page with unsaved changes.
   useEffect(() => {
-    if (!hasUnsavedChanges) return;
+    if (!hasUnsavedChanges || previewOnly) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [hasUnsavedChanges]);
+  }, [hasUnsavedChanges, previewOnly]);
 
   /** Moves the prototype to a screen; in the Preview, remembers the way back and how to animate. */
   const goToPage = (p: PageId, transition: ProtoTransition = TEMPLATE_TRANSITION) => {
@@ -7631,6 +7697,13 @@ export default function StudioClient() {
     radius, accent: accentColor, isDark, interactive: true,
     balance, income, outcome, savings, transactions, faceId, isCardFrozen, actions,
   };
+  // On the Design tab a tap on a button is for selecting it, not following its link: screens
+  // change only in the Prototype board and the Preview. Toggles still work.
+  const designCtx: ViewCtx = {
+    ...liveCtx,
+    actions: { ...noopActions, toggleFaceId: actions.toggleFaceId, toggleFreeze: actions.toggleFreeze },
+  };
+  const dockStyle = dockStyleForBox(boxes[BOTTOM_DOCK_ID]);
 
   // The banking values Logic rules test, from the prototype's own state where it has one.
   const logicState: LogicState = {
@@ -7786,14 +7859,30 @@ export default function StudioClient() {
     setProtoSelection({ ...selection, elementId: parent, linkId: link?.id ?? null });
   };
 
+  /** Opens the Preview in a new tab, with the design as it is on screen now. */
   const openPreview = (options: { flowId?: string | null; startPage?: PageId } = {}) => {
     const flow = shownFlows.find((item) => item.id === options.flowId) ?? activeFlow;
-    if (flow) setActiveFlowId(flow.id);
-    setActivePage(options.startPage ?? flow?.startPage ?? activePage);
-    setPreviewTrail([]);
-    setPreviewNav(null);
-    setSelectedId(null);
-    setPreviewOpen(true);
+    const startPage = options.startPage ?? flow?.startPage ?? activePage;
+    const projectId = project?.id ?? null;
+    const id = writePreviewHandoff({
+      projectId,
+      data: { design, ...(template ? { template } : {}) } satisfies SavedBuildData,
+      look: { accentColor, buttonRadius, isDark, brandAccent, brandFont, textSize },
+      device,
+      flowId: flow?.id ?? null,
+      startPage,
+    });
+    // No room for the handoff: the tab plays the saved build, so save the latest first.
+    if (!id) writeBuild(false);
+    const tab = window.open(previewUrl({ id, projectId, flowId: flow?.id ?? null, startPage }), '_blank');
+    if (!tab) showStudioNotice('The browser blocked the preview tab. Allow pop-ups for this site, then try again.');
+  };
+  /** The preview tab's Close: the tab closes (or goes back to the Studio if the browser won't). */
+  const closePreviewTab = () => {
+    window.close();
+    window.setTimeout(() => {
+      if (!window.closed) window.location.href = studioUrl(project?.id ?? null);
+    }, 200);
   };
   const restartPreview = (flow: PrototypeFlow | null = activeFlow) => {
     const start = flow?.startPage ?? activePage;
@@ -8165,7 +8254,7 @@ export default function StudioClient() {
     setSelectedId(id);
   };
   const removeModules = (ids: ModuleId[]) => {
-    const removed = new Set(ids);
+    const removed = new Set<ModuleId>(ids.filter((id) => id !== BOTTOM_DOCK_ID));
     commit(currentModules.filter((moduleId) => !removed.has(moduleId)));
     setBoxes((previous) => {
       const next = { ...previous };
@@ -8982,9 +9071,61 @@ export default function StudioClient() {
     setSelectedGroupKey(isGroup ? objectKey : null);
   };
 
+  if (previewOnly) {
+    return (
+      <EditProvider value={editState}>
+        <StudioTemplateLookContext.Provider value={templateLook}>
+          <BottomDockStyleContext.Provider value={dockStyle}>
+            <div className="fixed inset-0 bg-black" />
+            <LogicRuntime
+              enabled={previewOpen}
+              scope={PREVIEW_SCOPE}
+              logic={logic}
+              state={logicState}
+              pageId={activePage}
+              onTrigger={runLogicTrigger}
+              onNotice={(message) => showStudioNotice(`Prototype · ${message}`)}
+            />
+            {buildLoaded && previewOpen && (
+              <PrototypePlayer
+                standalone
+                device={device}
+                page={activePage}
+                pages={prototypePages}
+                flows={shownFlows}
+                flowId={activeFlow?.id ?? null}
+                onFlow={(flowId) => {
+                  const flow = shownFlows.find((item) => item.id === flowId) ?? null;
+                  setActiveFlowId(flowId);
+                  restartPreview(flow);
+                }}
+                nav={previewNav}
+                canGoBack={previewTrail.length > 0}
+                onBack={goBackInPreview}
+                onRestart={() => restartPreview()}
+                onClose={closePreviewTab}
+                isDark={isDark}
+                accent={accentColor}
+                fontClassName={outfit.className}
+                onNavTab={handleNavTab}
+                renderScreen={renderPrototypeScreen}
+              />
+            )}
+            {studioNotice && (
+              <div role="status" className="pointer-events-none fixed bottom-14 left-1/2 z-[300] -translate-x-1/2 rounded-lg bg-white/10 px-4 py-2.5 text-[12.5px] font-medium text-white shadow-lg backdrop-blur">
+                {studioNotice}
+              </div>
+            )}
+          </BottomDockStyleContext.Provider>
+        </StudioTemplateLookContext.Provider>
+      </EditProvider>
+    );
+  }
+
   return (
     <EditProvider value={editState}>
       <StudioTemplateLookContext.Provider value={templateLook}>
+      <BottomDockStyleContext.Provider value={dockStyle}>
       <div className={`${urbanist.className} flex h-screen w-full flex-col overflow-hidden bg-[#F3F4F8] text-slate-900`}>
         {createdDragId && (
           <CreatedDragPreview key={createdDragId} id={createdDragId} ctx={{ ...liveCtx, interactive: false, actions: noopActions }} />
@@ -9006,7 +9147,7 @@ export default function StudioClient() {
           onUndo={() => stepHistory('undo')} onRedo={() => stepHistory('redo')}
           onPublish={() => {}}
           previewing={previewOpen}
-          onPreview={() => (previewOpen ? setPreviewOpen(false) : openPreview())}
+          onPreview={() => openPreview()}
         />
         {studioNotice && (
           <div role="status" className="pointer-events-none fixed bottom-6 left-1/2 z-[300] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-[12.5px] font-medium text-white shadow-lg">
@@ -9107,6 +9248,8 @@ export default function StudioClient() {
           <PrototypeBoard
             device={device} zoom={zoom} onZoom={setZoom}
             pages={prototypePages}
+            positions={boardPositions}
+            onPositionsChange={setBoardPositions}
             flows={shownFlows}
             links={protoLinks}
             selection={protoSelection}
@@ -9123,12 +9266,12 @@ export default function StudioClient() {
             device={device} zoom={zoom} onZoom={setZoom}
             pageModules={pageModules} activePage={activePage} pageLabel={currentPageLabel}
             drag={drag} dropIndex={dropIndex}
-            ctx={liveCtx} accent={accentColor} isDark={isDark} radius={radius}
+            ctx={mode === 'design' ? designCtx : liveCtx} accent={accentColor} isDark={isDark} radius={radius}
             selectedId={selectedId} onSelect={handleSelectModule}
             onStartDrag={startDrag} onEndDrag={endDrag}
             onItemDragOver={handleItemDragOver} onDrop={handleDrop}
             onRemove={removeModule} onQuickAdd={quickAdd}
-            onNavTab={handleNavTab}
+            onNavTab={mode === 'design' ? undefined : handleNavTab}
             boxes={boxes}
             onMeasure={onMeasure}
             onBoxChange={onBoxChange}
@@ -9243,41 +9386,9 @@ export default function StudioClient() {
             pageId={activePage}
             onPreview={() => openPreview({ startPage: activePage })}
           /></ResizablePanel>}
-          <LogicRuntime
-            enabled={previewOpen}
-            scope={PREVIEW_SCOPE}
-            logic={logic}
-            state={logicState}
-            pageId={activePage}
-            onTrigger={runLogicTrigger}
-            onNotice={(message) => showStudioNotice(`Prototype · ${message}`)}
-          />
-          {previewOpen && (
-            <PrototypePlayer
-              device={device}
-              page={activePage}
-              pages={prototypePages}
-              flows={shownFlows}
-              flowId={activeFlow?.id ?? null}
-              onFlow={(flowId) => {
-                const flow = shownFlows.find((item) => item.id === flowId) ?? null;
-                setActiveFlowId(flowId);
-                restartPreview(flow);
-              }}
-              nav={previewNav}
-              canGoBack={previewTrail.length > 0}
-              onBack={goBackInPreview}
-              onRestart={() => restartPreview()}
-              onClose={() => setPreviewOpen(false)}
-              isDark={isDark}
-              accent={accentColor}
-              fontClassName={outfit.className}
-              onNavTab={handleNavTab}
-              renderScreen={renderPrototypeScreen}
-            />
-          )}
         </div>
       </div>
+      </BottomDockStyleContext.Provider>
       </StudioTemplateLookContext.Provider>
     </EditProvider>
   );

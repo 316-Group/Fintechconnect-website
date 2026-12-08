@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useLayoutEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation"; // Import usePathname
+import { usePathname, useRouter } from "next/navigation";
+import { initialsOf, signOut, useCurrentUser } from "@/lib/current-user";
 import {
   Search,
   Bell,
@@ -33,6 +34,8 @@ import {
   Building2,
   PanelLeftClose,
   PanelLeftOpen,
+  LogIn,
+  LogOut,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { applyDashboardTheme, readDashboardTheme, useDashboardTheme } from "./theme";
@@ -209,15 +212,135 @@ function Topbar({ collapsed, onOpenSidebar, onToggleCollapse }: { collapsed: boo
           <Bell className="w-4 h-4" />
           <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full" />
         </button>
-        <div className="flex items-center gap-2 pl-3 border-l border-slate-200">
-          <div className="text-right hidden sm:block">
-            <p className="text-[12px] font-semibold text-slate-800 leading-tight">Marcus Vance</p>
-            <p className="text-[10px] text-slate-400 leading-tight">Information Lead</p>
-          </div>
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-[11px] font-bold shadow-sm">MV</div>
-        </div>
+        <UserMenu />
       </div>
     </header>
+  );
+}
+
+/* ------------------------------ User menu ------------------------------ */
+
+const avatarClass =
+  "w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-[11px] font-bold shadow-sm shrink-0";
+
+/** The signed-in user's name and initials, with a menu to sign out. */
+function UserMenu() {
+  const current = useCurrentUser();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const wrapper = "flex items-center gap-2 pl-3 border-l border-slate-200";
+
+  if (current.status === "loading") {
+    return (
+      <div className={wrapper} aria-busy="true" aria-label="Loading your account">
+        <div className="hidden sm:flex flex-col items-end gap-1.5">
+          <span className="h-2.5 w-24 rounded bg-slate-200 animate-pulse" />
+          <span className="h-2 w-16 rounded bg-slate-100 animate-pulse" />
+        </div>
+        <span className="w-8 h-8 rounded-full bg-slate-200 animate-pulse" />
+      </div>
+    );
+  }
+
+  if (current.status === "signed-out") {
+    return (
+      <div className={wrapper}>
+        <Link
+          href="/signin"
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+        >
+          <LogIn className="w-3.5 h-3.5" /> Sign in
+        </Link>
+      </div>
+    );
+  }
+
+  // No auth server (the static preview): a neutral guest, nothing to sign out of.
+  if (current.status === "unavailable") {
+    return (
+      <div className={wrapper}>
+        <div className="text-right hidden sm:block">
+          <p className="text-[12px] font-semibold text-slate-800 leading-tight">Guest</p>
+          <p className="text-[10px] text-slate-400 leading-tight">Preview</p>
+        </div>
+        <div className={avatarClass} aria-hidden>G</div>
+      </div>
+    );
+  }
+
+  const { user } = current;
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setOpen(false);
+      setSigningOut(false);
+      router.push("/signin");
+    }
+  };
+
+  return (
+    <div ref={menuRef} className={`${wrapper} relative`}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex items-center gap-2 rounded-lg -my-1 py-1 pl-1 pr-1 hover:bg-slate-50 transition-colors"
+      >
+        <span className="text-right hidden sm:block min-w-0">
+          <span className="block max-w-[180px] truncate text-[12px] font-semibold text-slate-800 leading-tight">{user.fullName}</span>
+          <span className="block max-w-[180px] truncate text-[10px] text-slate-400 leading-tight">{user.email}</span>
+        </span>
+        <span className={avatarClass} aria-hidden>{initialsOf(user.fullName)}</span>
+        <span className="sr-only">Account menu for {user.fullName}</span>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-slate-200 bg-white shadow-lg py-1.5 z-40"
+        >
+          <div className="flex items-center gap-3 px-3.5 py-2.5 border-b border-slate-100">
+            <span className={avatarClass} aria-hidden>{initialsOf(user.fullName)}</span>
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-semibold text-slate-800">{user.fullName}</p>
+              <p className="truncate text-[11px] text-slate-500">{user.email}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="mt-1 flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            <LogOut className="w-3.5 h-3.5 text-slate-400" />
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -228,7 +351,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
   const theme = useDashboardTheme();
-  const isStudio = pathname.replace(/\/+$/, "") === "/userdashboard/studio";
+  // The Studio and its Preview tab are full-screen, without the dashboard's sidebar and topbar.
+  const studioPath = pathname.replace(/\/+$/, "");
+  const isStudio = studioPath === "/userdashboard/studio" || studioPath === "/userdashboard/studio/preview";
 
   // Dark mode lives on <html> only while a dashboard page is open (the studio gets its own palette).
   useLayoutEffect(() => {

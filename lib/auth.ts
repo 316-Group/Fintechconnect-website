@@ -43,7 +43,11 @@ export function hashVerificationCode(code: string) {
   return createHash("sha256").update(code).digest("hex");
 }
 
-export async function getCurrentUser(options?: { token?: string; email?: string }) {
+/**
+ * The user behind the request's session cookie (or `options.token`), or null.
+ * Only a session identifies someone: never look a user up by an email the client sent.
+ */
+export async function getCurrentUser(options?: { token?: string }) {
   let token = options?.token;
   if (!token) {
     try {
@@ -70,17 +74,6 @@ export async function getCurrentUser(options?: { token?: string; email?: string 
     if (session && session.expiresAt > new Date()) {
       return session.user;
     }
-  }
-
-  if (options?.email) {
-    const normalized = normalizeEmail(options.email);
-    const user = await db.user.findUnique({
-      where: { email: normalized },
-      include: {
-        onboardingProfile: true,
-      },
-    });
-    return user;
   }
 
   return null;

@@ -3,6 +3,7 @@
 import React, { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { refreshCurrentUser } from '@/lib/current-user';
 
 const SignInScreen: React.FC = () => {
   const router = useRouter();
@@ -35,7 +36,8 @@ const SignInScreen: React.FC = () => {
         throw new Error(data.message || 'Invalid credentials');
       }
 
-      router.push('/dashboard/organization');
+      refreshCurrentUser();
+      router.push(data.onboardingCompleted ? '/dashboard/organization' : '/dashboard?onboarding=true');
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.');

@@ -13,6 +13,7 @@ import NewBackgroundSection from './newbackgroundsection';
 import NewPlatformSection from './newplatformsection';
 import CanvasSection from './canvassection';
 import OrbitCarousel from './orbitCarousel';
+import HeroPhoneScreens from './HeroPhoneScreens';
 
 export default function WhiteLabelHero() {
   const [heroVisible, setHeroVisible] = useState(false);
@@ -85,15 +86,19 @@ export default function WhiteLabelHero() {
               className={`w-full overflow-hidden flex justify-center ${getAnimatedClass(heroVisible)}`}
               style={{ transitionDelay: '450ms' }}
             >
-              <img
-                src={getPath('/products/mobileapp image.png')}
-                alt="White Label Banking Experience Preview"
-                className="w-full h-auto object-contain max-h-[760px] rounded-3xl"
-                onError={(e) => {
-                  // Fallback visual indicator until the image asset is imported
-                  e.currentTarget.style.display = "none";
-                }}
-              />
+              {/* Sized to the photo exactly (760px tall at most), so the screens line up with its phone */}
+              <div className="relative w-full max-w-[1692px]">
+                <img
+                  src={getPath('/products/mobileapp image.png')}
+                  alt="White Label Banking Experience Preview"
+                  className="block w-full h-auto rounded-3xl"
+                  onError={(e) => {
+                    // Fallback visual indicator until the image asset is imported
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+                <HeroPhoneScreens />
+              </div>
             </div>
 
           </div>

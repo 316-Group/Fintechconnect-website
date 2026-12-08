@@ -15,12 +15,13 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  AlertTriangle, ArrowUp, Check, Loader2, PanelLeftClose, Sparkles, Square, SquarePen, Undo2,
+  AlertTriangle, ArrowUp, Check, ImagePlus, Loader2, PanelLeftClose, Sparkles, Square, SquarePen, Undo2, X,
 } from 'lucide-react';
 import { getPath, keySetupHint } from '@/utils/helper';
 import {
-  COPILOT_ENDPOINT, COPILOT_MAX_BODY_BYTES,
-  type CopilotAssistantBlock, type CopilotErrorCode, type CopilotEvent, type CopilotMessage,
+  COPILOT_ENDPOINT, COPILOT_IMAGE_TYPES, COPILOT_MAX_BODY_BYTES, COPILOT_MAX_IMAGE_CHARS, COPILOT_MAX_IMAGES,
+  COPILOT_MAX_IMAGES_PER_MESSAGE,
+  type CopilotAssistantBlock, type CopilotImageBlock, type CopilotImageType, type CopilotErrorCode, type CopilotEvent, type CopilotMessage,
   type CopilotStopReason, type CopilotToolResultBlock, type CopilotToolUseBlock, type CopilotUserBlock,
 } from '@/lib/studio-copilot-shared';
 
@@ -149,17 +150,89 @@ function failureMessage(code: CopilotFailureCode): string {
   }
 }
 
+/* ---------------------------- Reference images ---------------------------- */
+
+/** An image the user attached to the prompt, ready to send. */
+export type CopilotAttachment = {
+  id: string;
+  name: string;
+  mediaType: CopilotImageType;
+  /** Base64, without the data: prefix. */
+  data: string;
+  /** The same image as a data URL, for thumbnails. */
+  url: string;
+};
+
+/** Claude reads images up to about this size without scaling them down itself. */
+const IMAGE_MAX_SIDE = 1568;
+const IMAGE_MAX_PIXELS = 1_150_000;
+/** Files bigger than this aren't opened at all. */
+const IMAGE_MAX_FILE_BYTES = 25 * 1024 * 1024;
+
+export class CopilotImageError extends Error {}
+
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new CopilotImageError(`${file.name} couldn't be opened as an image.`)); };
+    image.src = url;
+  });
+}
+
+/**
+ * Shrinks an image to the size Claude works at and re-encodes it as JPEG, so a chat with
+ * several references stays well inside the request limit. Transparent areas turn white.
+ */
+export async function prepareCopilotImage(file: File): Promise<CopilotAttachment> {
+  if (!(COPILOT_IMAGE_TYPES as readonly string[]).includes(file.type)) {
+    throw new CopilotImageError(`${file.name} isn't a PNG, JPEG, WebP or GIF image.`);
+  }
+  if (file.size > IMAGE_MAX_FILE_BYTES) throw new CopilotImageError(`${file.name} is over 25 MB.`);
+  const image = await loadImage(file);
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  if (!width || !height) throw new CopilotImageError(`${file.name} couldn't be opened as an image.`);
+
+  // Smaller and more compressed on each try, until it fits comfortably.
+  for (const [shrink, quality] of [[1, 0.86], [0.75, 0.78], [0.5, 0.72]] as const) {
+    const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(width, height), Math.sqrt(IMAGE_MAX_PIXELS / (width * height))) * shrink;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new CopilotImageError("This browser couldn't prepare the image.");
+    context.fillStyle = '#FFFFFF';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL('image/jpeg', quality);
+    const data = url.slice(url.indexOf(',') + 1);
+    if (data.length <= COPILOT_MAX_IMAGE_CHARS * 0.6) {
+      return { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: file.name, mediaType: 'image/jpeg', data, url };
+    }
+  }
+  throw new CopilotImageError(`${file.name} is too detailed to send. Try a smaller image or a crop.`);
+}
+
 /* --------------------------------- Session -------------------------------- */
 
 export type CopilotItem =
-  | { id: number; kind: 'user'; text: string }
+  | { id: number; kind: 'user'; text: string; images?: string[] }
   | { id: number; kind: 'assistant'; text: string }
   | { id: number; kind: 'action'; label: string; failed: boolean }
   | { id: number; kind: 'notice'; text: string; tone: 'error' | 'info' }
   /** A request changed the design: `snapshot` is the design from before it, for Undo. */
   | { id: number; kind: 'changes'; snapshot: string; undone: boolean };
 
-export type CopilotState = { items: CopilotItem[]; running: boolean; status: string | null };
+export type CopilotState = {
+  items: CopilotItem[];
+  running: boolean;
+  status: string | null;
+  /** Reference images sent in this chat so far. */
+  images: number;
+};
 
 /** A chat item before it has an id. */
 type NewItem = { [K in CopilotItem['kind']]: Omit<Extract<CopilotItem, { kind: K }>, 'id'> }[CopilotItem['kind']];
@@ -187,7 +260,7 @@ function withUserBlocks(messages: CopilotMessage[], blocks: CopilotUserBlock[]):
 
 /** One Copilot conversation: its messages for Claude, what the panel shows, and the running request. */
 export class CopilotSession {
-  private state: CopilotState = { items: [], running: false, status: null };
+  private state: CopilotState = { items: [], running: false, status: null, images: 0 };
   private listeners = new Set<() => void>();
   private messages: CopilotMessage[] = [];
   private abort: AbortController | null = null;
@@ -229,7 +302,7 @@ export class CopilotSession {
   reset() {
     this.abort?.abort();
     this.messages = [];
-    this.update({ items: [], status: null });
+    this.update({ items: [], status: null, images: 0 });
   }
 
   /** Puts the design back as it was before a request, and marks the request undone. */
@@ -240,12 +313,15 @@ export class CopilotSession {
     this.edit(itemId, (entry) => ({ ...entry, undone: true }) as CopilotItem);
   }
 
-  async send(prompt: string, host: CopilotHost) {
+  async send(prompt: string, host: CopilotHost, attachments: CopilotAttachment[] = []) {
     const text = prompt.trim();
-    if (!text || this.state.running) return;
+    const images = attachments.slice(0, COPILOT_MAX_IMAGES_PER_MESSAGE);
+    if ((!text && images.length === 0) || this.state.running) return;
+    if (this.state.images + images.length > COPILOT_MAX_IMAGES) return;
     const abort = new AbortController();
     this.abort = abort;
-    this.add({ kind: 'user', text });
+    this.add({ kind: 'user', text, ...(images.length ? { images: images.map((image) => image.url) } : {}) });
+    this.update({ images: this.state.images + images.length });
     this.update({ running: true, status: 'Reading the screen…' });
     const before = host.designSnapshot();
 
@@ -257,7 +333,15 @@ export class CopilotSession {
     }
     this.messages = withUserBlocks(this.messages, [
       ...(screen ? [{ type: 'text' as const, text: `<screen_state>\n${JSON.stringify(screen)}\n</screen_state>` }] : []),
-      { type: 'text', text },
+      // Images before the request, numbered when there are several so the request can refer to them.
+      ...images.flatMap((image, index): CopilotUserBlock[] => {
+        const block: CopilotImageBlock = { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } };
+        return images.length > 1 ? [{ type: 'text', text: `Reference image ${index + 1}:` }, block] : [block];
+      }),
+      {
+        type: 'text',
+        text: text || (images.length > 1 ? 'Use these reference images for this screen.' : 'Use this reference image for this screen.'),
+      },
     ]);
 
     try {
@@ -417,11 +501,53 @@ export function CopilotPanel({
 
   const lastChanges = [...state.items].reverse().find((item) => item.kind === 'changes')?.id ?? null;
 
+  /* ── Reference images: the attach button, pasting and dropping onto the prompt ── */
+  const [attachments, setAttachments] = useState<CopilotAttachment[]>([]);
+  const [preparing, setPreparing] = useState(0);
+  const [imageNotice, setImageNotice] = useState<string | null>(null);
+  const [dropping, setDropping] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // How many more this message may take: the per-message cap and what the chat has left.
+  const imageRoom = Math.max(0, Math.min(
+    COPILOT_MAX_IMAGES_PER_MESSAGE - attachments.length - preparing,
+    COPILOT_MAX_IMAGES - state.images - attachments.length - preparing,
+  ));
+  const chatFull = state.images >= COPILOT_MAX_IMAGES;
+
+  const addImages = async (files: File[]) => {
+    const images = files.filter((file) => file.type.startsWith('image/'));
+    if (images.length === 0) return;
+    setImageNotice(null);
+    const taken = images.slice(0, imageRoom);
+    if (taken.length < images.length) {
+      setImageNotice(chatFull || COPILOT_MAX_IMAGES - state.images - attachments.length - preparing <= 0
+        ? `This chat already has ${COPILOT_MAX_IMAGES} images. Start a new chat to add more.`
+        : `Up to ${COPILOT_MAX_IMAGES_PER_MESSAGE} images per message.`);
+    }
+    if (taken.length === 0) return;
+    setPreparing((count) => count + taken.length);
+    await Promise.all(taken.map(async (file) => {
+      try {
+        const attachment = await prepareCopilotImage(file);
+        setAttachments((current) => [...current, attachment]);
+      } catch (caught) {
+        setImageNotice(caught instanceof CopilotImageError ? caught.message : `${file.name} couldn't be added.`);
+      } finally {
+        setPreparing((count) => count - 1);
+      }
+    }));
+    inputRef.current?.focus();
+  };
+
+  const canSend = !state.running && preparing === 0 && (draft.trim().length > 0 || attachments.length > 0);
+
   const submit = () => {
-    if (state.running || !draft.trim()) return;
+    if (!canSend) return;
     stickRef.current = true;
-    void session.send(draft, host);
+    void session.send(draft, host, attachments);
     setDraft('');
+    setAttachments([]);
+    setImageNotice(null);
   };
 
   const iconButton = 'grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-white hover:text-[#0040DF] disabled:pointer-events-none disabled:opacity-40';
@@ -483,10 +609,25 @@ export function CopilotPanel({
           switch (item.kind) {
             case 'user':
               return (
-                <div key={item.id} className="flex justify-end">
-                  <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#0040DF] px-3 py-2 text-[12px] leading-relaxed text-white">
-                    {item.text}
-                  </p>
+                <div key={item.id} className="flex flex-col items-end gap-1.5">
+                  {item.images && (
+                    <div className="flex max-w-[88%] flex-wrap justify-end gap-1.5">
+                      {item.images.map((url, index) => (
+                        // eslint-disable-next-line @next/next/no-img-element -- a data URL the user attached
+                        <img
+                          key={index}
+                          src={url}
+                          alt={`Reference image ${index + 1}`}
+                          className="h-16 w-16 rounded-lg object-cover ring-1 ring-slate-200"
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {item.text && (
+                    <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#0040DF] px-3 py-2 text-[12px] leading-relaxed text-white">
+                      {item.text}
+                    </p>
+                  )}
                 </div>
               );
             case 'assistant':
@@ -553,13 +694,86 @@ export function CopilotPanel({
       <form
         className="border-t border-slate-200 p-3"
         onSubmit={(event) => { event.preventDefault(); submit(); }}
+        onDragOver={(event) => {
+          if (!event.dataTransfer.types.includes('Files')) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+          setDropping(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={(event) => {
+          if (!event.dataTransfer.files.length) return;
+          event.preventDefault();
+          setDropping(false);
+          void addImages([...event.dataTransfer.files]);
+        }}
       >
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm transition focus-within:border-[#0040DF]">
+        <input
+          ref={fileRef}
+          type="file"
+          accept={COPILOT_IMAGE_TYPES.join(',')}
+          multiple
+          hidden
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            event.target.value = '';
+            void addImages(files);
+          }}
+        />
+        {imageNotice && (
+          <p role="alert" className="mb-2 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">
+            <AlertTriangle className="mt-px h-3 w-3 shrink-0" />
+            <span className="flex-1">{imageNotice}</span>
+            <button type="button" aria-label="Dismiss" onClick={() => setImageNotice(null)} className="shrink-0 text-amber-700 hover:text-amber-900">
+              <X className="h-3 w-3" />
+            </button>
+          </p>
+        )}
+        <div className={`rounded-xl border bg-white shadow-sm transition focus-within:border-[#0040DF] ${
+          dropping ? 'border-dashed border-[#0040DF] ring-2 ring-[#0040DF]/15' : 'border-slate-200'
+        }`}>
+          {(attachments.length > 0 || preparing > 0) && (
+            <div className="flex flex-wrap gap-2 px-3 pt-2.5">
+              {attachments.map((attachment) => (
+                <div key={attachment.id} className="group relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a data URL the user attached */}
+                  <img
+                    src={attachment.url}
+                    alt={attachment.name}
+                    title={attachment.name}
+                    className="h-12 w-12 rounded-lg object-cover ring-1 ring-slate-200"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove ${attachment.name}`}
+                    title="Remove"
+                    onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}
+                    className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-slate-900 text-white shadow ring-2 ring-white hover:bg-[#0040DF]"
+                  >
+                    <X className="h-2.5 w-2.5" strokeWidth={3} />
+                  </button>
+                </div>
+              ))}
+              {Array.from({ length: preparing }, (_, index) => (
+                <span key={`preparing-${index}`} className="grid h-12 w-12 place-items-center rounded-lg bg-slate-50 ring-1 ring-slate-200">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#0040DF]" />
+                </span>
+              ))}
+            </div>
+          )}
           <textarea
             ref={inputRef}
             value={draft}
             rows={2}
             onChange={(event) => setDraft(event.target.value)}
+            onPaste={(event) => {
+              const files = [...event.clipboardData.files].filter((file) => file.type.startsWith('image/'));
+              if (files.length === 0) return;
+              event.preventDefault();
+              void addImages(files);
+            }}
             onKeyDown={(event) => {
               // Keep the Studio's shortcuts (Delete, arrows…) out of the prompt box.
               if (!event.ctrlKey && !event.metaKey) event.stopPropagation();
@@ -568,12 +782,28 @@ export function CopilotPanel({
                 submit();
               }
             }}
-            placeholder="Ask the Copilot to build or change something…"
+            placeholder={attachments.length
+              ? 'What should the Copilot take from the image?'
+              : 'Ask the Copilot to build or change something…'}
             aria-label="Prompt for the AI Copilot"
             className="block max-h-40 w-full resize-none bg-transparent px-3 pt-2.5 text-[12px] leading-relaxed text-slate-800 outline-none placeholder:text-slate-400"
           />
           <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1">
-            <span className="truncate pl-1 text-[10px] text-slate-400">Enter to send · Shift+Enter for a new line</span>
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                title={chatFull
+                  ? `This chat has ${COPILOT_MAX_IMAGES} images. Start a new chat to add more.`
+                  : 'Add reference images (or paste or drop them here)'}
+                aria-label="Add reference images"
+                disabled={imageRoom === 0}
+                onClick={() => fileRef.current?.click()}
+                className={iconButton}
+              >
+                <ImagePlus className="h-4 w-4" />
+              </button>
+              <span className="truncate text-[10px] text-slate-400">Enter to send · Shift+Enter for a new line</span>
+            </div>
             {state.running ? (
               <button
                 type="button"
@@ -589,7 +819,7 @@ export function CopilotPanel({
                 type="submit"
                 title="Send"
                 aria-label="Send"
-                disabled={!draft.trim()}
+                disabled={!canSend}
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0040DF] text-white transition hover:bg-[#0036bd] disabled:opacity-40"
               >
                 <ArrowUp className="h-3.5 w-3.5" />

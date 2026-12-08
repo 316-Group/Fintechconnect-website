@@ -111,6 +111,21 @@ export function effectiveFlows(flows: PrototypeFlow[], pages: { id: PageId }[]):
   return pages.length ? [{ id: 'flow-default', name: 'Flow 1', startPage: pages[0].id }] : [];
 }
 
+/** Where the user has dragged each phone on the Prototype board, in the board's own pixels. */
+export type BoardPositions = Partial<Record<PageId, { x: number; y: number }>>;
+
+export function readBoardPositions(raw: unknown): BoardPositions {
+  if (!raw || typeof raw !== 'object') return {};
+  const positions: BoardPositions = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const { x, y } = (value ?? {}) as { x?: unknown; y?: unknown };
+    if (isPage(id) && typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y)) {
+      positions[id] = { x: Math.max(0, x), y: Math.max(0, y) };
+    }
+  }
+  return positions;
+}
+
 /* ─────────────────────────── Connections ─────────────────────────── */
 
 /** The gestures a connection can start from (the ones the Preview plays). */

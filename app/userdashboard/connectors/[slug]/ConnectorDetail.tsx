@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useCurrentUser } from "@/lib/current-user";
 import {
   Activity,
   ArrowLeft,
@@ -60,7 +61,6 @@ const TABS: { id: DetailTab; label: string }[] = [
 ];
 
 /** Shown as the person who last saved a configuration (matches the dashboard top bar). */
-const CURRENT_USER = "Marcus Vance";
 
 type Notify = (text: string, tone?: "success" | "error") => void;
 
@@ -595,6 +595,9 @@ function ConfigurationsTab({
   notify: Notify;
 }) {
   const [draft, setDraft] = useState<ConnectorConfig>(saved);
+  // Settings are saved in this browser, so the signed-in user is who saved them.
+  const current = useCurrentUser();
+  const savedBy = current.status === "signed-in" ? current.user.fullName : null;
   const [revealSecret, setRevealSecret] = useState(false);
   const [testState, setTestState] = useState<{ status: "idle" | "running" | "ok" | "warn"; text?: string }>({ status: "idle" });
   const [adding, setAdding] = useState(false);
@@ -930,7 +933,7 @@ function ConfigurationsTab({
         <p className="flex items-center gap-1.5 text-[12px] text-slate-500">
           <Clock className="h-3.5 w-3.5" />
           {savedAt
-            ? `Last saved ${new Date(savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} by ${CURRENT_USER}`
+            ? `Last saved ${new Date(savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}${savedBy ? ` by ${savedBy}` : ""}`
             : "Using the default configuration — not saved yet"}
           {dirty && <span className="ml-2 flex items-center gap-1 text-amber-600"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Unsaved changes</span>}
         </p>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CornerUpLeft, Play, Plus } from 'lucide-react';
+import { CornerUpLeft, Play, Plus, RotateCcw } from 'lucide-react';
 import { BottomDockTabBar, TAB_TO_PAGE, type PageId, type TabId } from './phone-cards';
 import { StudioTemplateLookContext, useStudioTemplateTheme } from './template-module';
 import { TemplateNavBar } from '../templates/template-render';
@@ -10,7 +10,7 @@ import { deviceDimensions, type DeviceType } from './topbar';
 import { findElementById } from './edit-context';
 import { logicKey, partChain } from './logictab';
 import {
-  TRANSITION_TYPES, eventLabel, type PrototypeFlow, type ProtoLink, type ProtoSelection,
+  TRANSITION_TYPES, eventLabel, type BoardPositions, type PrototypeFlow, type ProtoLink, type ProtoSelection,
 } from './prototype-links';
 
 export type PrototypeScreen = { id: PageId; label: string };
@@ -109,19 +109,28 @@ export function PhoneScreen({
 
 /* ═══════════════════════════ Board ═══════════════════════════ */
 
+/** The board's padding and the gap between phones in the default row. */
+const BOARD_PAD_X = 56;
+const BOARD_PAD_TOP = 24;
+const BOARD_PAD_BOTTOM = 64;
+const BOARD_GAP = 64;
+
 /**
  * The canvas in Prototype mode: all of the app's screens side by side, each in its own
  * phone frame with the screen's name above its top-left corner, and the connections between
  * them drawn as arrows. Clicking a layer selects it; dragging its ⊕ handle onto a screen
- * connects it to that screen (as in Figma). The phones don't react to taps here; the
- * Preview plays them.
+ * connects it to that screen (as in Figma). Dragging a phone by its name or its bezel moves
+ * it around the board. The phones don't react to taps here; the Preview plays them.
  */
 export function PrototypeBoard({
-  device, zoom, onZoom, pages, flows, links, selection, onSelect, onConnect, onDeleteLink,
-  accent, isDark, fontClassName, renderScreen,
+  device, zoom, onZoom, pages, positions, onPositionsChange, flows, links, selection, onSelect, onConnect,
+  onDeleteLink, accent, isDark, fontClassName, renderScreen,
 }: {
   device: DeviceType; zoom: number; onZoom: (z: number) => void;
   pages: PrototypeScreen[];
+  /** Where the user has moved phones to. Phones not in it sit in the default row. */
+  positions: BoardPositions;
+  onPositionsChange: (positions: BoardPositions) => void;
   flows: PrototypeFlow[];
   links: ProtoLink[];
   selection: ProtoSelection | null;
@@ -158,19 +167,79 @@ export function PrototypeBoard({
   // the board starts at the first screen, so the flow reads from the left.)
   const selectedPage = selection?.pageId ?? null;
   const shownPageRef = React.useRef(selectedPage);
+  // When the board itself was just pressed: the user can already see what they picked, and
+  // scrolling would slide the board under a phone they've started dragging.
+  const boardPressedAt = React.useRef(0);
   React.useEffect(() => {
     if (shownPageRef.current === selectedPage) return;
     shownPageRef.current = selectedPage;
-    if (!selectedPage) return;
+    if (!selectedPage || performance.now() - boardPressedAt.current < 600) return;
     const container = scrollRef.current;
     const box = container?.querySelector(`[data-prototype-page="${selectedPage}"]`)?.getBoundingClientRect();
     const view = container?.getBoundingClientRect();
     // Only scroll when the phone is out of view (a click on a visible phone shouldn't move the
     // board), and only the board (scrollIntoView would also scroll the Studio's own layout).
-    if (container && box && view && (box.left < view.left || box.right > view.right)) {
-      container.scrollBy({ left: box.left + box.width / 2 - (view.left + view.width / 2), behavior: 'smooth' });
+    if (container && box && view) {
+      const outX = box.left < view.left || box.right > view.right;
+      const outY = box.top < view.top || box.bottom > view.bottom;
+      if (outX || outY) {
+        container.scrollBy({
+          left: outX ? box.left + box.width / 2 - (view.left + view.width / 2) : 0,
+          top: outY ? box.top - view.top - 24 : 0,
+          behavior: 'smooth',
+        });
+      }
     }
   }, [selectedPage]);
+
+  // Each phone sits at its saved spot, or in the default left-to-right row.
+  const phoneW = dims.w + 18;
+  const sectionH = dims.h + 24 + 30; // the bezel plus the name row above it
+  const [moving, setMoving] = React.useState<{ pageId: PageId; x: number; y: number } | null>(null);
+  const placed = pages.map((page, index) => ({
+    page,
+    pos: moving?.pageId === page.id ? moving : positions[page.id] ?? { x: BOARD_PAD_X + index * (phoneW + BOARD_GAP), y: BOARD_PAD_TOP },
+  }));
+  const boardW = Math.max(0, ...placed.map(({ pos }) => pos.x + phoneW)) + BOARD_PAD_X;
+  const boardH = Math.max(0, ...placed.map(({ pos }) => pos.y + sectionH)) + BOARD_PAD_BOTTOM;
+  const moved = pages.some((page) => positions[page.id]);
+
+  // Drag a phone by its name row or its bezel (presses on the screen itself pick layers).
+  const startMove = (pageId: PageId, origin: { x: number; y: number }) => (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || target.closest('[data-prototype-screen]')) return;
+    event.preventDefault(); // no text selection while dragging
+    const scale = zoomRef.current / 100;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let last: { x: number; y: number } | null = null;
+    const move = (ev: PointerEvent) => {
+      if (!last && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
+      last = {
+        x: Math.max(0, Math.round(origin.x + (ev.clientX - startX) / scale)),
+        y: Math.max(0, Math.round(origin.y + (ev.clientY - startY) / scale)),
+      };
+      setMoving({ pageId, ...last });
+    };
+    const finish = (commit: boolean) => () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      setMoving(null);
+      if (!last) return;
+      if (commit) onPositionsChange({ ...positions, [pageId]: last });
+      // A drag isn't a click: don't let it also press the name button.
+      const swallow = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+    };
+    const onUp = finish(true);
+    const onCancel = finish(false);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  };
 
   const linkCount = links.reduce((count, link) => count + link.sourcePages.filter((page) => pages.some((p) => p.id === page)).length, 0);
 
@@ -179,31 +248,50 @@ export function PrototypeBoard({
       <div className="flex h-10 shrink-0 items-center justify-center">
         <p className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white/80 px-3 py-1 text-[10.5px] font-medium text-slate-500 shadow-sm">
           <span className="grid h-4 w-4 place-items-center rounded bg-[#0040DF]/10 text-[#0040DF]"><Plus className="h-3 w-3" /></span>
-          Click a layer, then drag its handle onto a screen to link them
+          Click a layer, then drag its handle onto a screen to link them.
           <span className="text-slate-400">· {pages.length} screens · {linkCount} {linkCount === 1 ? 'connection' : 'connections'} · {Math.round(zoom)}%</span>
         </p>
+        {moved && (
+          <button
+            type="button"
+            onClick={() => onPositionsChange({})}
+            title="Put the screens back in a row"
+            className="absolute right-5 top-12 z-30 flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[10.5px] font-medium text-slate-500 shadow-sm hover:text-slate-900"
+          >
+            <RotateCcw className="h-3 w-3" /> Reset layout
+          </button>
+        )}
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto" onPointerDown={(event) => {
         // A click on the empty board clears the selection.
         if (event.target === event.currentTarget || event.target === rowRef.current) onSelect(null);
       }}>
-        <div ref={rowRef} className="relative flex w-max items-start gap-16 px-14 pb-16 pt-6" style={{ zoom: zoom / 100 }}>
-          {pages.map((page) => {
+        <div
+          ref={rowRef}
+          className="relative"
+          style={{ zoom: zoom / 100, width: boardW, height: boardH }}
+          onPointerDownCapture={() => { boardPressedAt.current = performance.now(); }}
+        >
+          {placed.map(({ page, pos }) => {
             const active = page.id === selectedPage;
             const starts = flows.filter((flow) => flow.startPage === page.id);
+            const dragging = moving?.pageId === page.id;
             return (
               <section
                 key={page.id}
                 data-prototype-page={page.id}
                 aria-label={`${page.label} screen`}
-                className="shrink-0"
+                onPointerDown={startMove(page.id, pos)}
+                className={`absolute select-none ${dragging ? 'z-10 cursor-grabbing' : 'cursor-grab'}`}
+                style={{ left: pos.x, top: pos.y }}
               >
-                <div className="mb-2.5 flex items-center gap-2" style={{ width: dims.w + 18 }}>
+                <div className="mb-2.5 flex items-center gap-2" style={{ width: phoneW }}>
                   <button
                     type="button"
                     data-proto-ui
                     onClick={() => onSelect({ pageId: page.id, moduleId: null, elementId: null, linkId: null })}
-                    className={`min-w-0 truncate text-left text-[13px] font-semibold ${active ? 'text-[#0040DF]' : 'text-slate-600 hover:text-slate-900'}`}
+                    title="Click to select · drag to move"
+                    className={`min-w-0 truncate text-left text-[13px] font-semibold ${dragging ? 'cursor-grabbing' : 'cursor-grab'} ${active ? 'text-[#0040DF]' : 'text-slate-600 hover:text-slate-900'}`}
                   >
                     {page.label}
                   </button>
@@ -217,11 +305,12 @@ export function PrototypeBoard({
                 </div>
                 <PhoneBezel
                   device={device}
-                  className={active && !selection?.moduleId ? 'outline outline-2 outline-offset-4 outline-[#0040DF]' : 'ring-1 ring-white/10'}
+                  className={`${active && !selection?.moduleId ? 'outline outline-2 outline-offset-4 outline-[#0040DF]' : 'ring-1 ring-white/10'} ${dragging ? 'shadow-[0_30px_60px_-20px_rgba(15,23,42,0.45)]' : ''}`}
                 >
                   <PhoneScreen
                     device={device} pageId={page.id} isDark={isDark} accent={accent}
                     fontClassName={fontClassName} onNavTab={() => {}}
+                    className="relative cursor-default"
                   >
                     {renderScreen(page)}
                   </PhoneScreen>

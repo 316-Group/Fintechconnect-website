@@ -214,8 +214,8 @@ export default function ViewModule() {
   }`;
 
   return (
-    <section ref={sectionRef} className="w-full bg-[#EEF3FC] px-4 py-20 text-slate-900 sm:px-6 md:py-28">
-      <div className="mx-auto max-w-[1180px]">
+    <section ref={sectionRef} className="w-full bg-[#EEF3FC] px-6 py-20 text-slate-900 md:py-28 lg:px-20">
+      <div className="w-full">
         <div className={`mx-auto max-w-3xl text-center ${fadeIn}`}>
           <h2 className="text-[30px] font-bold leading-[1.15] tracking-tight sm:text-[40px]">
             Explore the FintecConnect module stack.

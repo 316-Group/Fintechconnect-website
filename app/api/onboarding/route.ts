@@ -7,7 +7,6 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const {
       action = 'save',
-      email,
       businessType,
       goals,
       industries,
@@ -16,7 +15,7 @@ export async function POST(req: Request) {
       completed,
     } = body;
 
-    const user = await getCurrentUser({ email });
+    const user = await getCurrentUser();
 
     if (!user) {
       return NextResponse.json(

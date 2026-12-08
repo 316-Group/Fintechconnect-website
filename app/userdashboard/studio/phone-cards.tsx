@@ -56,6 +56,8 @@ export type ModuleId =
   | 'alertCenter' | 'deliveryChannels'
   | 'identityCard' | 'securityBaseline' | 'connectedDevices'
   | BankingWalletModuleId | CryptoModuleId
+  /** The phone's bottom tab bar (see BottomDockTabBar). */
+  | 'bottomDock'
   /** A component of the app template the build was made from (see template-registry.ts). */
   | `tpl-${string}`;
 
@@ -510,25 +512,75 @@ export const TAB_TO_PAGE: Record<TabId, PageId> = {
   home: 'home', cards: 'cards', activity: 'history', settings: 'profile', send: 'send', fx: 'home',
 };
 /** The phone's default bottom tab bar (when the app has no template nav bar). */
-export function BottomDockTabBar({ activePage, isDark, onNavTab }: { activePage: PageId; isDark: boolean; onNavTab: (tab: TabId) => void; }) {
-  const tabs = [
-    { id: 'home' as TabId, label: 'Home', Icon: Home },
-    { id: 'cards' as TabId, label: 'Cards', Icon: CreditCard },
-    { id: 'activity' as TabId, label: 'Insights', Icon: BarChart3 },
-    { id: 'settings' as TabId, label: 'Profile', Icon: User },
-  ];
+/** The bottom dock is edited like a component, under this id (its labels, colours and box). */
+export const BOTTOM_DOCK_ID = 'bottomDock' as const;
+
+/** The dock's box styling from the Design tab (fill, corners, stroke…), for every phone that shows it. */
+export const BottomDockStyleContext = React.createContext<React.CSSProperties | undefined>(undefined);
+
+const DOCK_TABS = [
+  { id: 'home' as TabId, slot: 'homeLabel', label: 'Home', Icon: Home },
+  { id: 'cards' as TabId, slot: 'cardsLabel', label: 'Cards', Icon: CreditCard },
+  { id: 'activity' as TabId, slot: 'activityLabel', label: 'Insights', Icon: BarChart3 },
+  { id: 'settings' as TabId, slot: 'settingsLabel', label: 'Profile', Icon: User },
+];
+
+/**
+ * The phone's bottom tab bar. With `onNavTab` (the Preview and the Prototype board) its tabs
+ * switch screens; without it (the Design tab) they don't, and with `editing` it's selected and
+ * edited like a component: double-click a label to rename it, colours from the Design panel.
+ */
+export function BottomDockTabBar({ activePage, isDark, onNavTab, editing }: {
+  activePage: PageId;
+  isDark: boolean;
+  onNavTab?: (tab: TabId) => void;
+  editing?: { selected: boolean; onSelect: () => void };
+}) {
+  return (
+    <ModuleScope moduleId={BOTTOM_DOCK_ID} passive={!editing}>
+      <DockBar activePage={activePage} isDark={isDark} onNavTab={onNavTab} editing={editing} />
+    </ModuleScope>
+  );
+}
+
+function DockBar({ activePage, isDark, onNavTab, editing }: {
+  activePage: PageId;
+  isDark: boolean;
+  onNavTab?: (tab: TabId) => void;
+  editing?: { selected: boolean; onSelect: () => void };
+}) {
+  const boxStyle = React.useContext(BottomDockStyleContext);
+  const background = useModuleColor('bg', isDark ? '#0F172A' : '#FFFFFF');
+  const activeColor = useModuleColor('activeColor', '#0040DF');
+  const inactiveColor = useModuleColor('inactiveColor', '#94A3B8');
 
   return (
-    <div className={`absolute inset-x-3 bottom-2.5 z-10 flex items-center justify-around rounded-[18px] px-3 py-2 shadow-[0_8px_24px_rgba(20,20,40,0.12)] ring-1 ${isDark ? 'bg-slate-900 ring-slate-800' : 'bg-white ring-slate-100'}`}>
-      {tabs.map(({ id, label, Icon }) => {
+    <div
+      data-bottom-dock
+      onClick={editing ? (event) => { event.stopPropagation(); editing.onSelect(); } : undefined}
+      title={editing && !editing.selected ? 'Bottom navigation: click to edit' : undefined}
+      className={`absolute inset-x-3 bottom-2.5 z-10 flex items-center justify-around rounded-[18px] px-3 py-2 shadow-[0_8px_24px_rgba(20,20,40,0.12)] ring-1 ${isDark ? 'ring-slate-800' : 'ring-slate-100'} ${
+        editing ? (editing.selected ? 'cursor-default outline outline-2 outline-offset-2 outline-[#0040DF]' : 'cursor-pointer hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-[#0040DF]/50') : ''
+      }`}
+      style={{ backgroundColor: background, ...boxStyle }}
+    >
+      {DOCK_TABS.map(({ id, slot, label, Icon }) => {
         const active = PAGE_TO_TAB[activePage] === id;
-        return (
-          <button key={id} aria-label={label} onClick={() => onNavTab(id)}
-            className={`relative flex flex-col items-center gap-0.5 rounded-lg px-2 py-0.5 ${active ? 'text-[#0040DF]' : 'text-slate-400'}`}>
+        const color = active ? activeColor : inactiveColor;
+        const content = (
+          <>
             <Icon className="h-3.5 w-3.5" />
-            <span className="text-[7px] font-semibold">{label}</span>
-            {active && <span className="absolute -bottom-1 h-1 w-1 rounded-full bg-[#0040DF]" />}
+            <EditableText slot={slot} fallback={label} className="text-[7px] font-semibold" />
+            {active && <span className="absolute -bottom-1 h-1 w-1 rounded-full" style={{ background: activeColor }} />}
+          </>
+        );
+        const className = 'relative flex flex-col items-center gap-0.5 rounded-lg px-2 py-0.5';
+        return onNavTab ? (
+          <button key={id} type="button" aria-label={label} onClick={() => onNavTab(id)} className={className} style={{ color }}>
+            {content}
           </button>
+        ) : (
+          <div key={id} className={className} style={{ color }}>{content}</div>
         );
       })}
     </div>

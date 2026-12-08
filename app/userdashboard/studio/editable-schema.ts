@@ -10,6 +10,21 @@ const c = (slot: string, label: string, defaultValue: string): ColorSlot => ({ s
 export const EDITABLE_SCHEMA: Partial<
   Record<ModuleId, { text?: TextSlot[]; colors?: ColorSlot[] }>
 > = {
+  /* ─────────── the phone's bottom tab bar (BottomDockTabBar) ─────────── */
+  bottomDock: {
+    text: [
+      t('homeLabel',     'Home tab',     'Home'),
+      t('cardsLabel',    'Cards tab',    'Cards'),
+      t('activityLabel', 'Insights tab', 'Insights'),
+      t('settingsLabel', 'Profile tab',  'Profile'),
+    ],
+    colors: [
+      c('bg',            'Bar background', '#FFFFFF'),
+      c('activeColor',   'Current tab',    '#0040DF'),
+      c('inactiveColor', 'Other tabs',     '#94A3B8'),
+    ],
+  },
+
   /* ─────────── phone-cards.tsx modules (already done) ─────────── */
   headerGreeting: {
     text: [

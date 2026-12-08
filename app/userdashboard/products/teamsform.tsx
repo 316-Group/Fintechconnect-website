@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { initialsOf, useCurrentUser } from "@/lib/current-user";
 import {
   ArrowLeft,
   ArrowRight,
@@ -79,7 +80,8 @@ const ROLE_DESCRIPTIONS: Record<CollaboratorRole, string> = {
 };
 
 /**
- * Only the current user (owner) is seeded. Other collaborators are added
+ * Only the current user (owner) is seeded. The name and email here are a stand-in: while
+ * someone is signed in, the "You" row shows (and saves) their own. Other collaborators are added
  * explicitly through the team picker or email invite flow.
  */
 const DEFAULT_COLLABORATORS: Collaborator[] = [
@@ -558,12 +560,24 @@ export default function TeamsForm({
    * affordance visible even if a previously saved project persisted an
    * empty collaborators array (e.g. via "Proceed as sole moderator").
    */
-  const [collaborators, setCollaborators] = useState<Collaborator[]>(() => {
+  const [storedCollaborators, setCollaborators] = useState<Collaborator[]>(() => {
     const base = initialCollaborators ?? DEFAULT_COLLABORATORS;
     if (base.some((c) => c.isOwner)) return base;
     const owner = DEFAULT_COLLABORATORS.find((c) => c.isOwner)!;
     return [owner, ...base];
   });
+  // The "You" row always shows the signed-in user, even on a project saved under another name.
+  const current = useCurrentUser();
+  const me = current.status === "signed-in" ? current.user : null;
+  const collaborators = useMemo(
+    () =>
+      me
+        ? storedCollaborators.map((c) =>
+            c.isYou ? { ...c, name: me.fullName, email: me.email, initials: initialsOf(me.fullName) } : c,
+          )
+        : storedCollaborators,
+    [storedCollaborators, me],
+  );
   const [pending, setPending] = useState<Collaborator[]>(
     initialPending ?? DEFAULT_PENDING,
   );

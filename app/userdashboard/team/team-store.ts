@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { useCurrentUser } from "@/lib/current-user";
 import { AVATAR_COLORS, CURRENT_MEMBER_ID, SEED_MEMBERS, nameFromEmail, type Member, type RoleId } from "./team-data";
 
 /* The team list, kept in localStorage so invitations and changes survive reloads.
@@ -57,8 +58,15 @@ function update(fn: (prev: Member[]) => Member[]): boolean {
   }
 }
 
+/** The team, with the signed-in user's name and email on their own row (CURRENT_MEMBER_ID). */
 export function useTeamMembers() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const stored = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const current = useCurrentUser();
+  const me = current.status === "signed-in" ? current.user : null;
+  return useMemo(
+    () => (me ? stored.map((m) => (m.id === CURRENT_MEMBER_ID ? { ...m, name: me.fullName, email: me.email } : m)) : stored),
+    [stored, me],
+  );
 }
 
 export function inviteMember(email: string, role: RoleId, message: string): { ok: boolean; member: Member } {

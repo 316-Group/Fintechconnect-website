@@ -54,8 +54,8 @@ export default function TwoWays() {
   }`;
 
   return (
-    <section ref={sectionRef} className="w-full bg-white px-4 pb-20 pt-8 text-black sm:px-6 md:pb-28 md:pt-12">
-      <div className="mx-auto max-w-[1320px]">
+    <section ref={sectionRef} className="w-full bg-white px-6 pb-20 pt-8 text-black md:pb-28 md:pt-12 lg:px-20">
+      <div className="w-full">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className={`text-[30px] font-bold leading-[1.15] tracking-tight sm:text-[40px] ${fadeIn}`}>
             Two ways to build on FintecConnect.

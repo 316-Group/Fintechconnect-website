@@ -19,7 +19,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const user = await db.user.findUnique({ where: { email: normalizedEmail } });
+    const user = await db.user.findUnique({
+      where: { email: normalizedEmail },
+      include: { onboardingProfile: { select: { completed: true } } },
+    });
 
     if (!user || !(await verifyPassword(String(password ?? ''), user.passwordHash))) {
       return NextResponse.json(
@@ -52,6 +55,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       message: 'Authentication successful',
       success: true,
+      onboardingCompleted: Boolean(user.onboardingProfile?.completed),
     });
 
     response.cookies.set('auth_token', sessionToken, {

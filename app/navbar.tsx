@@ -3,12 +3,17 @@ import { useState, useEffect, useRef } from "react";
 import { getPath } from '@/utils/helper';   
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { firstNameOf, initialsOf, useCurrentUser } from "@/lib/current-user";
 
 export default function Navbar() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false); 
   const [selectedModule, setSelectedModule] = useState<string>("Core Infrastructure");
   const [mobileOpenSubMenu, setMobileOpenSubMenu] = useState<string | null>(null);
+  // Signed in: the CTAs become a way back to the dashboard. Everyone else (and the static
+  // preview, which has no accounts) sees Sign In / Get Started.
+  const account = useCurrentUser();
+  const me = account.status === "signed-in" ? account.user : null;
 
   // Create a ref to track the desktop menu container area
   const desktopMenuRef = useRef<HTMLDivElement>(null);
@@ -82,6 +87,11 @@ export default function Navbar() {
         label: "Whitepaper", 
         description: "Learn about our platform's architecture, security, and compliance features in detail.",
         href: "/whitepaper" 
+      },
+      { 
+        label: "Product Updates", 
+        description: "Stay up-to-date with the latest features and improvements to our platform.",
+        href: "/productupdates" 
       },
     ],
   };
@@ -333,6 +343,20 @@ export default function Navbar() {
         </div>
  
         {/* Desktop CTA Buttons */}
+        {me ? (
+          <div className="hidden md:flex items-center">
+            <Link
+              href="/userdashboard"
+              title={`Signed in as ${me.fullName}`}
+              className="flex items-center gap-2.5 bg-blue-600 text-white pl-1.5 pr-5 py-1.5 rounded-full font-medium hover:bg-blue-700 transition text-sm"
+            >
+              <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-white text-[11px] font-bold text-blue-700">
+                {initialsOf(me.fullName)}
+              </span>
+              Dashboard
+            </Link>
+          </div>
+        ) : (
         <div className="hidden md:flex items-center space-x-6">
           <Link 
             href="/signin" 
@@ -347,6 +371,7 @@ export default function Navbar() {
             Get Started
           </Link>
         </div>
+        )}
 
         {/* Mobile Sidebar Section */}
         {mobileMenuOpen && (
@@ -442,6 +467,20 @@ export default function Navbar() {
             })}
             
             {/* Mobile CTAs */}
+            {me ? (
+            <div className="mt-6 flex flex-col gap-3">
+              <Link
+                href="/userdashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-full font-medium w-full text-sm transition-colors"
+              >
+                <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-white text-[11px] font-bold text-blue-700">
+                  {initialsOf(me.fullName)}
+                </span>
+                {firstNameOf(me.fullName)}&rsquo;s dashboard
+              </Link>
+            </div>
+            ) : (
             <div className="mt-6 flex flex-col gap-3">
               <Link 
                 href="/signin" 
@@ -458,6 +497,7 @@ export default function Navbar() {
                 Get Started
               </Link>
             </div>
+            )}
           </div>
         </div>
       </nav>

@@ -63,7 +63,7 @@ const SLOTS = [
   { x: 98, y: 298 },
 ];
 
-const OFFERINGS: Offering[] = [
+export const OFFERINGS: Offering[] = [
   {
     id: "connectors",
     title: "Connector Hub and developer surfaces",
@@ -190,7 +190,7 @@ function BadgeMark({ badge }: { badge: Badge }) {
   );
 }
 
-function Tile({ node, index }: { node: DiagramNode; index: number }) {
+function Tile({ node, index, showLabel = true }: { node: DiagramNode; index: number; showLabel?: boolean }) {
   const { x, y } = node;
   return (
     <g className="cx-pop" style={{ animationDelay: `${250 + index * 90}ms`, transformOrigin: `${x}px ${y}px` }}>
@@ -207,18 +207,30 @@ function Tile({ node, index }: { node: DiagramNode; index: number }) {
       <g transform={`translate(${x} ${y - 4})`}>
         <BadgeMark badge={node.badge} />
       </g>
-      <text x={x} y={y + 70} textAnchor="middle" fontSize="13.5" fontWeight="500" fill="#475569">
-        {node.label}
-      </text>
+      {showLabel && (
+        <text x={x} y={y + 70} textAnchor="middle" fontSize="13.5" fontWeight="500" fill="#475569">
+          {node.label}
+        </text>
+      )}
     </g>
   );
 }
 
-function Diagram({ offering }: { offering: Offering }) {
+/**
+ * The ecosystem map: FintecConnect in the middle, connected to an offering's providers.
+ * "blue" draws it in white for a blue background, without the tile labels (the Product
+ * Updates page uses it as card artwork).
+ */
+export function Diagram({ offering, tone = "light", className = "block h-auto w-full" }: {
+  offering: Offering;
+  tone?: "light" | "blue";
+  className?: string;
+}) {
+  const onBlue = tone === "blue";
   return (
     <svg
-      viewBox="0 -20 600 470"
-      className="block h-auto w-full"
+      viewBox={onBlue ? "0 20 600 410" : "0 -20 600 470"}
+      className={className}
       role="img"
       aria-label={`FintecConnect at the centre, connected to: ${offering.nodes.map((n) => n.label).join(", ")}.`}
     >
@@ -247,7 +259,7 @@ function Diagram({ offering }: { offering: Offering }) {
               className="cx-draw"
               style={{ animationDelay: `${index * 70}ms` }}
               fill="none"
-              stroke={accent ? "#0040DF" : "#C3C9D4"}
+              stroke={onBlue ? (accent ? "#FFFFFF" : "rgba(255,255,255,0.55)") : accent ? "#0040DF" : "#C3C9D4"}
               strokeWidth={accent ? 1.6 : 1.2}
               strokeLinejoin="round"
             />
@@ -255,7 +267,7 @@ function Diagram({ offering }: { offering: Offering }) {
         })}
 
         {offering.nodes.map((node, index) => (
-          <Tile key={node.label} node={node} index={index} />
+          <Tile key={node.label} node={node} index={index} showLabel={!onBlue} />
         ))}
 
         {offering.nodes.map((node) => {
@@ -265,7 +277,12 @@ function Diagram({ offering }: { offering: Offering }) {
           return (
             <g key={node.tag} transform={`translate(${tag.x} ${tag.y}) rotate(${tag.angle})`}>
               <g className="cx-pop" style={{ animationDelay: "700ms" }}>
-                <rect x={-width / 2} y={-9.5} width={width} height={19} rx={2} fill="#0040DF" />
+                <rect
+                  x={-width / 2} y={-9.5} width={width} height={19} rx={2}
+                  fill={onBlue ? "#1A3FD0" : "#0040DF"}
+                  stroke={onBlue ? "rgba(255,255,255,0.7)" : undefined}
+                  strokeWidth={onBlue ? 0.8 : undefined}
+                />
                 <text y="3.6" textAnchor="middle" fontSize="10" fontWeight="700" letterSpacing="0.4" fill="#FFFFFF">
                   {node.tag.toUpperCase()}
                 </text>
@@ -276,8 +293,12 @@ function Diagram({ offering }: { offering: Offering }) {
       </g>
 
       {/* The hub: FintecConnect in the middle, everything else connects to it */}
-      <ellipse cx={CENTER.x} cy={CENTER.y} rx="92" ry="54" fill="url(#cx-glow)" />
-      <FintecLogo x={CENTER.x - 60} y={CENTER.y - 32} width={120} height={64} textColor="#0B1220" />
+      <ellipse cx={CENTER.x} cy={CENTER.y} rx="92" ry="54" fill={onBlue ? "#0B2FD6" : "url(#cx-glow)"} opacity={onBlue ? 0.9 : 1} />
+      <FintecLogo
+        x={CENTER.x - 60} y={CENTER.y - 32} width={120} height={64}
+        textColor={onBlue ? "#FFFFFF" : "#0B1220"}
+        rayColor={onBlue ? "#FFFFFF" : undefined}
+      />
     </svg>
   );
 }
@@ -308,8 +329,8 @@ export default function Connect() {
   }`;
 
   return (
-    <section ref={sectionRef} className="connect-section w-full bg-white px-4 py-20 text-slate-900 sm:px-6 md:py-28">
-      <div className="mx-auto max-w-[1180px]">
+    <section ref={sectionRef} className="connect-section w-full bg-white px-6 py-20 text-slate-900 md:py-28 lg:px-20">
+      <div className="w-full">
         <div className={`grid gap-6 lg:grid-cols-2 lg:gap-16 ${fadeIn}`}>
           <h2 className="max-w-md text-[30px] font-bold leading-[1.15] tracking-tight sm:text-[40px]">
             Connect the product to its ecosystem.

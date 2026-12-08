@@ -66,9 +66,9 @@ export default function Phases() {
     <section
       id="journey"
       ref={sectionRef}
-      className="w-full scroll-mt-20 bg-white px-4 py-20 text-black sm:px-6 md:py-28"
+      className="w-full scroll-mt-20 bg-white px-6 py-20 text-black md:py-28 lg:px-20"
     >
-      <div className="mx-auto max-w-[1320px]">
+      <div className="w-full">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className={`text-[32px] font-bold leading-[1.15] tracking-tight sm:text-[40px] ${fadeIn}`}>
             Three phases. One clear path.

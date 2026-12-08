@@ -10,8 +10,26 @@
 
 export const COPILOT_ENDPOINT = '/api/studio/copilot/';
 
-/** A request body bigger than this is refused; the panel asks for a new chat before then. */
-export const COPILOT_MAX_BODY_BYTES = 1_500_000;
+/**
+ * A request body bigger than this is refused; the panel asks for a new chat before then.
+ * Reference images make up most of it. It stays under the ~6 MB request limit of the
+ * serverless hosts the app runs on.
+ */
+export const COPILOT_MAX_BODY_BYTES = 5_000_000;
+
+/* ---------------------------- Reference images ---------------------------- */
+
+/** The image types Claude reads. */
+export const COPILOT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
+export type CopilotImageType = (typeof COPILOT_IMAGE_TYPES)[number];
+export const isCopilotImageType = (type: string): type is CopilotImageType =>
+  (COPILOT_IMAGE_TYPES as readonly string[]).includes(type);
+/** Reference images one message may carry. */
+export const COPILOT_MAX_IMAGES_PER_MESSAGE = 4;
+/** Reference images one chat may carry (every turn sends the whole chat). */
+export const COPILOT_MAX_IMAGES = 8;
+/** The biggest image the route takes, as base64 characters (the panel shrinks images well below it). */
+export const COPILOT_MAX_IMAGE_CHARS = 1_200_000;
 
 /* -------------------------------- Messages -------------------------------- */
 
@@ -21,9 +39,11 @@ export type CopilotThinkingBlock = { type: 'thinking'; thinking: string; signatu
 export type CopilotRedactedThinkingBlock = { type: 'redacted_thinking'; data: string };
 export type CopilotToolUseBlock = { type: 'tool_use'; id: string; name: string; input: unknown };
 export type CopilotToolResultBlock = { type: 'tool_result'; tool_use_id: string; content: string; is_error?: boolean };
+/** A reference image the user attached, as base64. */
+export type CopilotImageBlock = { type: 'image'; source: { type: 'base64'; media_type: CopilotImageType; data: string } };
 
 export type CopilotAssistantBlock = CopilotTextBlock | CopilotThinkingBlock | CopilotRedactedThinkingBlock | CopilotToolUseBlock;
-export type CopilotUserBlock = CopilotTextBlock | CopilotToolResultBlock;
+export type CopilotUserBlock = CopilotTextBlock | CopilotImageBlock | CopilotToolResultBlock;
 
 export type CopilotMessage =
   | { role: 'user'; content: CopilotUserBlock[] }

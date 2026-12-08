@@ -66,7 +66,7 @@ const STAGES: Stage[] = [
     next: "Connect the product workflows",
     output: "A configured institution and readiness worklist",
     modules: ["Control Plane", "Compliance", "Connector Hub", "White-Label Portal"],
-    image: "", // e.g. "/howitworks/journey-04.png"
+    image: "/howitworks/journey4.png", 
     imageAlt: "Workflow builder with KYC and risk assessment steps",
   },
   {
@@ -90,7 +90,7 @@ const STAGES: Stage[] = [
     next: "Secure the complete product",
     output: "A launch evidence pack and decision",
     modules: ["Ledger", "Compliance", "Key Payments", "Operations"],
-    image: "", // e.g. "/howitworks/journey-06.png"
+    image: "/howitworks/journey6.png",
     imageAlt: "Banking dashboard with multi-currency balances",
   },
   {
@@ -102,7 +102,7 @@ const STAGES: Stage[] = [
     next: "Launch, operate and improve",
     output: "A security, fraud and control evidence baseline",
     modules: ["Key Fraud Monitoring", "Compliance", "Identity", "Ledger", "Operations"],
-    image: "", // e.g. "/howitworks/journey-07.png"
+    image: "/howitworks/journey7.png",
     imageAlt: "Banking dashboard with multi-currency balances",
   },
   {
@@ -114,7 +114,7 @@ const STAGES: Stage[] = [
     next: "Launch, operate and improve",
     output: "A visible, reviewable and evolving financial product",
     modules: ["Operations", "Compliance", "Ledger", "Treasury", "Key", "Channels"],
-    image: "", // e.g. "/howitworks/journey-08.png"
+    image: "/howitworks/journey8.png",
     imageAlt: "Banking dashboard with multi-currency balances",
   },
 ];
@@ -189,10 +189,10 @@ export default function Journey() {
         </p>
       </div>
 
-      {/* Horizontal carousel: the first card lines up with the page content and the next one peeks in. */}
+      {/* Horizontal carousel: the first card lines up with the navbar logo and the next one peeks in. */}
       <div
         ref={scrollerRef}
-        className="mt-14 flex snap-x snap-mandatory gap-6 overflow-x-auto px-[max(16px,calc((100%-1180px)/2))] pb-6 [scroll-padding-inline:max(16px,calc((100%-1180px)/2))] [scrollbar-width:none] md:mt-20 [&::-webkit-scrollbar]:hidden"
+        className="mt-14 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-px-6 px-6 pb-6 lg:scroll-px-20 lg:px-20 [scrollbar-width:none] md:mt-20 [&::-webkit-scrollbar]:hidden"
         aria-label="Journey stages"
       >
         {STAGES.map((stage, index) => {

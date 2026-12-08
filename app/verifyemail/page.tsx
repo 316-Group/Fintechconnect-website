@@ -3,6 +3,7 @@
 import React, { useState, useRef, ChangeEvent, KeyboardEvent, ClipboardEvent, FormEvent, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { refreshCurrentUser } from "@/lib/current-user";
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -83,7 +84,8 @@ function VerifyEmailContent() {
         throw new Error(data.message || "Invalid verification code.");
       }
 
-      localStorage.setItem("verified", "true");
+      try { localStorage.setItem("verified", "true"); } catch { /* storage blocked */ }
+      refreshCurrentUser();
       setIsVerified(true);
     } catch (err: any) {
       setError(err.message || "Invalid verification code.");
