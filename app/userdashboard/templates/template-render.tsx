@@ -15,7 +15,7 @@ import {
 } from './template-theme';
 import type {
   FrameNode, IconNode, ImageNode, Insets, NodeStyle, TemplateComponent, TemplateDoc,
-  TemplateNav, TemplateNode, TextNode, ToggleNode,
+  TemplateNav, TemplateNavItem, TemplateNode, TextNode, ToggleNode,
 } from './template-types';
 
 type Dir = 'row' | 'col';
@@ -325,34 +325,60 @@ const PAGE_TABS: Record<string, string> = {
   cards: 'cards', history: 'activity', notifications: 'home', profile: 'settings', splash: 'home',
 };
 
+/** The tab bar's colours, when the Studio's Design tab has changed them. */
+export type TemplateNavLook = {
+  background?: string;
+  active?: string;
+  inactive?: string;
+  /** The bar's box styling (fill, corners, stroke…), drawn over its own. */
+  style?: React.CSSProperties;
+};
+
 /** The template's own tab bar, drawn at the bottom of the screen. */
 export function TemplateNavBar({
-  nav, pageId, theme, onTab,
+  nav, pageId, theme, onTab, look, renderLabel, editing,
 }: {
   nav: TemplateNav;
   pageId: string;
   theme: ResolvedTheme;
   onTab?: (tab: string) => void;
+  look?: TemplateNavLook;
+  /** Draws a tab's label (the Studio makes it editable). */
+  renderLabel?: (item: TemplateNavItem, label: string) => React.ReactNode;
+  /** Studio Design tab: a click selects the bar to edit it, instead of switching tabs. */
+  editing?: { selected: boolean; onSelect: () => void };
 }) {
   useWebFont(theme.webFont);
   const ownTab = nav.pageTabs && typeof nav.pageTabs === 'object' ? nav.pageTabs[pageId] : undefined;
   const activeTab = (typeof ownTab === 'string' ? ownTab : PAGE_TABS[pageId]) ?? 'home';
   const { colors } = theme;
-  // Without onTab (previews, which may sit inside a button) the items are plain, not buttons.
+  const activeColor = look?.active ?? colors.primaryText;
+  const inactiveColor = look?.inactive ?? colors.muted;
+  const dotColor = look?.active ?? colors.primary;
+  // Without onTab (previews, which may sit inside a button, and the Design tab) the items are plain, not buttons.
   const Item = onTab ? 'button' : 'span';
   const itemProps = (tab: string) => (onTab ? { type: 'button' as const, onClick: () => onTab(tab) } : {});
   return (
     <nav
       aria-label="App tabs"
-      aria-hidden={onTab ? undefined : true}
+      aria-hidden={onTab || editing ? undefined : true}
+      data-bottom-dock={editing ? '' : undefined}
+      title={editing && !editing.selected ? 'Bottom navigation: click to edit' : undefined}
+      onClick={editing ? (event) => { event.stopPropagation(); editing.onSelect(); } : undefined}
       style={{
         position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 10,
         display: 'flex', alignItems: 'center', justifyContent: 'space-around',
         padding: '8px 10px 14px',
-        background: colors.surface,
+        backgroundColor: look?.background ?? colors.surface,
         borderRadius: '20px 20px 0 0',
         boxShadow: theme.dark ? '0 -1px 0 rgba(255,255,255,0.06)' : '0 -6px 20px rgba(20,20,43,0.06)',
         fontFamily: theme.fontStack,
+        ...(editing ? {
+          cursor: editing.selected ? 'default' : 'pointer',
+          outline: editing.selected ? '2px solid #0040DF' : undefined,
+          outlineOffset: editing.selected ? 2 : undefined,
+        } : {}),
+        ...look?.style,
       }}
     >
       {nav.items.map((item) => {
@@ -387,13 +413,15 @@ export function TemplateNavBar({
               position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
               minWidth: 40, padding: '2px 4px', border: 0, background: 'none',
               cursor: onTab ? 'pointer' : 'default',
-              color: active ? colors.primaryText : colors.muted,
+              color: active ? activeColor : inactiveColor,
             }}
           >
             <span aria-hidden style={{ width: 16, height: 16, background: 'currentColor', WebkitMask: mask, mask }} />
-            <span style={{ fontSize: 8 * theme.textScale, fontWeight: active ? 700 : 500 }}>{item.label}</span>
+            <span style={{ fontSize: 8 * theme.textScale, fontWeight: active ? 700 : 500 }}>
+              {renderLabel ? renderLabel(item, item.label ?? '') : item.label}
+            </span>
             {active && (
-              <span aria-hidden style={{ position: 'absolute', bottom: -5, width: 4, height: 4, borderRadius: 999, background: colors.primary }} />
+              <span aria-hidden style={{ position: 'absolute', bottom: -5, width: 4, height: 4, borderRadius: 999, background: dotColor }} />
             )}
           </Item>
         );

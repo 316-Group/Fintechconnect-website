@@ -1,20 +1,52 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Ellipsis, Info, Plus, Search, TriangleAlert, UserPlus, Users, X } from "lucide-react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, ChevronDown, Ellipsis, Info, Lock, Plus, Search, TriangleAlert, UserPlus, Users, X } from "lucide-react";
+import { ROLE_NAMES, assignableRoles, teamChangeBlocker, type TeamChange } from "@/lib/permissions";
 import { ROLES, STATUSES, firstName, type Member, type MemberStatus, type RoleId } from "./team-data";
-import { inviteMember, removeMember, updateMember, useTeamMembers } from "./team-store";
+import { inviteMember, removeMember, resendInvitation, updateMember, useTeamMembers } from "./team-store";
+import { recordAudit, useMyAccess } from "./access-store";
 import { Avatar, Drawer, DrawerHeader, RolePill, StatusPill } from "./team-ui";
 import { InvitePanel } from "./InvitePanel";
-import { MemberPanel } from "./MemberPanel";
+import { MemberPanel, type MemberBlockers } from "./MemberPanel";
+import { PermissionsTab } from "./PermissionsTab";
+import { ActivityTab } from "./ActivityTab";
 
 type Notice = { text: string; tone: "success" | "error"; undo?: () => void };
 type Panel = { kind: "invite" } | { kind: "roles" } | { kind: "member"; id: string; changeRole?: boolean } | null;
 
 const STORAGE_ERROR = "Couldn't save this change. Browser storage may be full.";
 
+/* ─────────────── the open tab, kept in the address (#permissions) so it can be linked ─────────────── */
+
+type Tab = "members" | "permissions" | "activity";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "members", label: "Members" },
+  { id: "permissions", label: "Permissions" },
+  { id: "activity", label: "Activity" },
+];
+const tabListeners = new Set<() => void>();
+const readTab = (): Tab => {
+  const hash = window.location.hash.slice(1);
+  return hash === "permissions" || hash === "activity" ? hash : "members";
+};
+const subscribeTab = (listener: () => void) => {
+  tabListeners.add(listener);
+  window.addEventListener("hashchange", listener);
+  return () => {
+    tabListeners.delete(listener);
+    window.removeEventListener("hashchange", listener);
+  };
+};
+const openTab = (tab: Tab) => {
+  window.history.replaceState(window.history.state, "", tab === "members" ? window.location.pathname + window.location.search : `#${tab}`);
+  tabListeners.forEach((listener) => listener());
+};
+
 export default function TeamPage() {
   const members = useTeamMembers();
+  const access = useMyAccess();
+  const tab = useSyncExternalStore(subscribeTab, readTab, () => "members" as Tab);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleId | "all">("all");
   const [statusFilter, setStatusFilter] = useState<MemberStatus | "all">("all");
@@ -23,37 +55,90 @@ export default function TeamPage() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Who is acting: the signed-in member with the role the page is shown for (a previewed one too).
+  const me = access.me;
+  const actor = access.role ? { id: me?.id ?? "", role: access.role } : null;
+  const actorName = { name: me?.name ?? "Someone" };
+  const activeModerators = members.filter((m) => m.role === "moderator" && m.status === "active").length;
+  const assignable = actor ? assignableRoles(actor.role) : [];
+
+  const blocker = (target: Member, change: TeamChange, nextRole?: RoleId) =>
+    actor ? teamChangeBlocker(actor, target, change, activeModerators, nextRole) : "You don't have access to manage the team.";
+  const blockersFor = (target: Member): MemberBlockers => ({
+    role: blocker(target, "role", target.role),
+    status: blocker(target, "status"),
+    remove: blocker(target, "remove"),
+    details: blocker(target, "details"),
+    resend: blocker(target, "resend"),
+  });
+
   const notify = (next: Notice) => {
     setNotice(next);
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     noticeTimer.current = setTimeout(() => setNotice(null), next.undo ? 6000 : 3000);
   };
+  const say = (text: string, tone: "success" | "error" = "success") => notify({ text, tone });
 
   const closePanel = React.useCallback(() => setPanel(null), []);
 
   const invite = (email: string, role: RoleId, message: string) => {
+    if (!actor || !access.canManageTeam || !assignable.includes(role)) {
+      say(`You can't invite someone as ${ROLE_NAMES[role]}.`, "error");
+      return;
+    }
     const { ok } = inviteMember(email, role, message);
     setPanel(null);
+    if (ok) recordAudit("invite", actorName, `invited ${email.toLowerCase()} as ${ROLE_NAMES[role]}`);
     notify(ok ? { text: `Invitation sent to ${email.toLowerCase()}.`, tone: "success" } : { text: STORAGE_ERROR, tone: "error" });
   };
 
-  const update = (id: string, patch: Partial<Omit<Member, "id">>, what: string) => {
-    notify(updateMember(id, patch) ? { text: what, tone: "success" } : { text: STORAGE_ERROR, tone: "error" });
+  const update = (member: Member, patch: Partial<Omit<Member, "id">>, what: string) => {
+    // Checked again here, so a stale panel or menu can't make a change the rules refuse.
+    const refusal = patch.role !== undefined && patch.role !== member.role
+      ? blocker(member, "role", patch.role)
+      : patch.status !== undefined && patch.status !== member.status
+        ? blocker(member, "status")
+        : blocker(member, "details");
+    if (refusal) {
+      say(refusal, "error");
+      return;
+    }
+    if (!updateMember(member.id, patch)) {
+      say(STORAGE_ERROR, "error");
+      return;
+    }
+    if (patch.role !== undefined && patch.role !== member.role) {
+      recordAudit("role", actorName, `changed ${member.name}'s role from ${ROLE_NAMES[member.role]} to ${ROLE_NAMES[patch.role]}`);
+    }
+    if (patch.status !== undefined && patch.status !== member.status) {
+      recordAudit("status", actorName, patch.status === "suspended" ? `suspended ${member.name}'s access` : `restored ${member.name}'s access`);
+    }
+    if ((patch.name !== undefined && patch.name !== member.name) || (patch.email !== undefined && patch.email !== member.email)) {
+      recordAudit("details", actorName, `updated ${patch.name ?? member.name}'s details`);
+    }
+    say(what);
   };
 
   const remove = (member: Member) => {
-    const { ok, restore } = removeMember(member.id);
     setMenuFor(null);
-    setPanel((p) => (p?.kind === "member" && p.id === member.id ? null : p));
-    if (!ok) {
-      notify({ text: STORAGE_ERROR, tone: "error" });
+    const refusal = blocker(member, "remove");
+    if (refusal) {
+      say(refusal, "error");
       return;
     }
+    const { ok, restore } = removeMember(member.id);
+    setPanel((p) => (p?.kind === "member" && p.id === member.id ? null : p));
+    if (!ok) {
+      say(STORAGE_ERROR, "error");
+      return;
+    }
+    recordAudit("remove", actorName, `removed ${member.name} (${ROLE_NAMES[member.role]}) from the team`);
     notify({
       text: `${member.name} was removed from the team.`,
       tone: "success",
       undo: () => {
         restore();
+        recordAudit("restore", actorName, `undid removing ${member.name}`);
         setNotice(null);
       },
     });
@@ -61,7 +146,13 @@ export default function TeamPage() {
 
   const resend = (member: Member) => {
     setMenuFor(null);
-    const ok = updateMember(member.id, { addedAt: Date.now() });
+    const refusal = blocker(member, "resend");
+    if (refusal) {
+      say(refusal, "error");
+      return;
+    }
+    const ok = resendInvitation(member.id);
+    if (ok) recordAudit("resend", actorName, `resent ${member.email}'s invitation`);
     notify(ok ? { text: `Invitation resent to ${member.email}.`, tone: "success" } : { text: STORAGE_ERROR, tone: "error" });
   };
 
@@ -84,24 +175,67 @@ export default function TeamPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       {/* Header */}
-      <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[28px] font-bold leading-tight text-slate-900">Team &amp; Access</h1>
           <p className="mt-1 text-[13px] text-slate-600">
             Manage your organisation&apos;s members and control what they can access across Fintech Connect.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setPanel({ kind: "invite" })}
-          className="flex h-10 shrink-0 items-center gap-2 self-start rounded-lg bg-[#0040DF] px-4 text-[13px] font-medium text-white shadow-sm hover:bg-[#0035b8]"
-        >
-          <UserPlus className="h-4 w-4" /> Invite member
-        </button>
+        {access.canManageTeam && (
+          <button
+            type="button"
+            onClick={() => {
+              openTab("members");
+              setPanel({ kind: "invite" });
+            }}
+            className="flex h-10 shrink-0 items-center gap-2 self-start rounded-lg bg-[#0040DF] px-4 text-[13px] font-medium text-white shadow-sm hover:bg-[#0035b8]"
+          >
+            <UserPlus className="h-4 w-4" /> Invite member
+          </button>
+        )}
       </div>
 
+      {/* Tabs */}
+      <div role="tablist" aria-label="Team and access" className="mb-5 flex gap-6 border-b border-slate-200">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            id={`team-tab-${item.id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            aria-controls={`team-panel-${item.id}`}
+            onClick={() => openTab(item.id)}
+            className={`-mb-px flex items-center gap-2 border-b-2 pb-3 text-[13px] transition-colors ${
+              tab === item.id ? "border-[#0040DF] font-semibold text-[#0040DF]" : "border-transparent font-medium text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            {item.label}
+            {item.id === "members" && (
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${tab === item.id ? "bg-[#E3E8FA] text-[#0040DF]" : "bg-slate-100 text-slate-500"}`}>
+                {members.length}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {tab === "permissions" && (
+        <div role="tabpanel" id="team-panel-permissions" aria-labelledby="team-tab-permissions">
+          <PermissionsTab members={members} access={access} onNotify={say} />
+        </div>
+      )}
+
+      {tab === "activity" && (
+        <div role="tabpanel" id="team-panel-activity" aria-labelledby="team-tab-activity">
+          <ActivityTab />
+        </div>
+      )}
+
       {/* Team members card */}
-      <section className="relative rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_4px_24px_-12px_rgba(15,23,42,0.12)] sm:p-5">
+      {tab === "members" && (
+      <section role="tabpanel" id="team-panel-members" aria-labelledby="team-tab-members" className="relative rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_4px_24px_-12px_rgba(15,23,42,0.12)] sm:p-5">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex items-center gap-2.5 whitespace-nowrap">
             <h2 className="text-[17px] font-semibold text-slate-900">Team members</h2>
@@ -168,13 +302,15 @@ export default function TeamPage() {
               <p className="mt-1 max-w-sm text-[10px] text-slate-400">
                 You have not invited anyone to your team yet. Invite a member to view and manage them here.
               </p>
-              <button
-                type="button"
-                onClick={() => setPanel({ kind: "invite" })}
-                className="mt-3 flex items-center gap-1.5 text-[13px] font-medium text-[#0040DF] hover:underline"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add a team member
-              </button>
+              {access.canManageTeam && (
+                <button
+                  type="button"
+                  onClick={() => setPanel({ kind: "invite" })}
+                  className="mt-3 flex items-center gap-1.5 text-[13px] font-medium text-[#0040DF] hover:underline"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add a team member
+                </button>
+              )}
             </div>
           ) : visible.length === 0 ? (
             <div className="flex min-h-[200px] flex-col items-center justify-center rounded-b-lg bg-[#F8F9FE] px-6 py-10 text-center">
@@ -205,7 +341,10 @@ export default function TeamPage() {
                   <div role="cell" className="flex min-w-0 items-center gap-3">
                     <Avatar member={m} />
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-semibold text-slate-900">{m.name}</p>
+                      <p className="truncate text-[13px] font-semibold text-slate-900">
+                        {m.name}
+                        {m.id === me?.id && <span className="ml-1.5 text-[11px] font-medium text-slate-500">(you)</span>}
+                      </p>
                       <p className="truncate text-[11px] text-slate-500">{m.email}</p>
                       {/* On small screens the role and status sit under the name. */}
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 md:hidden">
@@ -223,6 +362,7 @@ export default function TeamPage() {
                   <div role="cell" className="flex justify-end">
                     <RowActions
                       member={m}
+                      blockers={blockersFor(m)}
                       open={menuFor === m.id}
                       onToggle={(open) => setMenuFor(open ? m.id : null)}
                       onView={() => {
@@ -237,7 +377,7 @@ export default function TeamPage() {
                       onToggleSuspend={() => {
                         setMenuFor(null);
                         const suspend = m.status === "active";
-                        update(m.id, { status: suspend ? "suspended" : "active" }, suspend ? `${m.name}'s access is suspended.` : `${m.name}'s access is restored.`);
+                        update(m, { status: suspend ? "suspended" : "active" }, suspend ? `${m.name}'s access is suspended.` : `${m.name}'s access is restored.`);
                       }}
                       onRemove={() => remove(m)}
                     />
@@ -249,16 +389,24 @@ export default function TeamPage() {
         </div>
 
         <p className="mt-5 flex items-center gap-1.5 text-[11px] text-slate-600">
-          <Info className="h-3.5 w-3.5 shrink-0" /> Click any member to view details or manage permissions.
+          <Info className="h-3.5 w-3.5 shrink-0" /> Click any member to view details or manage their access.
         </p>
       </section>
+      )}
 
-      {panel?.kind === "invite" && <InvitePanel members={members} onClose={closePanel} onInvite={invite} />}
+      {panel?.kind === "invite" && (
+        <InvitePanel members={members} assignable={assignable} onClose={closePanel} onInvite={invite} />
+      )}
       {panel?.kind === "roles" && (
         <RolesPanel
           members={members}
+          canInvite={access.canManageTeam}
           onClose={closePanel}
           onInvite={() => setPanel({ kind: "invite" })}
+          onOpenPermissions={() => {
+            setPanel(null);
+            openTab("permissions");
+          }}
         />
       )}
       {openMember && panel?.kind === "member" && (
@@ -266,11 +414,19 @@ export default function TeamPage() {
           key={openMember.id}
           member={openMember}
           members={members}
+          isYou={openMember.id === me?.id}
+          blockers={blockersFor(openMember)}
+          assignable={assignable}
+          overrides={access.overrides}
           startWithRoleChange={!!panel.changeRole}
           onClose={closePanel}
-          onUpdate={(patch, what) => update(openMember.id, patch, what)}
+          onUpdate={(patch, what) => update(openMember, patch, what)}
           onRemove={() => remove(openMember)}
           onResend={() => resend(openMember)}
+          onViewPermissions={() => {
+            setPanel(null);
+            openTab("permissions");
+          }}
         />
       )}
 
@@ -330,7 +486,19 @@ function FilterSelect({
 /* ------------------------- Roles & permissions ------------------------- */
 
 /** "View Role Info": what each role can access, in the same side panel as "Invite member". */
-function RolesPanel({ members, onClose, onInvite }: { members: Member[]; onClose: () => void; onInvite: () => void }) {
+function RolesPanel({
+  members,
+  canInvite,
+  onClose,
+  onInvite,
+  onOpenPermissions,
+}: {
+  members: Member[];
+  canInvite: boolean;
+  onClose: () => void;
+  onInvite: () => void;
+  onOpenPermissions: () => void;
+}) {
   return (
     <Drawer label="Roles and permissions" onClose={onClose}>
       <DrawerHeader title="Roles & permissions" subtitle="Understand what each role can access." onClose={onClose} />
@@ -352,18 +520,25 @@ function RolesPanel({ members, onClose, onInvite }: { members: Member[]; onClose
             </li>
           );
         })}
+        <li>
+          <button type="button" onClick={onOpenPermissions} className="text-[12px] font-semibold text-[#0040DF] hover:underline">
+            See the full permission matrix →
+          </button>
+        </li>
       </ul>
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-5 py-4">
         <button type="button" onClick={onClose} className="h-9 rounded-lg px-3 text-[12px] font-medium text-slate-700 hover:bg-slate-100">
           Close
         </button>
-        <button
-          type="button"
-          onClick={onInvite}
-          className="flex h-9 items-center gap-2 rounded-lg bg-[#0040DF] px-4 text-[12px] font-semibold text-white shadow-sm hover:bg-[#0035b8]"
-        >
-          <UserPlus className="h-3.5 w-3.5" /> Invite member
-        </button>
+        {canInvite && (
+          <button
+            type="button"
+            onClick={onInvite}
+            className="flex h-9 items-center gap-2 rounded-lg bg-[#0040DF] px-4 text-[12px] font-semibold text-white shadow-sm hover:bg-[#0035b8]"
+          >
+            <UserPlus className="h-3.5 w-3.5" /> Invite member
+          </button>
+        )}
       </div>
     </Drawer>
   );
@@ -373,6 +548,7 @@ function RolesPanel({ members, onClose, onInvite }: { members: Member[]; onClose
 
 function RowActions({
   member,
+  blockers,
   open,
   onToggle,
   onView,
@@ -382,6 +558,7 @@ function RowActions({
   onRemove,
 }: {
   member: Member;
+  blockers: MemberBlockers;
   open: boolean;
   onToggle: (open: boolean) => void;
   onView: () => void;
@@ -408,7 +585,15 @@ function RowActions({
     };
   }, [open, onToggle]);
 
-  const item = "flex w-full items-center px-3 py-2 text-left text-[12px] text-slate-700 hover:bg-[#F1F3FD]";
+  const item = "flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-slate-700 hover:bg-[#F1F3FD] disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent";
+  // Changes the rules refuse stay in the menu, greyed, with the reason on hover.
+  const guarded = (reason: string | null, label: React.ReactNode, onClick: () => void, extra = "") => (
+    <button type="button" role="menuitem" className={`${item} ${extra}`} onClick={onClick} disabled={!!reason} title={reason ?? undefined}>
+      <span className="flex-1">{label}</span>
+      {reason && <Lock className="h-3 w-3 shrink-0" />}
+    </button>
+  );
+  const anyAllowed = !blockers.role || !blockers.status || !blockers.remove;
 
   return (
     // Clicks here never open the member panel underneath.
@@ -424,26 +609,19 @@ function RowActions({
         <Ellipsis className="h-4 w-4" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+        <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
           <button type="button" role="menuitem" className={item} onClick={onView}>
             View details
           </button>
-          <button type="button" role="menuitem" className={item} onClick={onChangeRole}>
-            Change role
-          </button>
-          {member.status === "invited" ? (
-            <button type="button" role="menuitem" className={item} onClick={onResend}>
-              Resend invitation
-            </button>
-          ) : (
-            <button type="button" role="menuitem" className={item} onClick={onToggleSuspend}>
-              {member.status === "active" ? "Suspend access" : "Restore access"}
-            </button>
-          )}
+          {guarded(blockers.role, "Change role", onChangeRole)}
+          {member.status === "invited"
+            ? guarded(blockers.resend, "Resend invitation", onResend)
+            : guarded(blockers.status, member.status === "active" ? "Suspend access" : "Restore access", onToggleSuspend)}
           <div className="my-1 border-t border-slate-100" />
-          <button type="button" role="menuitem" className={`${item} text-rose-600 hover:bg-rose-50`} onClick={onRemove}>
-            Remove {firstName(member.name)}
-          </button>
+          {guarded(blockers.remove, `Remove ${firstName(member.name)}`, onRemove, blockers.remove ? "" : "text-rose-600 hover:bg-rose-50")}
+          {!anyAllowed && (
+            <p className="border-t border-slate-100 px-3 pb-1.5 pt-2 text-[10.5px] leading-snug text-slate-500">{blockers.role}</p>
+          )}
         </div>
       )}
     </div>

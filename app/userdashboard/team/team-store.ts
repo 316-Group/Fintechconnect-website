@@ -86,6 +86,12 @@ export function inviteMember(email: string, role: RoleId, message: string): { ok
   return { ok, member };
 }
 
+/** Resends an invitation: its date becomes now. */
+export function resendInvitation(id: string) {
+  const now = Date.now();
+  return update((prev) => prev.map((m) => (m.id === id ? { ...m, addedAt: now } : m)));
+}
+
 export function updateMember(id: string, patch: Partial<Omit<Member, "id">>) {
   return update((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 }

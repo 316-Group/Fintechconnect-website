@@ -9,15 +9,19 @@ import { Drawer, DrawerHeader, RolePicker } from "./team-ui";
 /** "Invite a team member": email, role and an optional note. */
 export function InvitePanel({
   members,
+  assignable,
   onClose,
   onInvite,
 }: {
   members: Member[];
+  /** The roles the person inviting may give. */
+  assignable: RoleId[];
   onClose: () => void;
   onInvite: (email: string, role: RoleId, message: string) => void;
 }) {
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<RoleId>("compliance-auditor");
+  // No role until one is picked: an invitation never gets a role by default.
+  const [role, setRole] = useState<RoleId | null>(null);
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
@@ -30,11 +34,13 @@ export function InvitePanel({
         ? `${trimmed} is already on your team.`
         : null;
   const showError = submitted && emailError;
+  const roleError = !role ? "Choose a role for this member." : !assignable.includes(role) ? "You can't assign this role." : null;
+  const showRoleError = submitted && roleError;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (emailError) return;
+    if (emailError || roleError || !role) return;
     onInvite(trimmed, role, message);
   };
 
@@ -80,9 +86,22 @@ export function InvitePanel({
               Project role
             </label>
             <div className="mt-1.5">
-              <RolePicker id="invite-role" value={role} onChange={setRole} />
+              <RolePicker
+                id="invite-role"
+                value={role}
+                onChange={setRole}
+                allowed={assignable}
+                invalid={!!showRoleError}
+                describedBy={showRoleError ? "invite-role-error" : undefined}
+              />
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{findRole(role).summary}</p>
+            {showRoleError ? (
+              <p id="invite-role-error" className="mt-1.5 text-[11px] text-rose-600">{roleError}</p>
+            ) : (
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                {role ? findRole(role).summary : "They get only what this role allows. You can change it later."}
+              </p>
+            )}
           </div>
 
           <div>

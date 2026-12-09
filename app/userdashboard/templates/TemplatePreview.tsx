@@ -39,8 +39,17 @@ const COVER_MIN_SCALE = 0.2;
  * A few of the template's screens as whole phones side by side (decorative). The phones
  * shrink to fit a narrow card, which shows two of them when three would be too small.
  */
-export function TemplateCover({ doc, pages, scale = 0.26 }: { doc: TemplateDoc; pages: string[]; scale?: number }) {
-  const theme = useMemo(() => resolveTheme(doc, defaultLookOf(doc)), [doc]);
+export function TemplateCover({ doc, pages, scale = 0.26, theme: givenTheme, align = 'center' }: {
+  doc: TemplateDoc;
+  pages: string[];
+  scale?: number;
+  /** 'top' starts the phones near the top, so a short cover cuts them off at the bottom. */
+  align?: 'center' | 'top';
+  /** The look to draw with (e.g. a project's own); the template's defaults otherwise. */
+  theme?: ResolvedTheme;
+}) {
+  const defaultTheme = useMemo(() => resolveTheme(doc, defaultLookOf(doc)), [doc]);
+  const theme = givenTheme ?? defaultTheme;
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
   useEffect(() => {
@@ -57,7 +66,7 @@ export function TemplateCover({ doc, pages, scale = 0.26 }: { doc: TemplateDoc; 
   const shown = Math.min(pages.length, fit(3) >= COVER_MIN_SCALE ? 3 : 2);
   const phoneScale = Math.max(0.1, fit(shown));
   return (
-    <div ref={ref} data-theme-keep aria-hidden className="pointer-events-none flex h-full items-center justify-center" style={{ gap: COVER_GAP }}>
+    <div ref={ref} data-theme-keep aria-hidden className={`pointer-events-none flex h-full justify-center ${align === 'top' ? 'items-start pt-4' : 'items-center'}`} style={{ gap: COVER_GAP }}>
       {pages.slice(0, shown).map((pageId) => (
         <div
           key={pageId}

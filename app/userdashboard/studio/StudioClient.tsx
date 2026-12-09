@@ -53,8 +53,7 @@ import {
   TEMPLATE_LAYER_ATTR, TEMPLATE_LAYER_ROOT, isTemplateLayerId, layerPath, templateLayerTree, type TemplateLayer,
 } from './template-layers';
 import { patchPartStyle, readPartStyle, type PartStyle } from './template-part-style';
-import { StudioTemplateLookContext, useStudioTemplateTheme, type StudioTemplateLook } from './template-module';
-import { TemplateNavBar } from '../templates/template-render';
+import { StudioTemplateLookContext, StudioTemplateNavBar, templateNavSchema, useStudioTemplateTheme, type StudioTemplateLook } from './template-module';
 import { colorOf, fillOf } from '../templates/template-theme';
 import { readTemplateDoc, type TemplateDoc } from '../templates/template-types';
 import { lottieDataFor, type LottieSpec } from './lottie-presets';
@@ -4842,11 +4841,12 @@ function Canvas({
 
             {template?.nav && templateTheme ? (
               !(template.nav.hideOn ?? []).includes(activePage) && (
-                <TemplateNavBar
+                <StudioTemplateNavBar
                   nav={template.nav}
                   pageId={activePage}
                   theme={templateTheme}
                   onTab={onNavTab ? (tab) => { if (tab in TAB_TO_PAGE) onNavTab(tab as TabId); } : undefined}
+                  editing={onNavTab ? undefined : { selected: selectedId === BOTTOM_DOCK_ID, onSelect: () => onSelect(BOTTOM_DOCK_ID) }}
                 />
               )
             ) : (
@@ -5912,8 +5912,9 @@ function RightPanel({
   elementBoxes, hiddenElements, activeElementId, setActiveElementId, setElementBox,
   resetElementBoxes, deleteElement,
   onCollapse, codeSources, codeScreenName,
-  logic, setLogic, logicState, appScheme, pageId, onPreview,
+  logic, setLogic, logicState, appScheme, pageId, onPreview, isDark,
 }: {
+  isDark: boolean;
   codeSources: CodeSource[];
   codeScreenName: string;
   logic: LogicMap;
@@ -6027,7 +6028,14 @@ function RightPanel({
   const isDock = selectedId === BOTTOM_DOCK_ID;
   const selectedTitle = isDock ? 'Bottom navigation' : mod?.title ?? selectedShapeTitle;
   const selectedSubtitle = isDock ? 'Tab bar · on every screen' : mod?.subtitle ?? (selectedShapeTitle ? 'Canvas shape' : null);
-  const schema = selectedId ? EDITABLE_SCHEMA[selectedId] : undefined;
+  // An app template's tab bar has its own tabs and colours.
+  const template = React.useContext(StudioTemplateLookContext)?.doc ?? null;
+  const templateTheme = useStudioTemplateTheme(template, accent, isDark);
+  const dockSchema = React.useMemo(
+    () => (template?.nav && templateTheme ? templateNavSchema(template.nav, templateTheme) : EDITABLE_SCHEMA[BOTTOM_DOCK_ID]),
+    [template, templateTheme],
+  );
+  const schema = isDock ? dockSchema : selectedId ? EDITABLE_SCHEMA[selectedId] : undefined;
   const contentFields = (schema?.text ?? []).filter((field) => !partTextSlots || partTextSlots.has(field.slot));
   const mOver = selectedId ? overrides[selectedId] : undefined;
   const activeTextField = schema?.text?.find((field) => field.slot === activeTextSlot);
@@ -6054,7 +6062,7 @@ function RightPanel({
   const suggestedParts = React.useMemo(() => {
     if (!selectedId || selectedId.startsWith('shape-')) return [];
     const list: { id: string; label: string }[] = [];
-    const s = EDITABLE_SCHEMA[selectedId as keyof typeof EDITABLE_SCHEMA];
+    const s = schema;
     if (s?.text) {
       for (const t of (s.text as { slot: string; label: string }[])) {
         list.push({ id: t.slot, label: t.label });
@@ -6091,7 +6099,7 @@ function RightPanel({
       seen.add(p.id);
       return true;
     });
-  }, [selectedId]);
+  }, [selectedId, schema]);
 
   const toggleColorPicker = (
     event: React.MouseEvent<HTMLButtonElement>,
@@ -9385,6 +9393,7 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
             appScheme={appScheme}
             pageId={activePage}
             onPreview={() => openPreview({ startPage: activePage })}
+            isDark={isDark}
           /></ResizablePanel>}
         </div>
       </div>

@@ -36,63 +36,76 @@ import {
   PanelLeftOpen,
   LogIn,
   LogOut,
+  ArrowLeftRight,
+  Eye,
+  Lock,
+  type LucideIcon,
 } from "lucide-react";
+import { ACCESS_LEVEL_INFO, ROLE_NAMES, sectionForPath, type SectionId } from "@/lib/permissions";
+import { setPreviewRole, useMyAccess, type MyAccess } from "./team/access-store";
 import ThemeToggle from "./ThemeToggle";
 import { applyDashboardTheme, readDashboardTheme, useDashboardTheme } from "./theme";
 import "./dashboard-theme.css";
 
 /* ----------------------------- Nav Data ----------------------------- */
 
-const navSections = [
+type NavItem = { label: string; href: string; icon: LucideIcon; section: SectionId };
+
+/** The sidebar. Each item belongs to a section of the permission matrix (lib/permissions.ts). */
+const navSections: { title: string; items: NavItem[] }[] = [
   {
     title: "Workspace",
     items: [
-      // Changed Overview to point to the base userdashboard route
-      { label: "Overview", href: "/userdashboard", icon: LayoutGrid }, 
-      { label: "Product Builder", href: "/userdashboard/builder", icon: Building2 },
-      { label: "Module Marketplace", href: "/userdashboard/marketplace", icon: Boxes },
-      { label: "My Products", href: "/userdashboard/products", icon: Layers },
-      { label: "White-label Studio", href: "/userdashboard/studio", icon: Monitor },
-      { label: "Programs", href: "/userdashboard/programs", icon: Package },
+      { label: "Overview", href: "/userdashboard", icon: LayoutGrid, section: "overview" },
+      { label: "Product Builder", href: "/userdashboard/builder", icon: Building2, section: "product-builder" },
+      { label: "Module Marketplace", href: "/userdashboard/marketplace", icon: Boxes, section: "module-marketplace" },
+      { label: "My Products", href: "/userdashboard/products", icon: Layers, section: "my-products" },
+      { label: "White-label Studio", href: "/userdashboard/studio", icon: Monitor, section: "studio" },
+      { label: "Programs", href: "/userdashboard/programs", icon: Package, section: "programs" },
     ],
   },
   {
     title: "Operations",
     items: [
-      { label: "Customers", href: "/userdashboard/customers", icon: Users },
-      { label: "Accounts & Wallets", href: "/userdashboard/accounts", icon: Wallet },
-      { label: "Cards", href: "/userdashboard/cards", icon: CreditCard },
-      { label: "Treasury", href: "/userdashboard/treasury", icon: Landmark },
-      { label: "Ledger", href: "/userdashboard/ledger", icon: BookOpen },
-      { label: "Dispute & Chargebacks", href: "/userdashboard/disputes", icon: RotateCcw },
-      { label: "Approvals & Requests", href: "/userdashboard/approvals", icon: ClipboardCheck },
+      { label: "Customers", href: "/userdashboard/customers", icon: Users, section: "customers" },
+      { label: "Accounts & Wallets", href: "/userdashboard/accounts", icon: Wallet, section: "accounts" },
+      { label: "Payments", href: "/userdashboard/payments", icon: ArrowLeftRight, section: "payments" },
+      { label: "Cards", href: "/userdashboard/cards", icon: CreditCard, section: "cards" },
+      { label: "Treasury", href: "/userdashboard/treasury", icon: Landmark, section: "treasury" },
+      { label: "Ledger", href: "/userdashboard/ledger", icon: BookOpen, section: "ledger" },
+      { label: "Dispute & Chargebacks", href: "/userdashboard/disputes", icon: RotateCcw, section: "disputes" },
+      { label: "Approvals & Requests", href: "/userdashboard/approvals", icon: ClipboardCheck, section: "approvals" },
     ],
   },
   {
     title: "Risk & Infrastructure",
     items: [
-      { label: "Compliance", href: "/userdashboard/compliance", icon: ShieldCheck },
-      { label: "Fraud Monitoring", href: "/userdashboard/fraud", icon: Activity },
-      { label: "Connectors", href: "/userdashboard/connectors", icon: Cable },
-      { label: "Integrations", href: "/userdashboard/integrators", icon: Plug },
-      { label: "Developers", href: "/userdashboard/developers", icon: Code2 },
+      { label: "Compliance", href: "/userdashboard/compliance", icon: ShieldCheck, section: "compliance" },
+      { label: "Fraud Monitoring", href: "/userdashboard/fraud", icon: Activity, section: "fraud" },
+      { label: "Connectors", href: "/userdashboard/connectors", icon: Cable, section: "connectors" },
+      { label: "Integrations", href: "/userdashboard/integrators", icon: Plug, section: "connectors" },
+      { label: "Developers", href: "/userdashboard/developers", icon: Code2, section: "developers" },
     ],
   },
   {
     title: "Management",
     items: [
-      { label: "Analytics & Reports", href: "/userdashboard/analytics", icon: BarChart3 },
-      { label: "Team & Permissions", href: "/userdashboard/team", icon: UserCog },
-      { label: "Audit Logs", href: "/userdashboard/audit", icon: FileClock },
-      { label: "Settings", href: "/userdashboard/settings", icon: Settings },
+      { label: "Analytics & Reports", href: "/userdashboard/analytics", icon: BarChart3, section: "analytics" },
+      { label: "Team & Permissions", href: "/userdashboard/team", icon: UserCog, section: "team" },
+      { label: "Audit Logs", href: "/userdashboard/audit", icon: FileClock, section: "audit" },
+      { label: "Settings", href: "/userdashboard/settings", icon: Settings, section: "settings" },
     ],
   },
 ];
 
 /* ------------------------------ Sidebar ------------------------------ */
 
-function Sidebar({ collapsed = false, onClose }: { collapsed?: boolean; onClose?: () => void }) {
+function Sidebar({ collapsed = false, onClose, access }: { collapsed?: boolean; onClose?: () => void; access: MyAccess }) {
   const pathname = usePathname(); // Get the current URL path
+  // Only the sections the role can open; a heading with none of them goes too (spec §8).
+  const sections = navSections
+    .map((section) => ({ ...section, items: section.items.filter((item) => access.level(item.section) !== "none") }))
+    .filter((section) => section.items.length > 0);
 
   return (
     <aside
@@ -148,7 +161,7 @@ function Sidebar({ collapsed = false, onClose }: { collapsed?: boolean; onClose?
 
       {/* Nav sections */}
       <nav className={`flex-1 overflow-y-auto pb-4 space-y-4 scrollbar-thin-blue [scrollbar-width:thin] [scrollbar-color:#0040DF_transparent] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#0040DF] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#002db3] ${collapsed ? "px-2 pt-3" : "px-3 pt-3"}`}>
-        {navSections.map((section) => (
+        {sections.map((section) => (
           <div key={section.title}>
             {!collapsed ? (
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-1.5">{section.title}</p>
@@ -158,6 +171,8 @@ function Sidebar({ collapsed = false, onClose }: { collapsed?: boolean; onClose?
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon;
+                const level = access.level(item.section);
+                const limited = level === "view" || level === "restricted";
                 
                 // Robust active check:
                 // 1. Exact match for the base route (/userdashboard)
@@ -168,11 +183,16 @@ function Sidebar({ collapsed = false, onClose }: { collapsed?: boolean; onClose?
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      title={collapsed ? item.label : undefined}
+                      title={collapsed ? `${item.label}${limited ? ` (${ACCESS_LEVEL_INFO[level].label})` : ""}` : undefined}
                       className={`flex items-center rounded-md text-[12px] font-medium transition-colors ${collapsed ? "justify-center p-2" : "gap-2.5 px-3 py-1.5"} ${isActive ? "bg-blue-50 text-blue-700 font-semibold" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
                     >
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-blue-600" : "text-slate-400"}`} />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                      {!collapsed && limited && (
+                        <span title={ACCESS_LEVEL_INFO[level].label} aria-label={ACCESS_LEVEL_INFO[level].label} className="shrink-0 text-slate-300">
+                          {level === "view" ? <Eye className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );
@@ -344,6 +364,70 @@ function UserMenu() {
   );
 }
 
+/* ---------------------------- Access screens ---------------------------- */
+
+/** Shown while a Moderator previews the dashboard as another role. */
+function PreviewBanner({ role, compact = false }: { role: keyof typeof ROLE_NAMES; compact?: boolean }) {
+  return (
+    <div
+      role="status"
+      className={`flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 shadow-sm ${compact ? "px-3 py-2 text-[12px]" : "px-4 py-3 text-[13px]"}`}
+    >
+      <Eye className="w-4 h-4 shrink-0" />
+      <p className="min-w-0 flex-1">
+        Previewing as <span className="font-semibold">{ROLE_NAMES[role]}</span>
+        {!compact && <span className="hidden sm:inline">. The sidebar and pages show only what this role can access.</span>}
+      </p>
+      <button
+        type="button"
+        onClick={() => setPreviewRole(null)}
+        className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[12px] font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100"
+      >
+        Exit preview
+      </button>
+    </div>
+  );
+}
+
+/** A section the role can't open (reached by its address): never its content. */
+function NoAccess({ access, pathname }: { access: MyAccess; pathname: string }) {
+  const section = sectionForPath(pathname);
+  const name = section?.label ?? "this page";
+  const role = access.role ? ROLE_NAMES[access.role] : null;
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+        <Lock className="h-5 w-5" />
+      </span>
+      <h1 className="mt-4 text-[20px] font-bold text-slate-900">You don&apos;t have access to {name}</h1>
+      <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+        {role
+          ? `The ${role} role doesn't include ${name}. If you need it for your work, ask a Moderator or Project Admin to change your role.`
+          : "Your account isn't an active member of this workspace. Ask a Moderator or Project Admin for access."}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        {access.previewing && (
+          <button
+            type="button"
+            onClick={() => setPreviewRole(null)}
+            className="h-9 rounded-lg bg-[#0040DF] px-4 text-[13px] font-semibold text-white hover:bg-[#0035b8]"
+          >
+            Exit preview
+          </button>
+        )}
+        {access.level("overview") !== "none" && pathname.replace(/\/+$/, "") !== "/userdashboard" && (
+          <Link
+            href="/userdashboard"
+            className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Go to Overview
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------- Layout -------------------------------- */
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -354,6 +438,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // The Studio and its Preview tab are full-screen, without the dashboard's sidebar and topbar.
   const studioPath = pathname.replace(/\/+$/, "");
   const isStudio = studioPath === "/userdashboard/studio" || studioPath === "/userdashboard/studio/preview";
+  const access = useMyAccess();
+  // A section the role can't open shows "no access" instead, also when reached by its address (spec §8).
+  const denied = access.levelForPath(pathname) === "none";
 
   // Dark mode lives on <html> only while a dashboard page is open (the studio gets its own palette).
   useLayoutEffect(() => {
@@ -364,7 +451,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [isStudio, theme]);
 
   if (isStudio) {
-    return <>{children}</>;
+    if (denied) {
+      return (
+        <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+          <NoAccess access={access} pathname={pathname} />
+        </div>
+      );
+    }
+    return (
+      <>
+        {children}
+        {access.previewing && access.role && (
+          <div className="fixed bottom-4 left-1/2 z-[200] -translate-x-1/2">
+            <PreviewBanner role={access.role} compact />
+          </div>
+        )}
+      </>
+    );
   }
 
   return (
@@ -374,7 +477,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         className="hidden lg:block shrink-0 transition-all duration-300 h-screen sticky top-0 z-20"
         style={{ width: collapsed ? "72px" : "260px" }}
       >
-        <Sidebar collapsed={collapsed} />
+        <Sidebar collapsed={collapsed} access={access} />
       </div>
 
       {/* Mobile Drawer */}
@@ -382,7 +485,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <>
           <div className="lg:hidden fixed inset-0 bg-slate-900/40 z-30" onClick={() => setSidebarOpen(false)} />
           <div className="lg:hidden fixed inset-y-0 left-0 z-40">
-            <Sidebar collapsed={false} onClose={() => setSidebarOpen(false)} />
+            <Sidebar collapsed={false} onClose={() => setSidebarOpen(false)} access={access} />
           </div>
         </>
       )}
@@ -397,7 +500,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         
         {/* The main tag wraps the page content */}
         <main className="flex-1 p-4 md:p-8">
-          {children}
+          {access.previewing && access.role && (
+            <div className="mb-5">
+              <PreviewBanner role={access.role} />
+            </div>
+          )}
+          {denied ? <NoAccess access={access} pathname={pathname} /> : children}
         </main>
       </div>
     </div>

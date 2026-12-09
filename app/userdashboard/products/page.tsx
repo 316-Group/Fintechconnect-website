@@ -34,6 +34,9 @@ import PlatformConfigurationForm, {
 import TeamsForm, { type TeamsFormData } from "./teamsform";
 import { getPath } from "@/utils/helper";
 import StudioLoadingScreen from "./StudioLoadingScreen";
+import ProjectGridCard, { useFilePreviewUrl } from "./ProjectGridCard";
+import { useMyAccess } from "../team/access-store";
+import { canEdit } from "@/lib/permissions";
 import { forgetStudioProject, rememberActiveProject, studioUrlFor } from "./projectstorage";
 import {
   generateProjectId,
@@ -172,23 +175,6 @@ function BuildOptionsView({
 
 /* ------------------------------- Helpers -------------------------------- */
 
-/** Creates a fresh object URL for the given File and revokes it on cleanup. */
-function useFilePreviewUrl(file: File | null | undefined) {
-  const [url, setUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!file) {
-      setUrl(null);
-      return;
-    }
-    const nextUrl = URL.createObjectURL(file);
-    setUrl(nextUrl);
-    return () => URL.revokeObjectURL(nextUrl);
-  }, [file]);
-
-  return url;
-}
-
 function formatSavedAt(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -203,10 +189,11 @@ function ProjectCard({
   onDelete,
 }: {
   project: Project;
-  onEdit: () => void;
+  /** Left out when the viewer's role can't change projects (View Only). */
+  onEdit?: () => void;
   onOpen: () => void;
   onContinueBuilding: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 }) {
   const archetype = archetypes.find(
     (item) => item.id === project.details.archetypeId,
@@ -247,13 +234,15 @@ function ProjectCard({
       </div>
 
       <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-        <button
-          type="button"
-          onClick={onEdit}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
-        >
-          <Pencil className="w-3 h-3" /> Edit details
-        </button>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+          >
+            <Pencil className="w-3 h-3" /> Edit details
+          </button>
+        )}
         <button
           type="button"
           onClick={onOpen}
@@ -270,15 +259,17 @@ function ProjectCard({
             <Hammer className="w-3 h-3" /> Continue building
           </button>
         )}
-        <button
-          type="button"
-          onClick={onDelete}
-          title="Delete project"
-          aria-label={`Delete ${project.details.projectName || "Untitled Project"}`}
-          className="grid h-[30px] w-[30px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-400 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            title="Delete project"
+            aria-label={`Delete ${project.details.projectName || "Untitled Project"}`}
+            className="grid h-[30px] w-[30px] place-items-center rounded-lg border border-slate-200 bg-white text-slate-400 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -355,6 +346,10 @@ function DeleteProjectDialog({
 
 /* ------------------------------- Main Page -------------------------------- */
 
+type ProjectLayout = "grid" | "list";
+/** Remembers the grid/list choice in this browser. */
+const LAYOUT_STORAGE_KEY = "fintechconnect:userdashboard:projectsLayout";
+
 export default function MyProductsPage() {
   const router = useRouter();
   // 'list' = default, 'options' = build options,
@@ -382,6 +377,31 @@ export default function MyProductsPage() {
   /** The project waiting for delete confirmation. */
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [layout, setLayout] = useState<ProjectLayout>("grid");
+  // View Only roles see the projects without the controls that change them (spec §7).
+  const access = useMyAccess();
+  const canCreate = access.can("create-products");
+  const canChange = canEdit(access.level("my-products"));
+
+  const chooseLayout = (next: ProjectLayout) => {
+    setLayout(next);
+    try {
+      window.localStorage.setItem(LAYOUT_STORAGE_KEY, next);
+    } catch {
+      /* storage blocked: the choice lasts for this visit */
+    }
+  };
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(LAYOUT_STORAGE_KEY) === "list") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setLayout("list");
+      }
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -574,12 +594,18 @@ export default function MyProductsPage() {
               <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">Projects & Deployments</h1>
               <p className="text-sm text-slate-500 mt-1">Orchestrate and deploy your institutional BaaS modules, custom virtual cards, and payment pipelines.</p>
             </div>
-            <button
-              onClick={handleStartNew}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors shrink-0"
-            >
-              <Plus className="w-4 h-4" /> New Project
-            </button>
+            {canCreate ? (
+              <button
+                onClick={handleStartNew}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors shrink-0"
+              >
+                <Plus className="w-4 h-4" /> New Project
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 sm:self-auto">
+                View only
+              </span>
+            )}
           </div>
 
           {/* Tabs & Filters */}
@@ -607,11 +633,25 @@ export default function MyProductsPage() {
               <button className="flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-md px-2.5 py-1.5 shadow-sm">
                 Sort: <span className="font-semibold text-slate-900">Last edited</span> <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
-              <div className="flex items-center bg-white border border-slate-200 rounded-md shadow-sm overflow-hidden">
-                <button className="p-1.5 bg-slate-50 text-blue-600 border-r border-slate-200">
+              <div role="group" aria-label="Layout" className="flex items-center bg-white border border-slate-200 rounded-md shadow-sm overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => chooseLayout("grid")}
+                  aria-pressed={layout === "grid"}
+                  title="Grid view"
+                  aria-label="Grid view"
+                  className={`p-1.5 border-r border-slate-200 transition-colors ${layout === "grid" ? "bg-slate-50 text-blue-600" : "text-slate-400 hover:text-slate-600"}`}
+                >
                   <LayoutGrid className="w-4 h-4" />
                 </button>
-                <button className="p-1.5 text-slate-400 hover:text-slate-600">
+                <button
+                  type="button"
+                  onClick={() => chooseLayout("list")}
+                  aria-pressed={layout === "list"}
+                  title="List view"
+                  aria-label="List view"
+                  className={`p-1.5 transition-colors ${layout === "list" ? "bg-slate-50 text-blue-600" : "text-slate-400 hover:text-slate-600"}`}
+                >
                   <Menu className="w-4 h-4" />
                 </button>
               </div>
@@ -619,16 +659,28 @@ export default function MyProductsPage() {
           </div>
 
           {/* Project List OR Empty State */}
-          {projects.length > 0 ? (
+          {projects.length > 0 && layout === "grid" ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {projects.map((project) => (
+                <ProjectGridCard
+                  key={project.id}
+                  project={project}
+                  // A project with a saved app build opens in the Studio; otherwise its setup.
+                  onOpen={() => (project.studioSavedAt ? handleContinueBuilding(project.id) : handleOpenProject(project.id))}
+                  onDelete={canChange ? () => setPendingDeleteId(project.id) : undefined}
+                />
+              ))}
+            </div>
+          ) : projects.length > 0 ? (
             <div className="space-y-3">
               {projects.map((project) => (
                 <ProjectCard
                   key={project.id}
                   project={project}
-                  onEdit={() => handleEditProject(project.id)}
+                  onEdit={canChange ? () => handleEditProject(project.id) : undefined}
                   onOpen={() => handleOpenProject(project.id)}
                   onContinueBuilding={() => handleContinueBuilding(project.id)}
-                  onDelete={() => setPendingDeleteId(project.id)}
+                  onDelete={canChange ? () => setPendingDeleteId(project.id) : undefined}
                 />
               ))}
             </div>
@@ -649,12 +701,14 @@ export default function MyProductsPage() {
               </p>
 
               <div className="flex items-center gap-3 mt-8">
-                <button
-                  onClick={handleStartNew}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors"
-                >
-                  <Sparkles className="w-4 h-4" /> Create Your First Project
-                </button>
+                {canCreate && (
+                  <button
+                    onClick={handleStartNew}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4" /> Create Your First Project
+                  </button>
+                )}
                 <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-semibold shadow-sm transition-colors">
                   <BookOpen className="w-4 h-4 text-slate-400" /> Read Quickstart Guide
                 </button>

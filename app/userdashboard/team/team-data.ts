@@ -1,8 +1,9 @@
 import { Building2, ClipboardCheck, Landmark, Palette, Server, ShieldCheck, type LucideIcon } from "lucide-react";
+import type { MemberStatus, RoleId } from "@/lib/permissions";
+
+export type { MemberStatus, RoleId };
 
 /* Roles a team member can hold, and the sample team shown before anything is saved. */
-
-export type RoleId = "moderator" | "project-admin" | "banking-architect" | "studio-designer" | "infrastructure-engineer" | "compliance-auditor";
 
 export type Role = {
   id: RoleId;
@@ -73,8 +74,6 @@ export const ROLES: Role[] = [
 export function findRole(id: RoleId): Role {
   return ROLES.find((role) => role.id === id) ?? ROLES[ROLES.length - 1];
 }
-
-export type MemberStatus = "active" | "invited" | "suspended";
 
 export const STATUSES: { id: MemberStatus; label: string }[] = [
   { id: "active", label: "Active" },

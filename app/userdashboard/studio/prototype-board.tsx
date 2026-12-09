@@ -3,8 +3,7 @@
 import React from 'react';
 import { CornerUpLeft, Play, Plus, RotateCcw } from 'lucide-react';
 import { BottomDockTabBar, TAB_TO_PAGE, type PageId, type TabId } from './phone-cards';
-import { StudioTemplateLookContext, useStudioTemplateTheme } from './template-module';
-import { TemplateNavBar } from '../templates/template-render';
+import { StudioTemplateLookContext, StudioTemplateNavBar, useStudioTemplateTheme } from './template-module';
 import { colorOf, fillOf } from '../templates/template-theme';
 import { deviceDimensions, type DeviceType } from './topbar';
 import { findElementById } from './edit-context';
@@ -93,7 +92,7 @@ export function PhoneScreen({
       </div>
       {template?.nav && templateTheme ? (
         !(template.nav.hideOn ?? []).includes(pageId) && (
-          <TemplateNavBar
+          <StudioTemplateNavBar
             nav={template.nav}
             pageId={pageId}
             theme={templateTheme}

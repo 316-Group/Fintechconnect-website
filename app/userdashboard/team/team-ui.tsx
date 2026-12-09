@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, Lock, UserRound, X } from "lucide-react";
 import { AVATAR_COLORS, ROLES, findRole, initials, type Member, type MemberStatus, type RoleId } from "./team-data";
 
 /* Small pieces shared by the team table and its side panels. */
@@ -98,21 +98,31 @@ export function DrawerHeader({ title, subtitle, onClose }: { title: string; subt
   );
 }
 
-/** A role dropdown that shows each role's icon. */
+/**
+ * A role dropdown that shows each role's icon. With no value it asks for a role (an invitation
+ * needs one picked on purpose); roles outside `allowed` are shown but can't be picked.
+ */
 export function RolePicker({
   value,
   onChange,
   id,
   autoOpen = false,
+  allowed,
+  invalid = false,
+  describedBy,
 }: {
-  value: RoleId;
+  value: RoleId | null;
   onChange: (role: RoleId) => void;
   id?: string;
   autoOpen?: boolean;
+  allowed?: RoleId[];
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const [open, setOpen] = useState(autoOpen);
   const rootRef = useRef<HTMLDivElement>(null);
-  const role = findRole(value);
+  const role = value ? findRole(value) : null;
+  const RoleIcon = role?.icon ?? UserRound;
 
   useEffect(() => {
     if (!open) return;
@@ -141,33 +151,43 @@ export function RolePicker({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-describedby={describedBy}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-10 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left text-[13px] text-slate-800 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+        className={`flex h-10 w-full items-center gap-2 rounded-lg border bg-white px-3 text-left text-[13px] focus:outline-none focus:ring-2 ${
+          invalid ? "border-rose-300 focus:ring-rose-500/20" : "border-slate-200 focus:border-blue-400 focus:ring-blue-500/20"
+        } ${role ? "text-slate-800" : "text-slate-400"}`}
       >
-        <role.icon className="h-4 w-4 shrink-0 text-[#0040DF]" />
-        <span className="flex-1 truncate">{role.name}</span>
+        <RoleIcon className={`h-4 w-4 shrink-0 ${role ? "text-[#0040DF]" : "text-slate-400"}`} />
+        <span className="flex-1 truncate">{role?.name ?? "Select a role"}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <ul role="listbox" aria-label="Project role" className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-          {ROLES.map((r) => (
-            <li key={r.id}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={r.id === value}
-                onClick={() => {
-                  onChange(r.id);
-                  setOpen(false);
-                }}
-                className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] hover:bg-[#F1F3FD] ${r.id === value ? "font-semibold text-[#0040DF]" : "text-slate-700"}`}
-              >
-                <r.icon className="h-3.5 w-3.5 shrink-0 text-[#0040DF]" />
-                <span className="flex-1">{r.name}</span>
-                {r.id === value && <Check className="h-3.5 w-3.5 shrink-0" />}
-              </button>
-            </li>
-          ))}
+          {ROLES.map((r) => {
+            const blocked = !!allowed && !allowed.includes(r.id);
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={r.id === value}
+                  aria-disabled={blocked || undefined}
+                  disabled={blocked}
+                  title={blocked ? "Your role can't assign this role." : undefined}
+                  onClick={() => {
+                    onChange(r.id);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] hover:bg-[#F1F3FD] disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent ${r.id === value ? "font-semibold text-[#0040DF]" : "text-slate-700"}`}
+                >
+                  <r.icon className={`h-3.5 w-3.5 shrink-0 ${blocked ? "text-slate-300" : "text-[#0040DF]"}`} />
+                  <span className="flex-1">{r.name}</span>
+                  {r.id === value && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  {blocked && <Lock className="h-3 w-3 shrink-0" />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

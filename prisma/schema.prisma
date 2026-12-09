@@ -24,18 +24,22 @@ model Booking {
 }
 
 model User {
-  id                        String    @id @default(cuid())
+  id                        String                @id @default(cuid())
   fullName                  String
-  email                     String    @unique
+  email                     String                @unique
   passwordHash              String
   emailVerifiedAt           DateTime?
   verificationCodeHash      String?
   verificationCodeExpiresAt DateTime?
-  createdAt                 DateTime  @default(now())
-  updatedAt                 DateTime  @updatedAt
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
   sessions                  Session[]
   onboardingProfile         OnboardingProfile?
   dashboardFormData         DashboardFormData?
+  workspacesCreated         Workspace[]           @relation("WorkspaceCreator")
+  memberships               WorkspaceMembership[] @relation("MembershipUser")
+  membersInvited            WorkspaceMembership[] @relation("MembershipInviter")
+  invitationsSent           WorkspaceInvitation[]
 }
 
 model Session {
@@ -73,4 +77,129 @@ model DashboardFormData {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
   user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/**
+ * ───────────────────────── Team roles & permissions ─────────────────────────
+ * The rules (which role sees and does what) live in lib/permissions.ts, so they're versioned
+ * with the code. The database holds only each workspace's people and choices: who has which
+ * role, open invitations, sections a Moderator has tightened for a role, and the audit trail.
+ */
+
+/// The six team roles (spec §2). Each membership has exactly one.
+enum TeamRole {
+  MODERATOR
+  PROJECT_ADMIN
+  BANKING_ARCHITECT
+  STUDIO_DESIGNER
+  INFRASTRUCTURE_ENGINEER
+  COMPLIANCE_AUDITOR
+}
+
+/// Spec §3, from least to most access.
+enum AccessLevel {
+  NONE
+  RESTRICTED
+  VIEW
+  MANAGE
+  FULL
+}
+
+/// An invited person is an open WorkspaceInvitation until they accept, then a membership.
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+/// An organisation's workspace. Roles and permission changes always belong to one.
+model Workspace {
+  id              String                @id @default(cuid())
+  name            String
+  createdById     String
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  createdBy       User                  @relation("WorkspaceCreator", fields: [createdById], references: [id])
+  memberships     WorkspaceMembership[]
+  invitations     WorkspaceInvitation[]
+  accessOverrides RoleAccessOverride[]
+  auditEntries    AuditLogEntry[]
+
+  @@index([createdById])
+}
+
+/// A person's place in a workspace: one primary role (spec §10A).
+model WorkspaceMembership {
+  id          String           @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        TeamRole
+  status      MembershipStatus @default(ACTIVE)
+  invitedById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User             @relation("MembershipUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy   User?            @relation("MembershipInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@index([workspaceId, role, status])
+}
+
+/// An invitation to join a workspace with a role picked on purpose (spec §10E). Only the
+/// token's hash is stored; the link in the email carries the token itself.
+model WorkspaceInvitation {
+  id          String    @id @default(cuid())
+  workspaceId String
+  email       String
+  role        TeamRole
+  message     String?
+  tokenHash   String    @unique
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy   User      @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, email])
+  @@index([expiresAt])
+}
+
+/// A section a Moderator has tightened for a role in this workspace. Only levels at or
+/// below the spec's level are accepted (checked in lib/permissions.ts before saving).
+model RoleAccessOverride {
+  id          String      @id @default(cuid())
+  workspaceId String
+  role        TeamRole
+  /// A SectionId from lib/permissions.ts, e.g. "customers".
+  section     String
+  level       AccessLevel
+  updatedById String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, role, section])
+}
+
+/// Who changed what, append-only: a database trigger (see the migration) refuses updates and
+/// deletes, so nobody can alter the record through the app (spec §10C). The actor's name is
+/// copied in so the entry still reads right after they leave.
+model AuditLogEntry {
+  id          String    @id @default(cuid())
+  workspaceId String
+  actorId     String?
+  actorName   String
+  /// e.g. "member.invited", "member.role_changed", "permission.changed".
+  action      String
+  targetType  String
+  targetId    String?
+  details     Json?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, action])
 }
