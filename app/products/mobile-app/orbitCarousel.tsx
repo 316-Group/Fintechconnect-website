@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   motion,
   AnimatePresence,
@@ -51,12 +51,22 @@ function useWindowSize() {
 // ==========================================
 // MAIN TIMELINE COMPONENT
 // ==========================================
-export default function VideoSequence() {
+export default function VideoSequence({
+  onLoopStart,
+}: {
+  /** Called each time the sequence starts a run (e.g. to restart its music). */
+  onLoopStart?: () => void;
+} = {}) {
   const [scene, setScene] = useState(0);
-  const [loopCount, setLoopCount] = useState(0); 
+  const [loopCount, setLoopCount] = useState(0);
   const MAX_LOOPS = 5;
+  const onLoopStartRef = useRef(onLoopStart);
+  useEffect(() => {
+    onLoopStartRef.current = onLoopStart;
+  });
 
   useEffect(() => {
+    onLoopStartRef.current?.();
     // 🔧 Timeline Updated to include Scene 4 (Split Banner)
     const scene0Duration = 2500;  
     const scene1Duration = 4500;  

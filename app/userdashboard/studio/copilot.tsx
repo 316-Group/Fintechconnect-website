@@ -15,7 +15,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  AlertTriangle, ArrowUp, Check, ImagePlus, Loader2, PanelLeftClose, Sparkles, Square, SquarePen, Undo2, X,
+  AlertTriangle, ArrowUp, Check, ImagePlus, Loader2, MousePointer2, PanelLeftClose, Sparkles, Square, SquarePen, Undo2, X,
 } from 'lucide-react';
 import { getPath, keySetupHint } from '@/utils/helper';
 import {
@@ -467,12 +467,15 @@ const SUGGESTIONS = [
 ];
 
 export function CopilotPanel({
-  session, host, screenName, onCollapse,
+  session, host, screenName, selection, onClearSelection, onCollapse,
 }: {
   session: CopilotSession;
   host: CopilotHost;
   /** The open screen's name, for the empty state. */
   screenName: string;
+  /** The name of the component or layer picked on the phone, which a request like "make it blue" acts on. */
+  selection?: string | null;
+  onClearSelection?: () => void;
   onCollapse: () => void;
 }) {
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
@@ -734,6 +737,29 @@ export function CopilotPanel({
         <div className={`rounded-xl border bg-white shadow-sm transition focus-within:border-[#0040DF] ${
           dropping ? 'border-dashed border-[#0040DF] ring-2 ring-[#0040DF]/15' : 'border-slate-200'
         }`}>
+          {selection && (
+            <div className="px-2 pt-2">
+              <span
+                title={`Requests apply to ${selection} unless you name something else`}
+                className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-md bg-[#E3E8FA] pl-2 pr-1 text-[11px] font-medium text-[#0040DF]"
+              >
+                <MousePointer2 className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="sr-only">Selected:</span>
+                <span className="truncate">{selection}</span>
+                {onClearSelection && (
+                  <button
+                    type="button"
+                    aria-label={`Deselect ${selection}`}
+                    title="Deselect"
+                    onClick={() => { onClearSelection(); inputRef.current?.focus(); }}
+                    className="grid h-4 w-4 shrink-0 place-items-center rounded text-[#0040DF]/70 hover:bg-white hover:text-[#0040DF]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </span>
+            </div>
+          )}
           {(attachments.length > 0 || preparing > 0) && (
             <div className="flex flex-wrap gap-2 px-3 pt-2.5">
               {attachments.map((attachment) => (
@@ -784,7 +810,9 @@ export function CopilotPanel({
             }}
             placeholder={attachments.length
               ? 'What should the Copilot take from the image?'
-              : 'Ask the Copilot to build or change something…'}
+              : selection
+                ? `What should change about ${selection}?`
+                : 'Ask the Copilot to build or change something…'}
             aria-label="Prompt for the AI Copilot"
             className="block max-h-40 w-full resize-none bg-transparent px-3 pt-2.5 text-[12px] leading-relaxed text-slate-800 outline-none placeholder:text-slate-400"
           />

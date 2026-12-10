@@ -38,7 +38,7 @@ export default function FooterSection() {
     Legal: [
       { name: 'Privacy Policy', href: '/privacy/' },
       { name: 'Cookie policy', href: '/cookies/' },
-      { name: 'Terms & Conditions', href: '/terms/' },
+      { name: 'Terms of Service', href: '/terms/' },
     ],
   };
 

@@ -8616,7 +8616,7 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
         appearance: isDark ? 'dark' : 'light',
         buttonShape: buttonRadius,
       },
-      selected: selectedId && ids.includes(selectedId) ? selectedId : null,
+      selected: !selectedWorkspaceShapeId && selectedId && ids.includes(selectedId) ? selectedId : null,
       components: ids.filter((id) => !canvasInsertTypeForId(id)).map((id) => copilotDescribeComponent(id, rects.get(id))),
       layers: ids.filter((id) => canvasInsertTypeForId(id)).map((id) => copilotDescribeLayer(id, rects.get(id))),
     };
@@ -9016,6 +9016,15 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
       restoreDesign: (snapshot) => applyDesign(JSON.parse(snapshot) as StudioDesign),
     };
   });
+  // What the Copilot's prompt box shows as picked: a component or layer in the phone (canvas
+  // shapes outside the phone aren't on the screen the Copilot edits).
+  const copilotSelection = (() => {
+    if (selectedWorkspaceShapeId || !selectedId || !currentModules.includes(selectedId)) return null;
+    const type = canvasInsertTypeForId(selectedId);
+    const box = boxes[selectedId] ?? {};
+    if (!type) return moduleFor(selectedId)?.title ?? 'Component';
+    return box.name?.trim() || layerName(type, box);
+  })();
   const [copilotHost] = useState<CopilotHost>(() => ({
     screenState: () => copilotImplRef.current!.screenState(),
     runTool: (name, input) => copilotImplRef.current!.runTool(name, input),
@@ -9187,6 +9196,8 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
               session={copilotSession}
               host={copilotHost}
               screenName={currentPageLabel}
+              selection={copilotSelection}
+              onClearSelection={() => handleSelectModule(null)}
               onCollapse={() => setLeftPanelCollapsed(true)}
             />
           ) : leftView === 'plugins' ? (

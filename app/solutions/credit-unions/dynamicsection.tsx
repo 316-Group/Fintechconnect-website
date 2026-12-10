@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-//import { Globe } from "@/components/ui/globe";
+import { Globe } from "@/components/ui/globe";
 
 export default function DynamicSection() {
   const [isVisible, setIsVisible] = useState(false);
@@ -46,7 +46,7 @@ export default function DynamicSection() {
         }`}
         style={{ transitionDelay: '400ms' }}
       >
-        {/* <Globe className="w-full h-full" /> */}
+        <Globe className="w-full h-full" />
       </div>
 
       {/* CONTENT INNER WRAPPER */}
