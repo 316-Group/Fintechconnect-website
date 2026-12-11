@@ -175,19 +175,32 @@ export type FeaturedUpdate = {
 
 export const FEATURED: FeaturedUpdate[] = [
   {
-    id: "featured-project-builder",
-    title: "Project Builder",
-    description: "Discover the latest feature releases, improvements, and updates on web, desktop and mobile apps.",
-    updateId: "project-builder",
-    art: "diagram",
+    id: "featured-ai-co-creator",
+    title: "AI Co-Creator",
+    description:
+      "Turn your fintech ideas into reality with our AI Co-Creator. Describe your vision, define your platform requirements, and let AI help you generate tailored fintech experiences faster.",
+    updateId: "ai-co-creator",
+    art: "image",
+    image: "/productupdates/aicopilot.png",
+    icon: Sparkles,
   },
   {
     id: "featured-templates",
     title: "What’s new",
-    description: "Discover the latest feature releases, improvements, and updates on web, desktop and mobile apps.",
+    description:
+      "Explore our growing library of templates, regularly updated with fresh designs and new possibilities to help you bring your fintech ideas to life.",
     art: "image",
-    // TODO: the "White label studio · Build with Templates" artwork, e.g. "/productupdates/templates.png"
     image: "/productupdates/whatsnew.png",
     icon: LayoutTemplate,
+  },
+  {
+    id: "featured-project-builder",
+    title: "Project Builder",
+    description:
+      "Build your fintech projects with the Project Builder. Bring your ideas, platform requirements, and preferred architecture together in one streamlined workspace.",
+    updateId: "project-builder",
+    art: "image",
+    image: "/productupdates/projectbuilderimg.png",
+    icon: Workflow,
   },
 ];
