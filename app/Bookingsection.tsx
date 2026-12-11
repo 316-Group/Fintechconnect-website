@@ -583,7 +583,7 @@ export default function BookingSection() {
                 {/* Marketing Consent Disclaimer */}
                 <p className="text-[10px] text-slate-400 leading-snug pt-2">
                   You may receive marketing communications from <span className="text-[#0066ff]">
-              Fintech Connect & 316 group
+              FintecConnect & 316 group
             </span> including
                   product updates, industry news and events. You can unsubscribe at any time.
                 </p>
@@ -608,7 +608,7 @@ export default function BookingSection() {
 
                 {/* Privacy Policy Disclaimer Footer */}
                 <p className="text-[9px] text-slate-400 text-center pt-2">
-                  Fintech Connect will handle your personal information in accordance with its{" "}
+                  FintecConnect will handle your personal information in accordance with its{" "}
                   <a href="#" className="underline text-slate-500 hover:text-blue-600">
                     Privacy Policy
                   </a>
@@ -783,7 +783,7 @@ export default function BookingSection() {
                   </div>
                   <div>
                     <p className="text-[10px] font-bold text-slate-800">Demo</p>
-                    <p className="text-xs text-slate-500">Fintech Connect</p>
+                    <p className="text-xs text-slate-500">FintecConnect</p>
                   </div>
                 </div>
 

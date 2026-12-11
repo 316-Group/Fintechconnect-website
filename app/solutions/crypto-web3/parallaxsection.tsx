@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Securing digital assets at institutional scale",
     struggleDesc: "Hot wallets are vulnerable to hacks. Cold storage is slow and operationally complex. Most crypto banks lack the institutional-grade custody infrastructure needed to protect billions in client assets.",
     solutionTitle: "Protect billions in client assets — without building custody from scratch.",
-    solutionDesc: "Fintech Connect provides institutional-grade MPC custody with hot/cold storage tiering, HSM key management, and multi-signature approval workflows. Pre-integrated with Fireblocks, BitGo, and Copper — so your crypto bank has the custody infrastructure of a tier-1 institution from day one.",
+    solutionDesc: "FintecConnect provides institutional-grade MPC custody with hot/cold storage tiering, HSM key management, and multi-signature approval workflows. Pre-integrated with Fireblocks, BitGo, and Copper — so your crypto bank has the custody infrastructure of a tier-1 institution from day one.",
     img: "/solutions/insurancecompanies/slide1.png"
   },
   {
@@ -26,7 +26,7 @@ const struggles = [
     struggleTitle: "Fiat on/off ramp friction",
     struggleDesc: "Slow, expensive fiat-to-crypto conversion drives users away. Without seamless fiat rails — bank transfers, card top-ups, instant withdrawals — your crypto bank feels disconnected from the real economy.",
     solutionTitle: "Bridge fiat and crypto — instantly and compliantly.",
-    solutionDesc: "Fintech Connect fiat rails give crypto banks seamless on/off ramp capability via bank transfer, card, and open banking — with instant settlement, competitive FX rates, and automated KYC/AML at every conversion point. Give your users a frictionless experience between the fiat and crypto worlds.",
+    solutionDesc: "FintecConnect fiat rails give crypto banks seamless on/off ramp capability via bank transfer, card, and open banking — with instant settlement, competitive FX rates, and automated KYC/AML at every conversion point. Give your users a frictionless experience between the fiat and crypto worlds.",
     img: "/solutions/creditunions/solution3.png"
   },
   {
@@ -34,7 +34,7 @@ const struggles = [
     struggleTitle: "Fragmented TradFi and DeFi infrastructure",
     struggleDesc: "Stitching together custody providers, KYC vendors, banking rails, card issuers, and DeFi connectors from separate vendors creates integration complexity, compliance gaps, and operational risk.",
     solutionTitle: "One platform. Every module your crypto bank needs.",
-    solutionDesc: "Instead of stitching together custody providers, KYC vendors, banking rails, card issuers, and DeFi connectors from separate vendors, Fintech Connect delivers everything through a single unified API. One contract, one integration, one compliance framework — covering everything from MPC custody to Visa card issuing.",
+    solutionDesc: "Instead of stitching together custody providers, KYC vendors, banking rails, card issuers, and DeFi connectors from separate vendors, FintecConnect delivers everything through a single unified API. One contract, one integration, one compliance framework — covering everything from MPC custody to Visa card issuing.",
     img: "/solutions/creditunions/solution4.png"
   }
 ];
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Crypto & Web3 Banks Struggle With and How Fintech Connect Fixes It
+            What Crypto & Web3 Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Crypto & Web3 Banks Struggle With and How Fintech Connect Fixes It
+            What Crypto & Web3 Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Legacy core systems blocking innovation",
     struggleDesc: "Monolithic cores make it impossible to launch new products quickly. Every change requires months of testing and regulatory sign-off.",
     solutionTitle: "Modernize your core without replacing it",
-    solutionDesc: "Fintech Connect provides production-ready modules for core banking, KYC/AML, payments, card issuing, and fraud monitoring. Go live in weeks with a fully compliant, white-labelled banking platform — with a sandbox to test everything first.",
+    solutionDesc: "FintecConnect provides production-ready modules for core banking, KYC/AML, payments, card issuing, and fraud monitoring. Go live in weeks with a fully compliant, white-labelled banking platform — with a sandbox to test everything first.",
     img: "/solutions/forbanks/solution1.png"
   },
   {
@@ -18,7 +18,7 @@ const struggles = [
     struggleTitle: "Compliance overheads eating margins.",
     struggleDesc: "Maintaining PCI-DSS, AML, and KYC compliance in-house requires dedicated teams and constant re-certification.",
     solutionTitle: "Inherit our certifications and free your team from the compliance treadmill.",
-    solutionDesc: "Every Fintech Connect module ships pre-certified for PCI-DSS, ISO 27001, SOC 2 Type II, and GDPR. Automated AML screening, real-time transaction monitoring, and auto-generated regulatory reports eliminate the need for a dedicated compliance team.",
+    solutionDesc: "Every FintecConnect module ships pre-certified for PCI-DSS, ISO 27001, SOC 2 Type II, and GDPR. Automated AML screening, real-time transaction monitoring, and auto-generated regulatory reports eliminate the need for a dedicated compliance team.",
     img: "/solutions/forbanks/solution2.png"
   },
   {
@@ -26,7 +26,7 @@ const struggles = [
     struggleTitle: "Slow digital onboarding losing customers",
     struggleDesc: "Customers expect instant account opening. Manual KYC processes create friction and drive abandonment.",
     solutionTitle: "Onboard customers in minutes not days or hours, with zero manual intervention or form filling.",
-    solutionDesc: "Fintech Connect's KYC & Onboarding module automates document verification, biometric liveness checks, and AML screening. Customers open accounts in under 3 minutes — reducing abandonment by 62% and eliminating the manual review backlog entirely.",
+    solutionDesc: "FintecConnect's KYC & Onboarding module automates document verification, biometric liveness checks, and AML screening. Customers open accounts in under 3 minutes — reducing abandonment by 62% and eliminating the manual review backlog entirely.",
     img: "/solutions/forbanks/solution3.png"
   },
   {
@@ -34,7 +34,7 @@ const struggles = [
     struggleTitle: "Fragmented vendor landscape",
     struggleDesc: "Managing 10+ separate vendors for payments, cards, KYC, and fraud creates integration debt and operational risk.",
     solutionTitle: "One platform. One contract. One integration. Everything your bank needs.",
-    solutionDesc: "Replace your fragmented vendor stack with a single Fintech Connect integration. Core banking, KYC, payments, card issuing, fraud monitoring, and compliance — all pre-integrated, all under one SLA, and all accessible through a single unified API.",
+    solutionDesc: "Replace your fragmented vendor stack with a single FintecConnect integration. Core banking, KYC, payments, card issuing, fraud monitoring, and compliance — all pre-integrated, all under one SLA, and all accessible through a single unified API.",
     img: "/solutions/forbanks/solution4.png"
   }
 ];
@@ -85,7 +85,7 @@ export default function ParallaxSection() {
         <div className="block lg:hidden w-full">
           {/* Main Mobile Heading */}
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Banks Struggle With and How Fintech Connect Fixes It
+            What Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -163,7 +163,7 @@ export default function ParallaxSection() {
         <div className="hidden lg:block w-full">
           {/* Desktop Main Heading */}
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Banks Struggle With and How Fintech Connect Fixes It
+            What Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed font-semibold">

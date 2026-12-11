@@ -97,7 +97,7 @@ export default function ForCreditUnions() {
           <div className="block md:hidden w-full overflow-hidden rounded-2xl shadow-2xl shadow-slate-300/60 pl-4 pr-0 pt-10 pb-20">
             <img 
               src={getPath("/mobileimage.png")} 
-              alt="Fintech Connect dashboard visualization mobile"
+              alt="FintecConnect dashboard visualization mobile"
               className="w-full h-auto transform scale-128 origin-left" 
             />
           </div>
@@ -105,7 +105,7 @@ export default function ForCreditUnions() {
           {/* DESKTOP ONLY IMAGE */}
           <img 
             src={getPath("/products/wallet/hero.png")} 
-            alt="Fintech Connect dashboard visualization"
+            alt="FintecConnect dashboard visualization"
             className="hidden md:block w-full h-auto md:px-20 md:py-12 md:mb-0 md:object-contain rounded-2xl shadow-2xl shadow-slate-300/60"
           />
         </div>
@@ -126,7 +126,7 @@ export default function ForCreditUnions() {
           {/* Right Column - Paragraph Description */}
           <div className="md:col-span-7">
             <p className="text-slate-800 text-base md:text-2xl leading-relaxed font-normal">
-              Fintech Connect empowers fintech startups to move fast and stay compliant. Our 
+              FintecConnect empowers fintech startups to move fast and stay compliant. Our 
               multi-bank integration lets you offer diverse account types and payment 
               rails globally - without waiting for licenses or building infrastructure 
               from scratch. You keep full control and ownership while we handle the 

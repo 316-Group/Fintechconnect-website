@@ -105,7 +105,7 @@ export default function OnboardingStep5({ initialSelection, onNext, onBack }: On
                 Technical Setup
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-lg">
-                Help us tailor your developer experience. How do you plan to build with Fintech Connect?
+                Help us tailor your developer experience. How do you plan to build with FintecConnect?
               </p>
             </div>
 
@@ -209,7 +209,7 @@ export default function OnboardingStep5({ initialSelection, onNext, onBack }: On
               The Complete Operating System for Financial Institutions
             </h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Fintech Connect provides a complete operating system for Banks, FinTechs, Mobile Money Agents, Insurtech and other financial institutions to build digital offerings, ship products faster and run thier business all from one place.
+              FintecConnect provides a complete operating system for Banks, FinTechs, Mobile Money Agents, Insurtech and other financial institutions to build digital offerings, ship products faster and run thier business all from one place.
             </p>
           </div>
         </div>

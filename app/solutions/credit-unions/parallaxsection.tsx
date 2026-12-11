@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Outdated technology losing younger members",
     struggleDesc: "Members under 40 expect mobile-first banking. Without a modern app and instant payments, credit unions are losing the next generation to neobanks.",
     solutionTitle: "Give your members a modern mobile banking app — without building one from scratch.",
-    solutionDesc: "Fintech Connect's White Label Mobile Banking App gives credit unions a fully branded iOS and Android app with instant payments, savings goals, and loan management. Deploy in 6–8 weeks and retain the next generation of members who expect mobile-first banking.",
+    solutionDesc: "FintecConnect's White Label Mobile Banking App gives credit unions a fully branded iOS and Android app with instant payments, savings goals, and loan management. Deploy in 6–8 weeks and retain the next generation of members who expect mobile-first banking.",
     img: "/solutions/creditunions/solution1.png"
   },
   {
@@ -18,7 +18,7 @@ const struggles = [
     struggleTitle: "Manual loan processing slowing decisions",
     struggleDesc: "Paper-based loan applications and manual credit checks create delays that frustrate members and increase operational costs significantly.",
     solutionTitle: "Automate loan decisions and disburse funds the same day — with AI-powered risk scoring.",
-    solutionDesc: "Fintech Connect's Lending Engine automates the entire loan lifecycle — from application and credit scoring to approval and disbursement. Reduce decision time from 5 days to 4 hours, improve approval rates, and cut default risk by up to 34% with configurable AI risk models.",
+    solutionDesc: "FintecConnect's Lending Engine automates the entire loan lifecycle — from application and credit scoring to approval and disbursement. Reduce decision time from 5 days to 4 hours, improve approval rates, and cut default risk by up to 34% with configurable AI risk models.",
     img: "/solutions/creditunions/solution2.png"
   },
   {
@@ -26,7 +26,7 @@ const struggles = [
     struggleTitle: "Limited treasury and investment tools",
     struggleDesc: "Credit unions lack the treasury management tools to optimise liquidity, manage interest rate risk, and maximise returns for members.",
     solutionTitle: "Optimise liquidity, manage interest rate risk, and maximise member returns — in real time.",
-    solutionDesc: "Fintech Connect's Treasury & Liquidity module gives credit unions institutional-grade treasury tools. Real-time dashboards, AI-powered rebalancing recommendations, and interest rate risk management help you maximise returns on member deposits without the complexity of enterprise treasury systems.",
+    solutionDesc: "FintecConnect's Treasury & Liquidity module gives credit unions institutional-grade treasury tools. Real-time dashboards, AI-powered rebalancing recommendations, and interest rate risk management help you maximise returns on member deposits without the complexity of enterprise treasury systems.",
     img: "/solutions/creditunions/solution3.png"
   },
   {
@@ -34,7 +34,7 @@ const struggles = [
     struggleTitle: "Compliance burden on small teams",
     struggleDesc: "AML, KYC, and regulatory reporting requirements demand significant staff time — resources that credit unions cannot afford to dedicate to compliance alone.",
     solutionTitle: "Free your team from manual compliance work with pre-automated AML and KYC.",
-    solutionDesc: "Fintech Connect's Compliance Suite automates AML screening, KYC verification, and regulatory reporting. Your credit union inherits our FCA, PCI-DSS, and GDPR certifications — eliminating the need for dedicated compliance staff and costly re-certification cycles.",
+    solutionDesc: "FintecConnect's Compliance Suite automates AML screening, KYC verification, and regulatory reporting. Your credit union inherits our FCA, PCI-DSS, and GDPR certifications — eliminating the need for dedicated compliance staff and costly re-certification cycles.",
     img: "/solutions/creditunions/solution4.png"
   }
 ];
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Credit Unions Struggle With and How Fintech Connect Fixes It
+            What Credit Unions Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Credit Unions Struggle With and How Fintech Connect Fixes It
+            What Credit Unions Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

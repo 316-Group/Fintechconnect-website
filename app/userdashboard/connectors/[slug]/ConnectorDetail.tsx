@@ -279,7 +279,7 @@ function SidePanel({
 
       <div className="space-y-3 border-t border-slate-200 pt-4">
         <p className="text-[11px] leading-relaxed text-slate-500">
-          FintechConnect reviews connector listings for compliance, security, and ledger accuracy. {connector.name} is an independent
+          FintecConnect reviews connector listings for compliance, security, and ledger accuracy. {connector.name} is an independent
           financial infrastructure provider and this connection is encrypted via SOC-2 Type II certified mutual TLS.
         </p>
         <button

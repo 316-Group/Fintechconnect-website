@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Fiat banking relationships are nearly impossible to secure",
     struggleDesc: "Most banks refuse to work with crypto exchanges. Without fiat banking rails, your users cannot deposit or withdraw in GBP, EUR, or USD — making your exchange unusable for most retail and institutional traders.",
     solutionTitle: "Fiat banking rails without the 12-month wait.",
-    solutionDesc: "Fintech Connect provides pre-established banking relationships for fiat deposits and withdrawals — so your exchange users can fund their accounts via bank transfer, card, or open banking from day one. No more waiting 12+ months to secure a banking partner willing to work with a crypto exchange.",
+    solutionDesc: "FintecConnect provides pre-established banking relationships for fiat deposits and withdrawals — so your exchange users can fund their accounts via bank transfer, card, or open banking from day one. No more waiting 12+ months to secure a banking partner willing to work with a crypto exchange.",
     img: "/solutions/insurancecompanies/slide1.png"
   },
   {
@@ -26,7 +26,7 @@ const struggles = [
     struggleTitle: "KYC/KYB and regulatory compliance overhead",
     struggleDesc: "Regulators now require full KYC for all exchange users, KYB for institutional clients, FATF Travel Rule compliance, and ongoing transaction monitoring. Building this in-house is a 12+ month project that most exchanges cannot afford.",
     solutionTitle: "Onboard traders compliantly — without slowing them down.",
-    solutionDesc: "Fintech Connect KYC onboards retail traders in under 5 minutes with biometric verification and document checks, while KYB handles institutional clients with full enhanced due diligence and source-of-funds verification. Pre-certified for FATF Travel Rule and MiCA compliance — no in-house compliance build required.",
+    solutionDesc: "FintecConnect KYC onboards retail traders in under 5 minutes with biometric verification and document checks, while KYB handles institutional clients with full enhanced due diligence and source-of-funds verification. Pre-certified for FATF Travel Rule and MiCA compliance — no in-house compliance build required.",
     img: "/solutions/creditunions/solution3.png"
   },
   {
@@ -34,7 +34,7 @@ const struggles = [
     struggleTitle: "Liquidity and market depth management",
     struggleDesc: "A new exchange with thin order books drives users away immediately. Without access to institutional liquidity providers and market-making infrastructure, your exchange cannot compete with established players on spreads or depth.",
     solutionTitle: "Competitive spreads and deep order books from day one.",
-    solutionDesc: "Access institutional liquidity providers and automated market-making infrastructure to ensure competitive spreads and deep order books from launch — without waiting months to build liquidity organically. Fintech Connect liquidity management reduces average spreads by 62% compared to manual market-making approaches.",
+    solutionDesc: "Access institutional liquidity providers and automated market-making infrastructure to ensure competitive spreads and deep order books from launch — without waiting months to build liquidity organically. FintecConnect liquidity management reduces average spreads by 62% compared to manual market-making approaches.",
     img: "/solutions/creditunions/solution4.png"
   }
 ];
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Crypto & Web3 Banks Struggle With and How Fintech Connect Fixes It
+            What Crypto & Web3 Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Crypto & Web3 Banks Struggle With and How Fintech Connect Fixes It
+            What Crypto & Web3 Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

@@ -298,7 +298,7 @@ export function MemberPanel({
           </button>
         </div>
         <p className="mt-2 text-right text-[10px] text-slate-500">
-          {blockers.remove ?? `Removing ${firstName(member.name)} will revoke access to all Fintech Connect workspaces and products immediately.`}
+          {blockers.remove ?? `Removing ${firstName(member.name)} will revoke access to all FintecConnect workspaces and products immediately.`}
         </p>
       </div>
     </Drawer>

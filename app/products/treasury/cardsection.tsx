@@ -80,7 +80,7 @@ export default function CardSection() {
             </h2>
 
             <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-8 max-w-sm font-normal">
-              Fintech Connect is designed for partners who already have trust,
+              FintecConnect is designed for partners who already have trust,
               distribution or payment volume, and want to monetise that access
               under their own brand.
             </p>

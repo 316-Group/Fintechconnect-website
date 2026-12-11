@@ -11,7 +11,7 @@ const features = [
   {
     iconPath: '/icons/cost icon.png', 
     title: 'Cost Efficient',
-    description: 'Avoid the upfront cost of building financial infrastructure from scratch. Fintech Connect operates on a transparent, modular model, you only pay for the modules you use.',
+    description: 'Avoid the upfront cost of building financial infrastructure from scratch. FintecConnect operates on a transparent, modular model, you only pay for the modules you use.',
   },
   {
     iconPath: '/icons/flexible icon.png', 

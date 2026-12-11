@@ -1,0 +1,88 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+
+import { getPath } from '@/utils/helper';
+
+const VIMEO_SRC =
+  'https://player.vimeo.com/video/1254279000?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479';
+/** A 1800px WebP made from "video background.png" (5 MB), so the section loads quickly. */
+const POSTER_SRC = getPath('/products/video-background.webp');
+
+/**
+ * "Watch our video" with a short introduction beside it. The Vimeo player only loads once the
+ * visitor presses play, so the page doesn't download it for everyone.
+ */
+export default function VideoSection() {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <section className="bg-[#EBF1F8] px-4 py-16 sm:px-6 md:py-24 lg:pl-20 lg:pr-14">
+      <div className="mx-auto grid max-w-[1400px] gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-5">
+        <div className="relative aspect-video overflow-hidden rounded-2xl bg-slate-900 lg:aspect-auto lg:min-h-[440px]">
+          {playing ? (
+            <iframe
+              src={`${VIMEO_SRC}&autoplay=1`}
+              title="FintecConnect video"
+              allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media"
+              allowFullScreen
+              className="absolute inset-0 h-full w-full"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPlaying(true)}
+              aria-label="Play the FintecConnect video"
+              className="group absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-5 text-white focus-visible:outline-none sm:gap-7"
+            >
+              <img
+                src={POSTER_SRC}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none"
+              />
+              <span aria-hidden className="absolute inset-0 bg-slate-950/55" />
+              <span className="relative text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+                Watch our video
+              </span>
+              <span
+                aria-hidden
+                className="relative flex size-16 items-center justify-center rounded-full bg-[#5B8DF6] shadow-lg ring-white/70 transition-transform duration-300 group-hover:scale-110 group-focus-visible:ring-4 motion-reduce:transition-none sm:size-20 lg:size-24"
+              >
+                {/* Play triangle, nudged right so it looks centred */}
+                <svg viewBox="0 0 24 24" className="ml-1 size-7 fill-slate-950 sm:size-8 lg:size-9">
+                  <path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z" />
+                </svg>
+              </span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-col justify-center rounded-2xl bg-[#0043E0] p-7 text-white sm:p-9">
+          <h2 className="text-2xl leading-tight tracking-tight sm:text-[28px]">
+            <span className="font-light">Building the infrastructure</span>
+            <br />
+            <span className="font-semibold">behind better financial products</span>
+          </h2>
+          <p className="mt-7 text-sm leading-6 text-white/90">
+            FintecConnect brings together product, engineering, compliance and financial-services expertise to help
+            institutions move from product idea to controlled operation.
+          </p>
+          <p className="mt-4 text-sm leading-6 text-white/90">
+            We work alongside banks, fintechs, payment providers and other financial institutions to configure the right
+            modules, connect the right partners and build the operational foundations required to launch and grow with
+            confidence.
+          </p>
+          <Link
+            href="/contact/"
+            className="mt-9 self-start rounded-md bg-white px-6 py-2.5 text-sm font-semibold text-[#0043E0] transition-colors hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Let’s chat
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}

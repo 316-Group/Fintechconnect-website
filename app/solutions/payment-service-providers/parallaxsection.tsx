@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Low approval rates costing revenue",
     struggleDesc: "Static routing rules and single-acquirer setups result in unnecessary declines. Every declined transaction is lost revenue — for you and your merchants.",
     solutionTitle: "Stop losing revenue to unnecessary declines.",
-    solutionDesc: "Fintech Connect's AI routing engine dynamically selects the optimal acquirer, rail, and currency path for every transaction in under 10ms. Automatic fallback routing, network token uplift, and real-time approval rate monitoring recover revenue that static routing rules leave behind.",
+    solutionDesc: "FintecConnect's AI routing engine dynamically selects the optimal acquirer, rail, and currency path for every transaction in under 10ms. Automatic fallback routing, network token uplift, and real-time approval rate monitoring recover revenue that static routing rules leave behind.",
     img: "/solutions/creditunions/solution1.png"
   },
   {
@@ -26,7 +26,7 @@ const struggles = [
     struggleTitle: "Slow and complex settlement",
     struggleDesc: "Manual reconciliation, T+2 or T+3 settlement cycles, and fragmented ledger systems create cash flow problems for merchants and operational overhead for PSPs.",
     solutionTitle: "Move from T+2 to same-day settlement — automatically.",
-    solutionDesc: "Fintech Connect's settlement engine automates reconciliation, split payouts, and FX conversion across 60+ currencies. Merchants get same-day access to their funds, and PSPs get real-time ledger visibility — eliminating manual reconciliation overhead entirely.",
+    solutionDesc: "FintecConnect's settlement engine automates reconciliation, split payouts, and FX conversion across 60+ currencies. Merchants get same-day access to their funds, and PSPs get real-time ledger visibility — eliminating manual reconciliation overhead entirely.",
     img: "/solutions/creditunions/solution3.png"
   },
   {
@@ -34,7 +34,7 @@ const struggles = [
     struggleTitle: "PCI-DSS compliance overhead",
     struggleDesc: "Achieving and maintaining PCI-DSS Level 1 certification requires dedicated security teams, annual audits, and significant infrastructure investment — before you process a single payment.",
     solutionTitle: "Inherit PCI-DSS Level 1 certification from day one.",
-    solutionDesc: "Skip the 12-month certification process and $400K+ compliance investment. Build on Fintech Connect and inherit our PCI-DSS Level 1 certification, 3DS2 SCA, and network tokenisation infrastructure — fully compliant from the moment you go live.",
+    solutionDesc: "Skip the 12-month certification process and $400K+ compliance investment. Build on FintecConnect and inherit our PCI-DSS Level 1 certification, 3DS2 SCA, and network tokenisation infrastructure — fully compliant from the moment you go live.",
     img: "/solutions/creditunions/solution4.png"
   }
 ];
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What PSPs Struggle With and How Fintech Connect Fixes It
+            What PSPs Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What PSPs Struggle With and How Fintech Connect Fixes It
+            What PSPs Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

@@ -69,7 +69,7 @@ export default function ComplianceSection() {
             Feel protected. <span className="text-blue-600">Stay compliant.</span>
           </h2>
           <p className="text-slate-600 text-base md:text-lg leading-relaxed font-normal max-w-4xl mx-auto">
-            Every module on the Fintech Connect platform is built to the highest security and regulatory
+            Every module on the FintecConnect platform is built to the highest security and regulatory
             standards. Your clients, your regulators, and your board can have full confidence.
           </p>
         </div>

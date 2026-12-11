@@ -179,7 +179,7 @@ export default function TeamPage() {
         <div>
           <h1 className="text-[28px] font-bold leading-tight text-slate-900">Team &amp; Access</h1>
           <p className="mt-1 text-[13px] text-slate-600">
-            Manage your organisation&apos;s members and control what they can access across Fintech Connect.
+            Manage your organisation&apos;s members and control what they can access across FintecConnect.
           </p>
         </div>
         {access.canManageTeam && (

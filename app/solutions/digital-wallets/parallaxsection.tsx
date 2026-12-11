@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Slow and expensive wallet infrastructure build",
     struggleDesc: "Building a production-ready wallet engine — with ledger, FX, card issuing, and compliance — from scratch takes 18+ months and $1M+ in engineering costs. By the time you launch, the market has moved.",
     solutionTitle: "A complete wallet infrastructure — live in weeks.",
-    solutionDesc: "Fintech Connect provides a production-ready wallet engine with multi-currency support, real-time ledger, card issuing, KYC, and fraud protection — all deployable via API in 4–6 weeks. No 18-month build cycles, no $1M+ engineering bills. Just a wallet your customers will love.",
+    solutionDesc: "FintecConnect provides a production-ready wallet engine with multi-currency support, real-time ledger, card issuing, KYC, and fraud protection — all deployable via API in 4–6 weeks. No 18-month build cycles, no $1M+ engineering bills. Just a wallet your customers will love.",
     img: "/solutions/creditunions/solution1.png"
   },
   {
@@ -18,7 +18,7 @@ const struggles = [
     struggleTitle: "KYC friction killing user activation",
     struggleDesc: "Slow, clunky identity verification drives users away at onboarding. Every extra step in the KYC flow costs you activation rate — and customers who drop off rarely come back.",
     solutionTitle: "Onboard users in under 3 minutes — not 3 days.",
-    solutionDesc: "Fintech Connect KYC onboards wallet users in under 3 minutes with biometric liveness detection, document OCR, and AI-powered identity verification. Automated KYC tier management means users unlock higher limits seamlessly — without manual review bottlenecks that kill activation rates.",
+    solutionDesc: "FintecConnect KYC onboards wallet users in under 3 minutes with biometric liveness detection, document OCR, and AI-powered identity verification. Automated KYC tier management means users unlock higher limits seamlessly — without manual review bottlenecks that kill activation rates.",
     img: "/solutions/creditunions/solution2.png"
   },
   {
@@ -34,7 +34,7 @@ const struggles = [
     struggleTitle: "Limited payment methods reducing utility",
     struggleDesc: "Wallets that only support one or two top-up methods lose users to competitors. Without open banking, card top-ups, and bank transfers all working seamlessly, your wallet feels limited — and users churn.",
     solutionTitle: "Every payment method your users expect — in one wallet.",
-    solutionDesc: "Fintech Connect supports open banking top-ups, debit/credit card funding, bank transfers, instant P2P payments, bill payments, and cross-border transfers — all from a single payments API. Give your wallet users the utility of a full bank account, without building the banking infrastructure yourself.",
+    solutionDesc: "FintecConnect supports open banking top-ups, debit/credit card funding, bank transfers, instant P2P payments, bill payments, and cross-border transfers — all from a single payments API. Give your wallet users the utility of a full bank account, without building the banking infrastructure yourself.",
     img: "/solutions/creditunions/solution4.png"
   }
 ];
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Digital Wallet Providers Struggle With and How Fintech Connect Fixes It
+            What Digital Wallet Providers Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Digital Wallet Providers Struggle With and How Fintech Connect Fixes It
+            What Digital Wallet Providers Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

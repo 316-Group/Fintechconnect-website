@@ -497,6 +497,9 @@ html[data-dashboard-theme="dark"] [data-theme-keep] {
   :where(html[data-dashboard-theme="dark"]) .text-\[\#0040DF\]:where(:not([data-theme-keep], [data-theme-keep] *)) { color: #94abd8; }
   :where(html[data-dashboard-theme="dark"]) .hover\:text-\[\#0040DF\]:where(:not([data-theme-keep], [data-theme-keep] *)):hover { color: #94abd8; }
   :where(html[data-dashboard-theme="dark"]) .group:hover .group-hover\:text-\[\#0040DF\]:where(:not([data-theme-keep], [data-theme-keep] *)) { color: #94abd8; }
+  /* Faded brand blue (e.g. the component name before a part in the Copilot's prompt box). */
+  :where(html[data-dashboard-theme="dark"]) .text-\[\#0040DF\]\/70:where(:not([data-theme-keep], [data-theme-keep] *)) { color: color-mix(in oklab, #94abd8 85%, transparent); }
+  :where(html[data-dashboard-theme="dark"]) .text-\[\#0040DF\]\/50:where(:not([data-theme-keep], [data-theme-keep] *)) { color: color-mix(in oklab, #94abd8 65%, transparent); }
 
   /* Brand blue buttons, borders and rings (muted on dashboard pages). */
   :where(html[data-dashboard-theme="dark"]) .bg-\[\#0040DF\]:where(:not([data-theme-keep], [data-theme-keep] *)) { background-color: #4b6aa8; }
@@ -741,7 +744,7 @@ html[data-dashboard-theme="dark"] [data-theme-keep] {
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .text-\[\#0040DF\]:where(:not([data-theme-keep], [data-theme-keep] *)) { color: #7ea6ff; }
   :where(html[data-dashboard-theme="dark"][data-dashboard-area="studio"]) .hover\:text-\[\#0040DF\]:where(:not([data-theme-keep], [data-theme-keep] *)):hover { color: #7ea6ff; }
 
-  /* Black logo lettering and marks (the Fintech Connect wordmark, connector logos). */
+  /* Black logo lettering and marks (the FintecConnect wordmark, connector logos). */
   :where(html[data-dashboard-theme="dark"]) svg [fill="black"]:where(:not([data-theme-keep], [data-theme-keep] *)), :where(html[data-dashboard-theme="dark"]) svg [fill="#111"]:where(:not([data-theme-keep], [data-theme-keep] *)) { fill: #f2f2f2; }
   :where(html[data-dashboard-theme="dark"]) svg [stroke="#111"]:where(:not([data-theme-keep], [data-theme-keep] *)) { stroke: #f2f2f2; }
 }

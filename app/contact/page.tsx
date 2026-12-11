@@ -28,7 +28,7 @@ const RESOURCES: Resource[] = [
   },
   {
     title: "Book a Demo",
-    description: "See how Fintech Connect can power your financial products.",
+    description: "See how FintecConnect can power your financial products.",
     icon: Presentation,
     href: "/book-demo",
   },
@@ -80,7 +80,7 @@ export default function ContactPage() {
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-white/75 md:text-[15px]">
             Whether you&apos;re launching a fintech product, scaling your financial infrastructure, or exploring
-            what&apos;s possible with Fintech Connect, our team is ready to help you move forward.
+            what&apos;s possible with FintecConnect, our team is ready to help you move forward.
           </p>
         </div>
 
@@ -97,7 +97,7 @@ export default function ContactPage() {
               Looking for something else?
             </h2>
             <p className="mt-3 text-sm text-slate-500">
-              Explore resources and ways to connect with Fintech Connect.
+              Explore resources and ways to connect with FintecConnect.
             </p>
           </div>
           <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

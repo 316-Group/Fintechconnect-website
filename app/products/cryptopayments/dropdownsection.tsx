@@ -180,7 +180,7 @@ export default function DropdownSection() {
             </h2>
           </div>
           <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-md font-normal">
-            Fintech Connect adapts to your existing risk infrastructure, proprietary signers, and regulatory compliance perimeters.
+            FintecConnect adapts to your existing risk infrastructure, proprietary signers, and regulatory compliance perimeters.
           </p>
         </div>
 

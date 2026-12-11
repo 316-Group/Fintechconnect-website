@@ -177,7 +177,7 @@ export default function NewPartnersSection() {
 
         {/* DESCRIPTION */}
         <p className="text-slate-600 text-sm sm:text-base md:text-lg leading-relaxed font-normal mb-8 max-w-xl">
-          Fintech Connect ships with pre-built connectors to the world's leading
+          FintecConnect ships with pre-built connectors to the world's leading
           banking, payments, compliance, and crypto infrastructure providers. No
           custom integration work required.
         </p>

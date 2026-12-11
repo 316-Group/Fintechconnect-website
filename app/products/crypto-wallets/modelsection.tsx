@@ -72,7 +72,7 @@ export default function ModelSection() {
             Who holds the keys is a programme decision.
           </h2>
           <p className="text-slate-500 text-sm sm:text-base leading-relaxed font-normal pt-1">
-            Fintech Connect orchestrates wallet records and workflow. The custody arrangement is agreed for each programme and provided through an approved custody profile.
+            FintecConnect orchestrates wallet records and workflow. The custody arrangement is agreed for each programme and provided through an approved custody profile.
           </p>
         </div>
 
@@ -138,7 +138,7 @@ export default function ModelSection() {
                 <div className="bg-slate-50/80 border border-slate-100 rounded-xl p-3.5 space-y-1 transition-colors duration-300 group-hover:border-blue-100">
                   <div className="flex items-center gap-2 text-[12px] font-extrabold text-blue-600">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>What Fintech Connect handles</span>
+                    <span>What FintecConnect handles</span>
                   </div>
                   <p className="text-[13px] text-slate-500 leading-relaxed pl-5">
                     Wallet records, policies, screening checkpoints, approvals, audit trail.

@@ -127,7 +127,7 @@ export default function OnboardingStep6({ onContinue }: OnboardingStep6Props) {
               The Complete Operating System for Financial Institutions
             </h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Fintech Connect provides a complete operating system for Banks,
+              FintecConnect provides a complete operating system for Banks,
               FinTechs, Mobile Money Agents, Insurtech and other financial
               institutions to build digital offerings, ship products faster and
               run thier business all from one place.

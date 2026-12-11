@@ -216,8 +216,8 @@ export default function ComparisonSection() {
             <span className="text-blue-600">in 6 weeks?</span>
           </h2>
           <p className="text-slate-600 text-base md:text-lg leading-relaxed font-normal max-w-6xl mx-auto">
-            Every month you spend building from scratch is a month your competitors are already live. Fintech
-            Connect ships with pre-built connectors to the world's leading banking, payments, compliance,
+            Every month you spend building from scratch is a month your competitors are already live. FintecConnect
+            ships with pre-built connectors to the world's leading banking, payments, compliance,
             and crypto infrastructure providers at in record time and at unbeatable prices
           </p>
         </div>
@@ -306,7 +306,7 @@ export default function ComparisonSection() {
             </div>
           </div>
 
-          {/* CARD 2: BUILDING WITH FINTECH CONNECT (ELEVATED HERO CARD) */}
+          {/* CARD 2: BUILDING WITH FINTECCONNECT (ELEVATED HERO CARD) */}
           <div className="bg-[#0052FF] text-white shadow-2xl z-10 lg:-my-4 overflow-hidden flex flex-col justify-between">
             {/* Header Banner */}
             <div className="bg-[#93C5FD] px-6 py-4 flex items-center justify-center gap-2">
@@ -315,7 +315,7 @@ export default function ComparisonSection() {
                   <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
                 </svg>
                 <span className="text-slate-900 font-extrabold text-lg tracking-tight">
-                  Building with Fintech Connect
+                  Building with FintecConnect
                 </span>
               </div>
             </div>
@@ -384,10 +384,10 @@ export default function ComparisonSection() {
             {/* Body with Chart Progress Bars */}
             <div className="p-6 md:p-8 flex flex-col justify-between flex-grow gap-8">
               <div className="space-y-6 my-auto">
-                {/* Fintech Connect Bar */}
+                {/* FintecConnect Bar */}
                 <div>
                   <div className="flex justify-between items-center text-xs font-semibold text-slate-700 mb-1.5">
-                    <span>Fintech Connect</span>
+                    <span>FintecConnect</span>
                     <span className="font-bold">{currentData.chart.fcTime}</span>
                   </div>
                   <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">

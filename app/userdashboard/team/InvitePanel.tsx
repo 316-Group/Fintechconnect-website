@@ -48,7 +48,7 @@ export function InvitePanel({
     <Drawer label="Invite a team member" onClose={onClose}>
       <DrawerHeader
         title="Invite a team member"
-        subtitle="Give someone access to your Fintech Connect workspace by assigning them a role."
+        subtitle="Give someone access to your FintecConnect workspace by assigning them a role."
         onClose={onClose}
       />
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">

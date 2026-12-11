@@ -119,8 +119,8 @@ export const CONNECTORS: Connector[] = [
     headline:
       "One unified ledger, all payment rails. Keep confirmed Stripe card payments and seller payouts synchronized in your core ledger automatically.",
     paragraphs: [
-      "Connect Stripe to add confirmed card charges, recurring subscriptions, disputes, and marketplace payouts directly into your Fintech Connect multi-currency double-entry ledger. Keep the settlement date, gross volume, net fee splits, and dispute statuses synced in real time.",
-      "Fintech Connect remains the single source of truth for platform balances, virtual accounts, and compliance reporting. If a chargeback or refund occurs in Stripe, it is automatically posted to your reserve sub-ledger without manual reconciliation.",
+      "Connect Stripe to add confirmed card charges, recurring subscriptions, disputes, and marketplace payouts directly into your FintecConnect multi-currency double-entry ledger. Keep the settlement date, gross volume, net fee splits, and dispute statuses synced in real time.",
+      "FintecConnect remains the single source of truth for platform balances, virtual accounts, and compliance reporting. If a chargeback or refund occurs in Stripe, it is automatically posted to your reserve sub-ledger without manual reconciliation.",
     ],
     features: [
       { title: "Card Acquiring & Apple Pay", text: "Process global debit and credit transactions with automated fee deductions and instant settlement notifications.", icon: "card", tone: "blue" },
@@ -180,7 +180,7 @@ export const CONNECTORS: Connector[] = [
     headline: "Verified bank accounts in seconds. Link customer accounts, check balances, and move money over ACH from one ledger.",
     paragraphs: [
       "Connect Plaid to let customers link their external bank accounts through Plaid Link. Account and routing numbers are verified instantly and stored as tokenized funding sources against each KYC profile.",
-      "Every balance check and ACH transfer is written to your Fintech Connect ledger with its return window, so NSF returns and reversals post automatically to the right sub-ledger.",
+      "Every balance check and ACH transfer is written to your FintecConnect ledger with its return window, so NSF returns and reversals post automatically to the right sub-ledger.",
     ],
     features: [
       { title: "Instant Account Verification", text: "Verify account ownership and routing details without micro-deposits using Plaid Auth.", icon: "bank", tone: "blue" },
@@ -299,7 +299,7 @@ export const CONNECTORS: Connector[] = [
     ],
     headline: "Issue cards that spend straight from your ledger. Approve every authorization in real time against live balances.",
     paragraphs: [
-      "Connect Marqeta to issue virtual and physical debit or prepaid cards on top of Fintech Connect accounts. Just-in-Time Funding requests are answered from your ledger, so card balances are never out of sync.",
+      "Connect Marqeta to issue virtual and physical debit or prepaid cards on top of FintecConnect accounts. Just-in-Time Funding requests are answered from your ledger, so card balances are never out of sync.",
       "Spend controls, merchant category limits, and digital wallet tokens are managed from one place, and every authorization, clearing, and reversal is posted automatically.",
     ],
     features: [
@@ -359,8 +359,8 @@ export const CONNECTORS: Connector[] = [
     ],
     headline: "Corporate spend, reconciled as it happens. Bring card expenses and budgets into your ledger automatically.",
     paragraphs: [
-      "Connect Brex to sync employee card transactions, receipts, and budgets into your Fintech Connect ledger. Expenses are categorised and matched to cost centres as they post.",
-      "Issue virtual cards for vendors or new hires straight from Fintech Connect, with limits that follow your approval policies.",
+      "Connect Brex to sync employee card transactions, receipts, and budgets into your FintecConnect ledger. Expenses are categorised and matched to cost centres as they post.",
+      "Issue virtual cards for vendors or new hires straight from FintecConnect, with limits that follow your approval policies.",
     ],
     features: [
       { title: "Expense Sync", text: "Post card transactions with merchant, category, and receipt data.", icon: "ledger", tone: "amber" },
@@ -419,7 +419,7 @@ export const CONNECTORS: Connector[] = [
     ],
     headline: "FDIC-insured accounts behind your brand. Open deposit accounts and move money from the same ledger.",
     paragraphs: [
-      "Connect Unit to open checking and savings accounts at Unit's partner banks for your customers. Account balances, holds, and statements stay mirrored in your Fintech Connect ledger.",
+      "Connect Unit to open checking and savings accounts at Unit's partner banks for your customers. Account balances, holds, and statements stay mirrored in your FintecConnect ledger.",
       "Book transfers, ACH, and wires post automatically, and interest accruals are written to each account daily.",
     ],
     features: [
@@ -479,7 +479,7 @@ export const CONNECTORS: Connector[] = [
     ],
     headline: "Onboard good customers faster. Run KYC, KYB, and fraud checks from one decision engine.",
     paragraphs: [
-      "Connect Alloy to run identity verification and risk decisioning on every application and transaction. Decisions and evidence are attached to the customer's profile in Fintech Connect.",
+      "Connect Alloy to run identity verification and risk decisioning on every application and transaction. Decisions and evidence are attached to the customer's profile in FintecConnect.",
       "Manual review cases open in your compliance queue automatically, and ongoing monitoring alerts are posted to the fraud desk.",
     ],
     features: [

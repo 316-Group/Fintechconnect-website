@@ -12,7 +12,7 @@ import NewCardsSection from './newcardssection';
 import NewBackgroundSection from './newbackgroundsection';
 import NewPlatformSection from './newplatformsection';
 import CanvasSection from './canvassection';
-import OrbitCarousel from './orbitCarousel';
+import VideoSection from './videosection';
 import HeroPhoneScreens from './HeroPhoneScreens';
 
 export default function WhiteLabelHero() {
@@ -110,7 +110,7 @@ export default function WhiteLabelHero() {
       <CanvasSection />
       <BuildSection />
       <NewPlatformSection />
-      <OrbitCarousel />
+      <VideoSection />
       <NewBackgroundSection />
       <HoverSection />
       <BackgroundSection />

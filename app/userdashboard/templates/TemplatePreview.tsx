@@ -426,7 +426,7 @@ export function TemplatePreviewDialog({
             </span>
             <p className="text-xs text-slate-500">
               <span className="font-medium text-slate-800">{doc.pages.length} customer screens</span>
-              {' · '}Fully tokenized with the Fintech Connect Design System
+              {' · '}Fully tokenized with the FintecConnect Design System
             </p>
           </div>
           {/* Shorter labels below 640px, so both buttons fit on one line. */}

@@ -120,7 +120,7 @@ export function readBrief(raw: unknown): ProjectBrief | null {
 
 /* --------------------------------- Prompt --------------------------------- */
 
-const INSTRUCTIONS = `You design the screens of a mobile app in Fintech Connect's White-label Studio, starting from a product brief.
+const INSTRUCTIONS = `You design the screens of a mobile app in FintecConnect's White-label Studio, starting from a product brief.
 
 The Studio builds every screen from a fixed library of ready-made components, listed in the catalogue below. You don't draw anything. For each screen you choose which components appear, from top to bottom, and you rewrite their text and colours so the app reads as this product. The Studio renders the result and the user keeps editing it.
 

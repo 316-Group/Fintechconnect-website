@@ -19,7 +19,7 @@ const categories = [
     title: 'Banking',
     items: [
       { name: 'Commercial & Retail Banks', desc: 'Modernise without replacing your legacy core. Add digital accounts, real-time payments, and card and crypto capabilities  — in weeks.', image: '/cards/commercial.png' },
-      { name: 'Payment Service Providers', desc: 'Utilize Fintech Connect to offer seamless payment solutions.', image: '/cards/PSPs.png' },
+      { name: 'Payment Service Providers', desc: 'Utilize FintecConnect to offer seamless payment solutions.', image: '/cards/PSPs.png' },
       { name: 'Credit Unions', desc: 'Upgrade your member experience on any budget. Modern mobile banking, digital lending, and seamless onboarding — built for community-first institutions.', image: '/cards/creditunions.png' },
       { name: 'Insurance Companies', desc: 'Offer innovative insurance products while maintaining regulatory compliance.', image: '/cards/insurancecompanies.png' },
     ]

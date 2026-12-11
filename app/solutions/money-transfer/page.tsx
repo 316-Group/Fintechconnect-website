@@ -71,7 +71,7 @@ export default function ForPaymentServiceProviders() {
             )}`}
             style={{ transitionDelay: "150ms" }}
           >
-            Fintech Connect gives money transfer operators the cross-border rails, FX engine, compliance
+            FintecConnect gives money transfer operators the cross-border rails, FX engine, compliance
             infrastructure, and payout network to move money globally — fast, cheap, and fully compliant.
           </p>
 
@@ -92,7 +92,7 @@ export default function ForPaymentServiceProviders() {
           <div className="block md:hidden w-full overflow-hidden rounded-2xl shadow-2xl shadow-slate-300/60 pl-4 pr-0 pt-10 pb-20">
             <img
               src={getPath("/solutions/moneytransferhero.png")}
-              alt="Fintech Connect dashboard visualization mobile"
+              alt="FintecConnect dashboard visualization mobile"
               className="w-full h-auto transform scale-128 origin-left"
               loading="eager"
             />
@@ -101,7 +101,7 @@ export default function ForPaymentServiceProviders() {
           {/* Desktop Image */}
           <img
             src={getPath("/solutions/moneytransferhero.png")}
-            alt="Fintech Connect dashboard visualization"
+            alt="FintecConnect dashboard visualization"
             className="hidden md:block w-full max-h-230 mx-auto md:py-0 md:mb-0 md:object-contain rounded-2xl shadow-2xl shadow-slate-300/60"
             loading="eager"
           />
@@ -119,7 +119,7 @@ export default function ForPaymentServiceProviders() {
 
           <div className="md:col-span-7">
             <p className="text-slate-800 text-base md:text-2xl leading-relaxed font-normal">
-              Fintech Connect gives MTOs a modern infrastructure layer — real-time FX, pre-integrated payout
+              FintecConnect gives MTOs a modern infrastructure layer — real-time FX, pre-integrated payout
               networks (including mobile money), automated AML/KYC, and a white-label consumer app — all
               deployable in weeks.
             </p>

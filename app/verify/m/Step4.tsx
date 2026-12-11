@@ -150,7 +150,7 @@ export default function Step4FaceScan({ isSubmitting, onScanComplete }: Step4Pro
 
       <div className="space-y-5 pt-2">
         <div className="text-center">
-          <h2 className="text-sm font-bold text-[#0A63F8]">Fintech Connect</h2>
+          <h2 className="text-sm font-bold text-[#0A63F8]">FintecConnect</h2>
         </div>
 
         <div className="text-center space-y-1">

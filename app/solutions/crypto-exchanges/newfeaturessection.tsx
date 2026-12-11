@@ -5,7 +5,7 @@ const features = [
   {
     iconPath: '/icons/compliance icon.png',
     title: 'Fiat banking rails without the 12-month wait',
-    description: 'Fintech Connect provides pre-established banking relationships for fiat deposits and withdrawals — so your exchange users can fund their accounts via bank transfer, card, or open banking from day one.',
+    description: 'FintecConnect provides pre-established banking relationships for fiat deposits and withdrawals — so your exchange users can fund their accounts via bank transfer, card, or open banking from day one.',
   },
   {
     iconPath: '/icons/flexible icon.png', 
@@ -36,7 +36,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            Crypto exchanges that build on Fintech Connect get the best of both worlds — without building either from scratch.
+            Crypto exchanges that build on FintecConnect get the best of both worlds — without building either from scratch.
           </p>
         </div>
 

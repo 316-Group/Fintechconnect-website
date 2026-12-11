@@ -41,7 +41,7 @@ export default function Step2SelectId({
     <div className="flex-1 flex flex-col justify-between p-6 bg-white text-slate-800">
       <div className="space-y-5 pt-2">
         <div className="text-center">
-          <h2 className="text-sm font-bold text-[#0A63F8]">Fintech Connect</h2>
+          <h2 className="text-sm font-bold text-[#0A63F8]">FintecConnect</h2>
         </div>
 
         <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-slate-400 border-b border-slate-100 pb-2">

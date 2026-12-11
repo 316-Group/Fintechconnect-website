@@ -65,7 +65,7 @@ export default function ForNeobanks() {
             className={`text-slate-600 font-normal text-base md:text-lg mb-8 leading-relaxed md:max-w-[85%] mx-auto ${getAnimatedClass(heroVisible)}`}
             style={{ transitionDelay: '150ms' }}
           >
-           Fintech Connect gives banks a modular, production-ready platform to launch digital products, automate compliance, and serve customers better — without rebuilding your core from scratch.
+           FintecConnect gives banks a modular, production-ready platform to launch digital products, automate compliance, and serve customers better — without rebuilding your core from scratch.
           </p>
           
           {/* 3. Book Demo CTA Button */}
@@ -87,7 +87,7 @@ export default function ForNeobanks() {
           <div className="block md:hidden w-full overflow-hidden rounded-2xl shadow-2xl shadow-slate-300/60 pl-4 pr-0 pt-10 pb-20">
             <img 
               src={getPath("/solutions/.png")} 
-              alt="Fintech Connect dashboard visualization mobile"
+              alt="FintecConnect dashboard visualization mobile"
               className="w-full h-auto transform scale-128 origin-left" 
             />
           </div>
@@ -95,7 +95,7 @@ export default function ForNeobanks() {
           {/* DESKTOP ONLY IMAGE */}
           <img 
             src={getPath("/solutions/neobanks.png")} 
-            alt="Fintech Connect dashboard visualization"
+            alt="FintecConnect dashboard visualization"
             className="hidden md:block w-full max-h-230 mx-auto md:pl-70 md:py-0 md:mb-0 md:object-contain rounded-2xl shadow-2xl shadow-slate-300/60"
 />
         </div>
@@ -117,7 +117,7 @@ export default function ForNeobanks() {
           <div className="md:col-span-7">
             <p className="text-slate-800 text-base md:text-2xl leading-relaxed font-normal">
               Banks face a paradox: legacy infrastructure is too slow to compete, 
-              but rebuilding from scratch takes years and costs millions. Fintech Connect 
+              but rebuilding from scratch takes years and costs millions. FintecConnect 
               solves this by giving your team a modular, API-first platform that layers on 
               top of your existing systems — or replaces them entirely at your own pace.
             </p>

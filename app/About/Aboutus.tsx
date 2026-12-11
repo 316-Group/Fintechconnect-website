@@ -13,7 +13,7 @@ export default function AboutUs() {
             Here to innovate 
           </h1>
           <p className="text-slate-600 text-base md:text-lg leading-relaxed font-normal max-w-xl">
-            Fintech connect is a platform that helps businesses and individuals connect with the right technology solutions to drive growth and success. We are dedicated to providing innovative and tailored solutions that meet the unique needs of our clients across various industries. Our team of experienced professionals is committed to delivering exceptional service and support to help our clients achieve their goals.
+            FintecConnect is a platform that helps businesses and individuals connect with the right technology solutions to drive growth and success. We are dedicated to providing innovative and tailored solutions that meet the unique needs of our clients across various industries. Our team of experienced professionals is committed to delivering exceptional service and support to help our clients achieve their goals.
           </p>
           <div>
             <button className="bg-blue-500 hover:bg-[#43a047] text-white font-semibold px-6 py-3 rounded-full shadow-md hover:shadow-lg transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 focus:outline-none">

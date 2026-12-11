@@ -102,7 +102,7 @@ export default function MarketingHome() {
           </h1>
 
           <p className="text-slate-400 text-sm md:text-base leading-relaxed mb-10 max-w-[650px] font-light">
-            We are infrastructure builders for the financial industry. Fintech Connect by 316 
+            We are infrastructure builders for the financial industry. FintecConnect by 316 
             Group gives banks, fintechs, and financial institutions a modular, production 
             ready platform to design, assemble, and launch regulated financial products in 
             weeks, not years.
@@ -129,7 +129,7 @@ export default function MarketingHome() {
         >
           <img 
             src={getPath("/Group 2085662636.png")} 
-            alt="Fintech Connect dashboard"
+            alt="FintecConnect dashboard"
             className="w-full max-w-[600px] lg:max-w-none h-auto object-contain lg:object-right pointer-events-none"
           />
         </div>

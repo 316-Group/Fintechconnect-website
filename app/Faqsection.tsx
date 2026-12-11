@@ -15,12 +15,12 @@ export default function FAQSection() {
 
   const faqs: FAQItem[] = [
     {
-      question: "What is Fintech Connect and how does it work?",
-      answer: "Fintech Connect is an innovative development platform that enables banks and financial institutions to build and deploy custom applications using prebuilt, production-ready templates. Instead of constructing architecture from scratch, you select your layout, configure your workflows, and launch."
+      question: "What is FintecConnect and how does it work?",
+      answer: "FintecConnect is an innovative development platform that enables banks and financial institutions to build and deploy custom applications using prebuilt, production-ready templates. Instead of constructing architecture from scratch, you select your layout, configure your workflows, and launch."
     },
     {
       question: "How fast can we go live compared to traditional core integration?",
-      answer: "Traditional core banking technology integrations and bank partner setups typically consume 6 to 12 months of development time. Fintech Connect bypasses this bottleneck, allowing financial institutions to move from concept to a live deployment environment in a matter of weeks."
+      answer: "Traditional core banking technology integrations and bank partner setups typically consume 6 to 12 months of development time. FintecConnect bypasses this bottleneck, allowing financial institutions to move from concept to a live deployment environment in a matter of weeks."
     },
     {
       question: "What production modules are available out of the box?",
@@ -28,10 +28,10 @@ export default function FAQSection() {
     },
     {
       question: "Do you provide an environment to test our setups before launching?",
-      answer: "Yes, absolutely. Every Fintech Connect tier includes access to a completely isolated, fully functional sandbox environment. This allows your engineering teams to comprehensively test module APIs, simulate real-world transaction volumes, and validate compliance configurations safely before promoting to live production."
+      answer: "Yes, absolutely. Every FintecConnect tier includes access to a completely isolated, fully functional sandbox environment. This allows your engineering teams to comprehensively test module APIs, simulate real-world transaction volumes, and validate compliance configurations safely before promoting to live production."
     },
     {
-      question: "How does Fintech Connect mitigate compliance risks and upfront costs?",
+      question: "How does FintecConnect mitigate compliance risks and upfront costs?",
       answer: "By utilizing our pre-configured infrastructure templates, you sidestep the massive capital expenditures associated with custom-built core banking stacks. Our components are pre-engineered with compliance frameworks in mind, heavily reducing regulatory friction and safeguarding your deployment against architectural vulnerabilities."
     },
     {
@@ -40,10 +40,10 @@ export default function FAQSection() {
     },
     {
       question: "What security standards and encryption frameworks does the platform use?",
-      answer: "Fintech Connect is built on a bank-grade security matrix. We utilize AES-256 encryption for data at rest, TLS 1.3 protocol architectures for data in transit, and multi-factor authentication layer structures. The code templates undergo rigid static analysis mapping to secure your network perimeter."
+      answer: "FintecConnect is built on a bank-grade security matrix. We utilize AES-256 encryption for data at rest, TLS 1.3 protocol architectures for data in transit, and multi-factor authentication layer structures. The code templates undergo rigid static analysis mapping to secure your network perimeter."
     },
     {
-      question: "Does Fintech Connect support multi-tenant architectures for regional branches?",
+      question: "Does FintecConnect support multi-tenant architectures for regional branches?",
       answer: "Yes, our core structure supports complex multi-tenancy. You can run segregated regional branch programs or unique financial brand subsets under an overarching root administrative directory, maintaining isolated ledger environments while standardizing global workflows."
     },
     {

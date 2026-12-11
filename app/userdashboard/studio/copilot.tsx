@@ -15,7 +15,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  AlertTriangle, ArrowUp, Check, ImagePlus, Loader2, MousePointer2, PanelLeftClose, Sparkles, Square, SquarePen, Undo2, X,
+  AlertTriangle, ArrowUp, Check, ChevronRight, Loader2, MousePointer2, PanelLeftClose, Plus, Sparkles, Square, SquarePen, Undo2, X,
 } from 'lucide-react';
 import { getPath, keySetupHint } from '@/utils/helper';
 import {
@@ -467,7 +467,7 @@ const SUGGESTIONS = [
 ];
 
 export function CopilotPanel({
-  session, host, screenName, selection, onClearSelection, onCollapse,
+  session, host, screenName, selection, selectionPart, onSelectWhole, onClearSelection, onCollapse,
 }: {
   session: CopilotSession;
   host: CopilotHost;
@@ -475,10 +475,16 @@ export function CopilotPanel({
   screenName: string;
   /** The name of the component or layer picked on the phone, which a request like "make it blue" acts on. */
   selection?: string | null;
+  /** A part clicked inside the selected component ("Total balance"), shown after its name. */
+  selectionPart?: string | null;
+  /** Goes from the part back up to the whole component. */
+  onSelectWhole?: () => void;
   onClearSelection?: () => void;
   onCollapse: () => void;
 }) {
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
+  /** What requests act on: the clicked part when there is one, else the component. */
+  const target = selectionPart ? `${selectionPart} in ${selection}` : selection;
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -740,16 +746,36 @@ export function CopilotPanel({
           {selection && (
             <div className="px-2 pt-2">
               <span
-                title={`Requests apply to ${selection} unless you name something else`}
+                title={`Requests apply to ${target} unless you name something else`}
                 className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-md bg-[#E3E8FA] pl-2 pr-1 text-[11px] font-medium text-[#0040DF]"
               >
                 <MousePointer2 className="h-3 w-3 shrink-0" aria-hidden />
                 <span className="sr-only">Selected:</span>
-                <span className="truncate">{selection}</span>
+                {selectionPart ? (
+                  <>
+                    {onSelectWhole ? (
+                      <button
+                        type="button"
+                        title={`Select all of ${selection}`}
+                        onClick={() => { onSelectWhole(); inputRef.current?.focus(); }}
+                        className="min-w-0 max-w-[45%] shrink truncate rounded font-normal text-[#0040DF]/70 hover:text-[#0040DF] hover:underline"
+                      >
+                        {selection}
+                      </button>
+                    ) : (
+                      <span className="min-w-0 max-w-[45%] shrink truncate font-normal text-[#0040DF]/70">{selection}</span>
+                    )}
+                    <ChevronRight className="h-3 w-3 shrink-0 text-[#0040DF]/50" aria-hidden />
+                    <span className="sr-only">, part:</span>
+                    <span className="min-w-0 truncate">{selectionPart}</span>
+                  </>
+                ) : (
+                  <span className="truncate">{selection}</span>
+                )}
                 {onClearSelection && (
                   <button
                     type="button"
-                    aria-label={`Deselect ${selection}`}
+                    aria-label={`Deselect ${target}`}
                     title="Deselect"
                     onClick={() => { onClearSelection(); inputRef.current?.focus(); }}
                     className="grid h-4 w-4 shrink-0 place-items-center rounded text-[#0040DF]/70 hover:bg-white hover:text-[#0040DF]"
@@ -811,7 +837,7 @@ export function CopilotPanel({
             placeholder={attachments.length
               ? 'What should the Copilot take from the image?'
               : selection
-                ? `What should change about ${selection}?`
+                ? `What should change about ${target}?`
                 : 'Ask the Copilot to build or change something…'}
             aria-label="Prompt for the AI Copilot"
             className="block max-h-40 w-full resize-none bg-transparent px-3 pt-2.5 text-[12px] leading-relaxed text-slate-800 outline-none placeholder:text-slate-400"
@@ -828,9 +854,8 @@ export function CopilotPanel({
                 onClick={() => fileRef.current?.click()}
                 className={iconButton}
               >
-                <ImagePlus className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
               </button>
-              <span className="truncate text-[10px] text-slate-400">Enter to send · Shift+Enter for a new line</span>
             </div>
             {state.running ? (
               <button

@@ -125,7 +125,7 @@ export default function ForCreditUnions() {
               time.
             </p>
             <p className="text-slate-700 text-lg md:text-2xl leading-relaxed font-normal">
-              Fintech Connect Core Banking solves fragmented bank integration, high
+              FintecConnect Core Banking solves fragmented bank integration, high
               development overhead, and scaling constraints - letting your
               business go live faster with more competitive financial offerings.
             </p>

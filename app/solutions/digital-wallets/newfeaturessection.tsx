@@ -36,7 +36,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            Fintech Connect gives wallet providers a complete infrastructure layer — so you focus on product, not plumbing.
+            FintecConnect gives wallet providers a complete infrastructure layer — so you focus on product, not plumbing.
           </p>
         </div>
 

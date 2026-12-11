@@ -20,7 +20,7 @@ const features = [
   {
     iconPath: '/icons/compliance icon.png',
     title: 'PCI-DSS Level 1 — inherited, not earned',
-    description: 'Skip the 12-month certification process. Fintech Connect is PCI-DSS Level 1 certified. Build on our infrastructure and inherit our compliance posture from day one — no annual audit required.',
+    description: 'Skip the 12-month certification process. FintecConnect is PCI-DSS Level 1 certified. Build on our infrastructure and inherit our compliance posture from day one — no annual audit required.',
   },
 ];
 
@@ -36,7 +36,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            PSPs that build on Fintech Connect see higher approval rates, lower fraud losses, and faster time to market — without the infrastructure overhead.
+            PSPs that build on FintecConnect see higher approval rates, lower fraud losses, and faster time to market — without the infrastructure overhead.
           </p>
         </div>
 

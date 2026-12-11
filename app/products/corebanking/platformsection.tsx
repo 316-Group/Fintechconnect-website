@@ -48,7 +48,7 @@ const leftCapabilities: LeftCapability[] = [
 const rightFeatures: RightFeature[] = [
   {
     icon: <Users className="w-5 h-5 text-blue-600" />,
-    title: 'Fintech Connect Live Desk',
+    title: 'FintecConnect Live Desk',
     description: 'Personalize high-value client interactions with dedicated multi-currency virtual accounts and automated statements.',
   },
   {

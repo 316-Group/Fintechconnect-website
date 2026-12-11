@@ -100,7 +100,7 @@ export default function WhitepaperSection() {
 
             {/* Description */}
             <p className="text-slate-600 text-base md:text-lg leading-relaxed mb-8 max-w-2xl">
-              A comprehensive 42-page technical document covering Fintech Connect's full security architecture, certification framework, penetration testing results, data residency policies, and incident response procedures.
+              A comprehensive 42-page technical document covering FintecConnect's full security architecture, certification framework, penetration testing results, data residency policies, and incident response procedures.
             </p>
 
             {/* Badges Row */}

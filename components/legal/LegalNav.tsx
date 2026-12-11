@@ -8,11 +8,11 @@ const READ_LINE = 120;
 type NavItem = { id: string; label: string };
 
 /**
- * The legal page's section menu: a sticky list on large screens, a "Jump to section" select on
+ * A legal page's section menu: a sticky list on large screens, a "Jump to section" select on
  * small ones. Clicking an item scrolls the page to that section; the item for the section being
  * read is highlighted as the page scrolls.
  */
-export default function TermsNav({ items }: { items: NavItem[] }) {
+export default function LegalNav({ items, label }: { items: NavItem[]; label: string }) {
   const [active, setActive] = useState(items[0]?.id ?? "");
   const listRef = useRef<HTMLUListElement>(null);
   // While a clicked jump is scrolling, the highlight stays on the clicked item.
@@ -98,7 +98,7 @@ export default function TermsNav({ items }: { items: NavItem[] }) {
       </label>
 
       {/* Large screens */}
-      <nav aria-label="Terms of Service sections" className="hidden lg:block">
+      <nav aria-label={label} className="hidden lg:block">
         <h2 className="text-2xl font-medium text-slate-500">Legal</h2>
         <div className="mt-6 max-h-[calc(100vh-11rem)] overflow-y-auto pr-2 [scrollbar-width:thin]">
           <ul ref={listRef} className="space-y-1">

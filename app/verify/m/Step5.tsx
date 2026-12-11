@@ -172,7 +172,7 @@ export default function Step5Success({
       <div className="space-y-6 pt-2">
         {/* Header */}
         <div className="text-center">
-          <h2 className="text-sm font-bold text-[#0A63F8]">Fintech Connect</h2>
+          <h2 className="text-sm font-bold text-[#0A63F8]">FintecConnect</h2>
         </div>
 
         {isAnalyzing ? (

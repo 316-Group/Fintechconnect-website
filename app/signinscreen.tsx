@@ -182,7 +182,7 @@ const SignInScreen: React.FC = () => {
           {/* Bottom Navigation Links */}
           <div className="text-center space-y-2 text-xs text-slate-600 font-normal">
             <p>
-              New to Fintech Connect?{' '}
+              New to FintecConnect?{' '}
               <Link href="/signup" className="text-blue-600 font-medium hover:underline">
                 Create account
               </Link>
@@ -200,7 +200,7 @@ const SignInScreen: React.FC = () => {
       {/* Footer */}
       <footer className="w-full p-6 text-slate-500 text-xs z-10 flex flex-col sm:flex-row justify-between items-center gap-4 font-light">
         <div className="text-center sm:text-left">
-          &copy; 2024 Fintech Connect. Institutional-grade infrastructure.
+          &copy; 2024 FintecConnect. Institutional-grade infrastructure.
         </div>
         <div className="flex gap-6">
           <a href="#" className="hover:text-blue-600 transition-colors">Terms of Service</a>

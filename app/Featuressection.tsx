@@ -12,7 +12,7 @@ const features = [
   {
     iconPath: '/icons/cost icon.png', 
     title: 'Cost Efficient',
-    description: 'Avoid the upfront cost of building financial infrastructure from scratch. Fintech Connect operates on a transparent, modular model, you only pay for the modules you use.',
+    description: 'Avoid the upfront cost of building financial infrastructure from scratch. FintecConnect operates on a transparent, modular model, you only pay for the modules you use.',
   },
   {
     iconPath: '/icons/flexible icon.png', 
@@ -32,7 +32,7 @@ const features = [
   {
     iconPath: '/icons/regulatory icon.png', 
     title: 'Regulatory Readiness',
-    description: 'Fintech Connect meets the essential regulatory requirements for modular core banking and crypto platforms across multiple jurisdictions. Our infrastructure is built to support EMI, BaaS, and crypto licensing frameworks globally.',
+    description: 'FintecConnect meets the essential regulatory requirements for modular core banking and crypto platforms across multiple jurisdictions. Our infrastructure is built to support EMI, BaaS, and crypto licensing frameworks globally.',
   },
 ];
 
@@ -100,7 +100,7 @@ const FeaturesSection = () => {
             Build from scratch, launch in <span className="text-gray-900 line-through">months</span> <span className="text-blue-600">weeks</span>
           </h2>
           <p className="mt-6 mb-6 md:text-center mx-auto max-w-3xl text-lg md:text-xl text-gray-600">
-            Fintech Connect gives your team a modular, pre-integrated platform of financial building blocks. Pick the modules you need, configure them to your brand, and go live with a fully regulated fintech product
+            FintecConnect gives your team a modular, pre-integrated platform of financial building blocks. Pick the modules you need, configure them to your brand, and go live with a fully regulated fintech product
           </p>
         </div>
 

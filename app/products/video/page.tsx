@@ -90,7 +90,7 @@ export default function VideoPage() {
           {soundOn ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
           {soundOn ? 'Sound on' : 'Sound off'}
         </button>
-        <a href={VIDEO_SRC} download="fintechconnect-video.mp4" className={buttonClass}>
+        <a href={VIDEO_SRC} download="fintecconnect-video.mp4" className={buttonClass}>
           <Download className="size-4" aria-hidden />
           Download video
         </a>

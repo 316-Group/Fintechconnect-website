@@ -19,7 +19,7 @@ const categories = [
     title: 'Banking',
     items: [
       { name: 'Commercial & Retail Banks', desc: 'Modernise without replacing your legacy core. Add digital accounts, real-time payments, and card and crypto capabilities  — in weeks.', image: '/cards/commercial.png' },
-      { name: 'Payment Service Providers', desc: 'Utilize Fintech Connect to offer seamless payment solutions.', image: '/cards/PSPs.png' },
+      { name: 'Payment Service Providers', desc: 'Utilize FintecConnect to offer seamless payment solutions.', image: '/cards/PSPs.png' },
       { name: 'Credit Unions', desc: 'Upgrade your member experience on any budget. Modern mobile banking, digital lending, and seamless onboarding — built for community-first institutions.', image: '/cards/creditunions.png' },
       { name: 'Insurance Companies', desc: 'Offer innovative insurance products while maintaining regulatory compliance.', image: '/cards/insurancecompanies.png' },
     ]
@@ -191,10 +191,10 @@ export default function CarouselSection() {
         
         <div className="pr-6 lg:pr-20">
           <h2 className="md:text-center text-3xl md:text-4xl font-bold mb-4">
-            Fintech Connect powers <span className="text-blue-500">innovators</span>
+            FintecConnect powers <span className="text-blue-500">innovators</span>
           </h2>
           <p className="mt-4 md:mt-6 md:text-center text-slate-400 mb-12 md:mb-16 max-w-3xl mx-auto text-sm md:text-base">
-            Fintech Connect gives your team a modular, pre-integrated platform of financial building blocks. Pick the modules you need, configure them to your brand, and go live with a fully regulated fintech product.
+            FintecConnect gives your team a modular, pre-integrated platform of financial building blocks. Pick the modules you need, configure them to your brand, and go live with a fully regulated fintech product.
           </p>
         </div>
 

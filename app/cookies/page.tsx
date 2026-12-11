@@ -12,7 +12,7 @@ export default function CookiePolicyPage() {
 
     <LegalPageLayout title="Cookie Policy" lastUpdated="June 22, 2026">
       <section>
-        <h2>1. How Fintech Connect Uses Cookies</h2>
+        <h2>1. How FintecConnect Uses Cookies</h2>
         <p>
           We use cookies to ensure our website and app-template builder load securely, quickly, and accurately. Cookies help us keep you logged into your workspace and analyze how users interact with our landing pages.
         </p>

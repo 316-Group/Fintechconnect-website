@@ -36,7 +36,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            Insurance companies that partner with Fintech Connect reduce operational costs, improve policyholder satisfaction, and unlock new revenue streams.
+            Insurance companies that partner with FintecConnect reduce operational costs, improve policyholder satisfaction, and unlock new revenue streams.
           </p>
         </div>
 

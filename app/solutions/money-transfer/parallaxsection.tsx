@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Slow cross-border delivery times",
     struggleDesc: "Correspondent banking chains mean transfers take 1–5 business days. Customers are switching to faster alternatives — and they are not coming back.",
     solutionTitle: "Move money in seconds, not days.",
-    solutionDesc: "Fintech Connect connects MTOs directly to real-time payment rails and mobile money networks — bypassing slow correspondent banking chains. Transfers reach recipients in seconds across 47+ real-time corridors, with automatic fallback routing for 100% delivery confidence.",
+    solutionDesc: "FintecConnect connects MTOs directly to real-time payment rails and mobile money networks — bypassing slow correspondent banking chains. Transfers reach recipients in seconds across 47+ real-time corridors, with automatic fallback routing for 100% delivery confidence.",
     img: "/solutions/creditunions/solution1.png"
   },
   {
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What MTOs Struggle With and How Fintech Connect Fixes It
+            What MTOs Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What MTOs Struggle With and How Fintech Connect Fixes It
+            What MTOs Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

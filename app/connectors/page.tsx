@@ -786,13 +786,13 @@ export default function ConnectorsPage() {
             className={`text-4xl md:text-6xl font-bold tracking-tight mb-8 ${getAnimatedClass(heroVisible)}`}
             style={{ transitionDelay: '0ms' }}
           >
-            Fintech Connect Connectors
+            FintecConnect Connectors
           </h1>
           <p 
             className={`text-lg md:text-xl font-normal max-w-7xl text-white/95 leading-relaxed ${getAnimatedClass(heroVisible)}`}
             style={{ transitionDelay: '150ms' }}
           >
-            Accelerate your financial project launch with proven Fintech Connect partners who bring their expertise, reliability, and security.
+            Accelerate your financial project launch with proven FintecConnect partners who bring their expertise, reliability, and security.
           </p>
         </div>
       </div>

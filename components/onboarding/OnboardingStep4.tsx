@@ -100,7 +100,7 @@ export default function OnboardingStep4({ initialSelections, onNext, onBack }: O
                 Nature of Business & Industry
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-lg">
-                Help us tailor your Fintech Connect experience. Select multiple options that align with your business strategy.
+                Help us tailor your FintecConnect experience. Select multiple options that align with your business strategy.
               </p>
             </div>
 
@@ -234,7 +234,7 @@ export default function OnboardingStep4({ initialSelections, onNext, onBack }: O
               The Complete Operating System for Financial Institutions
             </h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Fintech Connect provides a complete operating system for Banks, FinTechs, Mobile Money Agents, Insurtech and other financial institutions to build digital offerings, ship products faster and run thier business all from one place.
+              FintecConnect provides a complete operating system for Banks, FinTechs, Mobile Money Agents, Insurtech and other financial institutions to build digital offerings, ship products faster and run thier business all from one place.
             </p>
           </div>
         </div>

@@ -8,7 +8,7 @@ const struggles = [
     struggleTitle: "Delayed Time-to-Market",
     struggleDesc: "Building core banking technology and integrating multiple bank partners can take 6-12 months.",
     solutionTitle: "Our Solution",
-    solutionDesc: "Fintech Connect provides production-ready modules for accounts, payments, FX, etc., so you can go live in weeks (with a sandbox to test)."
+    solutionDesc: "FintecConnect provides production-ready modules for accounts, payments, FX, etc., so you can go live in weeks (with a sandbox to test)."
   },
   {
     id: 1,
@@ -79,7 +79,7 @@ export default function ParallaxSection() {
         <div className="block lg:hidden w-full">
           {/* Main Mobile Heading */}
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Fintech Founders Struggle With and How Fintech Connect Fixes It
+            What Fintech Founders Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -117,7 +117,7 @@ export default function ParallaxSection() {
                 <div className="w-full md:w-[45%] h-60 md:h-auto bg-slate-200 relative flex items-start p-6 border-b md:border-b-0 md:border-r border-gray-700 shrink-0 order-1">
                   <img 
                     src={getPath("/frontend.png")} 
-                    alt="Fintech Connect Visual Architecture" 
+                    alt="FintecConnect Visual Architecture" 
                     className="w-full h-full object-contain"
                   />
                 </div>
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         <div className="hidden lg:block w-full">
           {/* Desktop Main Heading */}
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Fintech Founders Struggle With and How Fintech Connect Fixes It
+            What Fintech Founders Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">
@@ -211,7 +211,7 @@ export default function ParallaxSection() {
                 <div className="w-full md:w-[45%] h-60 md:h-auto bg-slate-200 relative flex items-start p-6 border-b md:border-b-0 md:border-r border-gray-700 shrink-0">
                   <img 
                     src={getPath("/frontend.png")} 
-                    alt="Fintech Connect Visual Architecture" 
+                    alt="FintecConnect Visual Architecture" 
                     className="w-full h-full object-contain"
                   />
                 </div>

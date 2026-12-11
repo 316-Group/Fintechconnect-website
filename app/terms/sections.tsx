@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
+
+import type { LegalSection } from "@/components/legal/LegalDocument";
 
 /*
  * FintecConnect Terms of Service, version 1.0 (legal review draft of 10 December 2026).
@@ -10,7 +11,7 @@ export const TERMS_VERSION = "1.0";
 /** Shown in the page header. */
 export const EFFECTIVE_DATE = "December 7, 2026";
 
-export type TermsSection = { id: string; nav: string; title: string; body: ReactNode };
+export type TermsSection = LegalSection;
 
 export const TERMS_SECTIONS: TermsSection[] = [
   {

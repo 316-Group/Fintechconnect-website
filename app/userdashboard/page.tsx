@@ -105,12 +105,12 @@ function WelcomeModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
           {/* ---------------- Left column ---------------- */}
           <div className="flex-[3] p-6 lg:p-8 lg:pr-6">
             <div className="mb-5">
-              <p className="text-[11px] font-semibold text-blue-600 mb-2">Welcome to FintechConnect</p>
+              <p className="text-[11px] font-semibold text-blue-600 mb-2">Welcome to FintecConnect</p>
               <h2 className="text-2xl font-bold text-slate-900 leading-tight">
                 Everything you need to build your financial product.
               </h2>
               <p className="text-[12px] text-slate-600 mt-2 leading-relaxed max-w-2xl">
-                Fintech Connect brings financial infrastructure, product architecture, and customer-facing experiences together in one cohesive, auditable workspace.
+                FintecConnect brings financial infrastructure, product architecture, and customer-facing experiences together in one cohesive, auditable workspace.
               </p>
             </div>
 

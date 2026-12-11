@@ -64,7 +64,7 @@ export default function OnboardingStep1({ onNext, onSkip }: OnboardingStep1Props
 
               {/* Headline */}
               <h1 className="text-2xl sm:text-3xl font-bold text-[#0052cc] tracking-tight mb-4">
-                Welcome to Fintech Connect!
+                Welcome to FintecConnect!
               </h1>
 
               {/* Subtitle */}
@@ -127,7 +127,7 @@ export default function OnboardingStep1({ onNext, onSkip }: OnboardingStep1Props
               The Complete Operating System for Financial Institutions
             </h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Fintech Connect provides a complete operating system for Banks, FinTechs, Mobile Money Agents, Insurtech and other financial institutions to build digital offerings, ship products faster and run their business all from one place.
+              FintecConnect provides a complete operating system for Banks, FinTechs, Mobile Money Agents, Insurtech and other financial institutions to build digital offerings, ship products faster and run their business all from one place.
             </p>
           </div>
         </div>

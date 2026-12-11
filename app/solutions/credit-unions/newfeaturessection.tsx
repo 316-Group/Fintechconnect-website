@@ -36,7 +36,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            Credit unions that partner with Fintech Connect retain their member-first identity while delivering the digital experience members expect.
+            Credit unions that partner with FintecConnect retain their member-first identity while delivering the digital experience members expect.
           </p>
         </div>
 

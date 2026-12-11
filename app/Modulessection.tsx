@@ -90,7 +90,7 @@ export default function ModulesSection() {
           Modular first <span className="text-blue-600">architecture to customize your banking ecosystem</span>
         </h2>
         <p className="text-slate-600 max-w-4xl mx-auto mb-16">
-          Fintech Connect gives your team a modular, pre-integrated platform of financial 
+          FintecConnect gives your team a modular, pre-integrated platform of financial 
           building blocks. Pick the modules you need, configure them to your brand, 
           and go live with a fully regulated fintech product.
         </p>

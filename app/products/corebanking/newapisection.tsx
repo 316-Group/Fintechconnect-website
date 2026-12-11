@@ -149,7 +149,7 @@ export default function NewApiSection() {
               Well-documented APIs built by developers for developers
             </h2>
             <p className="text-slate-600 text-base md:text-lg font-normal leading-relaxed">
-              Fintech Connect exists because our team spent years fighting undocumented banking APIs.
+              FintecConnect exists because our team spent years fighting undocumented banking APIs.
               Ours are explicit, versioned and predictable — REST endpoints, idempotency keys, typed webhooks and SDKs in five languages.
               You get to a first successful call in minutes, not days.
             </p>

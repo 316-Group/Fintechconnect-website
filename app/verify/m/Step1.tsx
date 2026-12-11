@@ -83,7 +83,7 @@ export default function Step1Intro({ applicantName: propName, onNext }: Step1Pro
             Hello, {displayName}
           </h1>
           <p className="text-xs text-slate-500 leading-relaxed px-4">
-            Complete your identity verification for Fintech Connect
+            Complete your identity verification for FintecConnect
           </p>
         </div>
 

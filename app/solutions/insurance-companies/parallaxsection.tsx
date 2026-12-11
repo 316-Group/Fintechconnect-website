@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Slow claims settlement damaging customer trust",
     struggleDesc: "Policyholders expect fast claims. Legacy payment infrastructure means settlements take days — creating frustration, complaints, and churn at the worst possible moment.",
     solutionTitle: "Settle claims in hours, not days — and turn a painful moment into a loyalty-building one.",
-    solutionDesc: "Fintech Connect's Claims Disbursement Engine pays approved claims instantly to policyholder wallets or bank accounts. AI-powered verification, real-time fraud scoring, and automated payment routing reduce average settlement time from 3–5 days to under 4 hours — dramatically improving NPS and retention.",
+    solutionDesc: "FintecConnect's Claims Disbursement Engine pays approved claims instantly to policyholder wallets or bank accounts. AI-powered verification, real-time fraud scoring, and automated payment routing reduce average settlement time from 3–5 days to under 4 hours — dramatically improving NPS and retention.",
     img: "/solutions/insurancecompanies/slide1.png"
   },
   {
@@ -18,7 +18,7 @@ const struggles = [
     struggleTitle: "Premium collection friction and failed payments",
     struggleDesc: "Manual direct debit processes and failed payment handling create revenue leakage and policy lapses that are costly to recover.",
     solutionTitle: "Collect premiums smarter, recover failed payments automatically, and eliminate policy lapses.",
-    solutionDesc: "Fintech Connect's Premium Collection module supports direct debit, card, open banking, and mobile money. Automated failed payment retries and smart retry scheduling reduce policy lapse rates by 41% — recovering revenue that would otherwise be lost permanently.",
+    solutionDesc: "FintecConnect's Premium Collection module supports direct debit, card, open banking, and mobile money. Automated failed payment retries and smart retry scheduling reduce policy lapse rates by 41% — recovering revenue that would otherwise be lost permanently.",
     img: "/solutions/creditunions/solution2.png"
   },
   {
@@ -26,7 +26,7 @@ const struggles = [
     struggleTitle: "Insurance fraud costing billions annually",
     struggleDesc: "Without real-time transaction monitoring and AI fraud scoring, insurers are exposed to claims fraud that is increasingly sophisticated and coordinated.",
     solutionTitle: "Stop fraud before it costs you — with AI that scores every claim in under 50ms.",
-    solutionDesc: "Fintech Connect's AI Fraud Engine uses behavioural profiling, network analysis, and velocity rules to detect coordinated fraud rings and anomalous claims in real time. A 99.4% detection accuracy and automated case management workflow mean your team only reviews what genuinely needs human judgement.",
+    solutionDesc: "FintecConnect's AI Fraud Engine uses behavioural profiling, network analysis, and velocity rules to detect coordinated fraud rings and anomalous claims in real time. A 99.4% detection accuracy and automated case management workflow mean your team only reviews what genuinely needs human judgement.",
     img: "/solutions/creditunions/solution3.png"
   },
   {
@@ -34,7 +34,7 @@ const struggles = [
     struggleTitle: "Inability to offer embedded financial products",
     struggleDesc: "Insurers are missing the opportunity to embed savings accounts, payment cards, and lending into their policy products — leaving revenue on the table.",
     solutionTitle: "Embed savings accounts, virtual cards, and lending into your policies — without becoming a bank.",
-    solutionDesc: "Fintech Connect's Embedded Finance module lets insurers offer branded savings accounts, virtual debit cards, and micro-lending as part of their policy products. Increase policyholder lifetime value, create new revenue streams, and deepen customer relationships — all without a banking licence.",
+    solutionDesc: "FintecConnect's Embedded Finance module lets insurers offer branded savings accounts, virtual debit cards, and micro-lending as part of their policy products. Increase policyholder lifetime value, create new revenue streams, and deepen customer relationships — all without a banking licence.",
     img: "/solutions/creditunions/solution4.png"
   }
 ];
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Insurance Companies Struggle With and How Fintech Connect Fixes It
+            What Insurance Companies Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Insurance Companies Struggle With and How Fintech Connect Fixes It
+            What Insurance Companies Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

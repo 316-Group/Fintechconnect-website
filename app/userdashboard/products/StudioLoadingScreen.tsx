@@ -179,7 +179,7 @@ export default function StudioLoadingScreen({
   );
 }
 
-/** The FintechConnect logo with its rays lighting up in turn. */
+/** The FintecConnect logo with its rays lighting up in turn. */
 function LoadingLogo({
   className = "relative flex items-center justify-center mb-8",
   svgClassName = "w-auto h-20 sm:h-24",

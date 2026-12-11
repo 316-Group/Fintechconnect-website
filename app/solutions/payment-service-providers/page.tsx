@@ -64,7 +64,7 @@ export default function ForPaymentServiceProviders() {
             className={`text-slate-600 font-normal text-base md:text-lg mb-8 leading-relaxed md:max-w-[85%] mx-auto ${getAnimatedClass(heroVisible)}`}
             style={{ transitionDelay: '150ms' }}
           >
-           Fintech Connect gives PSPs the acquiring, routing, fraud, and settlement infrastructure to process billions in payments across 180+ countries — without building from scratch.
+           FintecConnect gives PSPs the acquiring, routing, fraud, and settlement infrastructure to process billions in payments across 180+ countries — without building from scratch.
           </p>
           
           {/* 3. Book Demo CTA Button */}
@@ -86,7 +86,7 @@ export default function ForPaymentServiceProviders() {
           <div className="block md:hidden w-full overflow-hidden rounded-2xl shadow-2xl shadow-slate-300/60 pl-4 pr-0 pt-10 pb-20">
             <img 
               src={getPath("/solutions/PSPshero.png")} 
-              alt="Fintech Connect dashboard visualization mobile"
+              alt="FintecConnect dashboard visualization mobile"
               className="w-full h-auto transform scale-128 origin-left" 
             />
           </div>
@@ -94,7 +94,7 @@ export default function ForPaymentServiceProviders() {
           {/* DESKTOP ONLY IMAGE */}
           <img 
             src={getPath("/solutions/PSPshero.png")} 
-            alt="Fintech Connect dashboard visualization"
+            alt="FintecConnect dashboard visualization"
             className="hidden md:block w-full max-h-230 mx-auto md:py-0 md:mb-0 md:object-contain rounded-2xl shadow-2xl shadow-slate-300/60"
 />
         </div>
@@ -115,7 +115,7 @@ export default function ForPaymentServiceProviders() {
           {/* Right Column - Paragraph Description */}
           <div className="md:col-span-7">
             <p className="text-slate-800 text-base md:text-2xl leading-relaxed font-normal">
-              Fintech Connect gives PSPs a unified, API-first infrastructure layer — 
+              FintecConnect gives PSPs a unified, API-first infrastructure layer — 
               intelligent payment routing, real-time fraud scoring, multi-rail acquiring, and automated settlement — 
               all pre-certified and ready to deploy in weeks.
             </p>

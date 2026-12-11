@@ -17,7 +17,7 @@ export default function HoverSection() {
 
   const cards: CardData[] = [
     {
-      title: "Launch with Fintech Connect",
+      title: "Launch with FintecConnect",
       description: "Issue branded virtual and physical cards without owning any card infrastructure. Configure spend controls, and go live with your card programme in weeks.",
       author: "Noah Garden",
       role: "Chief Product Officer",
@@ -55,7 +55,7 @@ export default function HoverSection() {
           Customer Stories
         </span>
         <h2 className="text-3xl pl-0 md:text-4.5xl font-bold text-slate-900 tracking-tight leading-[1.2]">
-          Hear from Founders <><br /></> Who’ve Launched with Fintech Connect
+          Hear from Founders <><br /></> Who’ve Launched with FintecConnect
         </h2>
       </div>
 

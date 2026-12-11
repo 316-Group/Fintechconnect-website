@@ -72,7 +72,7 @@ export default function BackgroundSection() {
           style={{ transitionDelay: '150ms' }}
         >
           Skip building core banking.{"\n"}
-          Use Fintech Connect to launch fast, stay compliant, and scale globally.
+          Use FintecConnect to launch fast, stay compliant, and scale globally.
         </p>
 
         {/* Action Button CTA */}

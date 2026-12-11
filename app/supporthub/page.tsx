@@ -66,7 +66,7 @@ const supportData: SupportSection[] = [
       },
       {
         question: "How do you support PCI and card security requirements?",
-        answer: "Fintech Connect maintains a certified PCI-DSS Level 1 architecture. By rendering our hosted tokenization entry fields directly inside your client-side applications, your servers never touch raw PAN details, dramatically shrinking your auditing compliance scope."
+        answer: "FintecConnect maintains a certified PCI-DSS Level 1 architecture. By rendering our hosted tokenization entry fields directly inside your client-side applications, your servers never touch raw PAN details, dramatically shrinking your auditing compliance scope."
       }
     ]
   },
@@ -165,7 +165,7 @@ export default function SupportHubPage() {
       <div className="w-full bg-blue-600 text-white py-16 md:py-24 px-6 md:px-12 lg:px-20">
         <div className="max-w-full mx-auto">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-            Fintech Connect Support Hub
+            FintecConnect Support Hub
           </h1>
           <p className="text-lg md:text-xl font-normal max-w-4xl text-white/95 leading-relaxed">
             From onboarding to troubleshooting - we're here to make your fintech journey faster, safer, and smoother

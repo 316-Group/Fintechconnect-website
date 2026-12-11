@@ -10,7 +10,7 @@ const struggles = [
     struggleTitle: "Wallet security and key management complexity",
     struggleDesc: "Hot wallets are a constant hacking target. Cold storage is too slow for everyday spending. Most wallet providers lack the MPC infrastructure to offer both security and instant access at scale.",
     solutionTitle: "Institutional-grade MPC security. Consumer-grade speed.",
-    solutionDesc: "Fintech Connect MPC wallets eliminate the single point of key compromise that makes hot wallets vulnerable. Hot/warm/cold tiering gives your users instant access for everyday spending and maximum security for long-term holdings — without you building any custody infrastructure.",
+    solutionDesc: "FintecConnect MPC wallets eliminate the single point of key compromise that makes hot wallets vulnerable. Hot/warm/cold tiering gives your users instant access for everyday spending and maximum security for long-term holdings — without you building any custody infrastructure.",
     img: "/solutions/insurancecompanies/slide1.png"
   },
   {
@@ -18,7 +18,7 @@ const struggles = [
     struggleTitle: "Slow and expensive crypto-to-fiat conversion",
     struggleDesc: "Real-time conversion at point of sale requires deep FX infrastructure and banking relationships that most wallet providers do not have. High spreads and slow settlement drive users away.",
     solutionTitle: "Your users spend crypto. They see local currency. Instantly.",
-    solutionDesc: "Fintech Connect handles real-time crypto-to-fiat conversion at point of sale — so your users tap their card and pay in GBP, EUR, or USD without thinking about it. Competitive mid-market FX rates, automated hedging, and same-day settlement make your card programme economically viable from day one.",
+    solutionDesc: "FintecConnect handles real-time crypto-to-fiat conversion at point of sale — so your users tap their card and pay in GBP, EUR, or USD without thinking about it. Competitive mid-market FX rates, automated hedging, and same-day settlement make your card programme economically viable from day one.",
     img: "/solutions/creditunions/solution2.png"
   },
   {
@@ -26,7 +26,7 @@ const struggles = [
     struggleTitle: "Card issuing without a banking licence",
     struggleDesc: "Issuing Visa or Mastercard cards requires a principal membership or a BIN sponsor relationship — complex, expensive, and slow to establish. Most wallet providers get stuck here for 12+ months.",
     solutionTitle: "Skip the 12-month BIN sponsorship process.",
-    solutionDesc: "Fintech Connect provides a pre-established card issuing infrastructure with Visa and Mastercard — so you can launch physical and virtual crypto debit cards in 4–8 weeks. Configurable spend controls, velocity limits, 3DS authentication, and cashback rewards are all included out of the box.",
+    solutionDesc: "FintecConnect provides a pre-established card issuing infrastructure with Visa and Mastercard — so you can launch physical and virtual crypto debit cards in 4–8 weeks. Configurable spend controls, velocity limits, 3DS authentication, and cashback rewards are all included out of the box.",
     img: "/solutions/creditunions/solution3.png"
   },
   {
@@ -83,7 +83,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="block lg:hidden w-full">
           <h2 className="text-2xl font-bold mb-8 text-white tracking-tight leading-tight">
-            What Crypto & Web3 Banks Struggle With and How Fintech Connect Fixes It
+            What Crypto & Web3 Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
@@ -154,7 +154,7 @@ export default function ParallaxSection() {
         {/* ========================================================== */}
         <div className="hidden lg:block w-full">
           <h2 className="text-3xl md:text-3xl font-bold mb-2 md:pl-4 md:max-w-[40%] leading-tight text-white tracking-tight">
-            What Crypto & Web3 Banks Struggle With and How Fintech Connect Fixes It
+            What Crypto & Web3 Banks Struggle With and How FintecConnect Fixes It
           </h2>
 
           <p className="text-white text-sm md:text-base mb-12 md:mt-16 md:mb-0 md:pl-4 md:max-w-[40%] leading-relaxed">

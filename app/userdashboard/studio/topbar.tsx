@@ -219,7 +219,7 @@ export function TopBar({
     <header className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
       {/* Left: logo, app name, save status, undo/redo */}
       <div className="flex min-w-0 flex-[1_1_0] items-center gap-3">
-        <a href="/userdashboard/products" aria-label="FintechConnect projects" className="shrink-0">
+        <a href="/userdashboard/products" aria-label="FintecConnect projects" className="shrink-0">
           <Logo />
         </a>
         {/* The dashboard's light / dark switch, as next to the logo in the dashboard sidebar. */}

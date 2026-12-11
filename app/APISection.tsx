@@ -68,7 +68,7 @@ export default function APISection() {
 
           {/* Subtitle Paragraph */}
           <p className="text-slate-400 text-base md:text-lg leading-relaxed font-normal mb-10">
-            Every Fintech Connect module is accessible via a clean, well-documented
+            Every FintecConnect module is accessible via a clean, well-documented
             REST API. Your engineering team can integrate, test, and go live without
             waiting on vendor support.
           </p>

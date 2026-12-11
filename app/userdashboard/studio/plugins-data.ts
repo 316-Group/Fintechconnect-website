@@ -84,7 +84,7 @@ export const PLUGINS: Plugin[] = [
     official: true,
     description:
       'Fills screens with realistic test data: transactions, IBANs, card numbers, balances and customer personas that follow each locale’s currency and date formats.',
-    author: 'Fintech Connect Labs',
+    author: 'FintecConnect Labs',
     rating: 4.9,
     installs: '29.8k',
     category: 'Test Data',

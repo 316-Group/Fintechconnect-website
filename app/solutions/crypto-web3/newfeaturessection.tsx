@@ -36,7 +36,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            Crypto banks that build on Fintech Connect get the best of both worlds — without building either from scratch.
+            Crypto banks that build on FintecConnect get the best of both worlds — without building either from scratch.
           </p>
         </div>
 

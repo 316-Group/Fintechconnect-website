@@ -89,7 +89,7 @@ import {
   type LayerNode, type LayerSection,
 } from './createdcomponents';
 import {
-  TemplateNavigator, partDisplayName, templateNavigatorPages, templatePageLabel,
+  TemplateNavigator, partDisplayName, partSlots, templateNavigatorPages, templatePageLabel,
 } from './template-navigator';
 import { CopilotPanel, CopilotSession, type CopilotHost, type CopilotToolOutcome } from './copilot';
 import { loadIconImage } from './plugin-iconify';
@@ -1577,7 +1577,7 @@ function LeftPanel({
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-100 bg-white px-3 py-2">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-800">
-                Fintech Connect Core Library <span className="text-slate-300">·</span>
+                FintecConnect Core Library <span className="text-slate-300">·</span>
                 <Layers className="h-3 w-3 text-slate-400 ml-1" />
               </div>
               <button onClick={closePreview} className="text-slate-400 hover:text-slate-600">
@@ -8617,6 +8617,13 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
         buttonShape: buttonRadius,
       },
       selected: !selectedWorkspaceShapeId && selectedId && ids.includes(selectedId) ? selectedId : null,
+      // A part picked inside the selected component, with the slots edit_component can change in it.
+      ...(!selectedWorkspaceShapeId && selectedId && activeElementId && ids.includes(selectedId) && !canvasInsertTypeForId(selectedId)
+        ? (() => {
+            const slots = partSlots(selectedId, activeElementId);
+            return { selectedPart: { name: partDisplayName(selectedId, activeElementId), textSlots: slots.text, colorSlots: slots.colors } };
+          })()
+        : {}),
       components: ids.filter((id) => !canvasInsertTypeForId(id)).map((id) => copilotDescribeComponent(id, rects.get(id))),
       layers: ids.filter((id) => canvasInsertTypeForId(id)).map((id) => copilotDescribeLayer(id, rects.get(id))),
     };
@@ -9025,6 +9032,10 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
     if (!type) return moduleFor(selectedId)?.title ?? 'Component';
     return box.name?.trim() || layerName(type, box);
   })();
+  // A part clicked inside the selected library component ("Total balance" in a balance card).
+  const copilotSelectionPart = copilotSelection && selectedId && activeElementId && !canvasInsertTypeForId(selectedId)
+    ? partDisplayName(selectedId, activeElementId)
+    : null;
   const [copilotHost] = useState<CopilotHost>(() => ({
     screenState: () => copilotImplRef.current!.screenState(),
     runTool: (name, input) => copilotImplRef.current!.runTool(name, input),
@@ -9197,6 +9208,8 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
               host={copilotHost}
               screenName={currentPageLabel}
               selection={copilotSelection}
+              selectionPart={copilotSelectionPart}
+              onSelectWhole={() => { setActiveElementId(null); setActiveTextSlot(null); }}
               onClearSelection={() => handleSelectModule(null)}
               onCollapse={() => setLeftPanelCollapsed(true)}
             />

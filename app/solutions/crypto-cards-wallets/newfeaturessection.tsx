@@ -10,12 +10,12 @@ const features = [
   {
     iconPath: '/icons/flexible icon.png', 
     title: 'Visa & Mastercard issuing in weeks',
-    description: 'Skip the 12-month BIN sponsorship process. Fintech Connect provides a pre-established card issuing infrastructure with Visa and Mastercard — so you can launch physical and virtual crypto cards in weeks.',
+    description: 'Skip the 12-month BIN sponsorship process. FintecConnect provides a pre-established card issuing infrastructure with Visa and Mastercard — so you can launch physical and virtual crypto cards in weeks.',
   },
   {
     iconPath: '/icons/cost icon.png', 
     title: 'Real-time conversion at point of sale',
-    description: 'Your users tap their card and pay in local currency — instantly. Fintech Connect handles the real-time crypto-to-fiat conversion, FX hedging, and settlement behind the scenes at competitive mid-market rates.',
+    description: 'Your users tap their card and pay in local currency — instantly. FintecConnect handles the real-time crypto-to-fiat conversion, FX hedging, and settlement behind the scenes at competitive mid-market rates.',
   },
   {
     iconPath: '/icons/speed icon.png',
@@ -36,7 +36,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            Crypto banks that build on Fintech Connect get the best of both worlds — without building either from scratch.
+            Crypto banks that build on FintecConnect get the best of both worlds — without building either from scratch.
           </p>
         </div>
 

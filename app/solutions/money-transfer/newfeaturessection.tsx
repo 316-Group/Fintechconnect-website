@@ -91,7 +91,7 @@ const FeaturesSection = () => {
           </h2>
           
           <p className="mt-4 max-w-3xl text-base md:text-lg text-gray-600 leading-relaxed">
-            MTOs that build on Fintech Connect deliver faster transfers at lower cost — while staying fully compliant across every corridor.
+            MTOs that build on FintecConnect deliver faster transfers at lower cost — while staying fully compliant across every corridor.
           </p>
         </div>
 

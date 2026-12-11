@@ -65,7 +65,7 @@ export default function ForCryptoWeb3() {
             className={`text-slate-600 font-normal text-base md:text-lg mb-8 leading-relaxed md:max-w-[85%] mx-auto ${getAnimatedClass(heroVisible)}`}
             style={{ transitionDelay: '150ms' }}
           >
-           Fintech Connect gives crypto banks and Web3 financial institutions the compliant banking rails, MPC custody, fiat on/off ramps, and AML infrastructure to operate at the intersection of TradFi and DeFi.
+           FintecConnect gives crypto banks and Web3 financial institutions the compliant banking rails, MPC custody, fiat on/off ramps, and AML infrastructure to operate at the intersection of TradFi and DeFi.
           </p>
           
           {/* 3. Book Demo CTA Button */}
@@ -87,7 +87,7 @@ export default function ForCryptoWeb3() {
           <div className="block md:hidden w-full overflow-hidden rounded-2xl shadow-2xl shadow-slate-300/60 pl-4 pr-0 pt-10 pb-20">
             <img 
               src={getPath("/solutions/cryptobankinghero.png")} 
-              alt="Fintech Connect dashboard visualization mobile"
+              alt="FintecConnect dashboard visualization mobile"
               className="w-full h-auto transform scale-128 origin-left" 
             />
           </div>
@@ -95,7 +95,7 @@ export default function ForCryptoWeb3() {
           {/* DESKTOP ONLY IMAGE */}
           <img 
             src={getPath("/solutions/cryptobankinghero.png")} 
-            alt="Fintech Connect dashboard visualization"
+            alt="FintecConnect dashboard visualization"
             className="hidden md:block w-full max-h-230 mx-auto md:py-0 md:mb-0 md:object-contain rounded-2xl shadow-2xl shadow-slate-300/60"
 />
         </div>
@@ -117,7 +117,7 @@ export default function ForCryptoWeb3() {
           <div className="md:col-span-7">
             <p className="text-slate-800 text-base md:text-2xl leading-relaxed font-normal">
               From MPC custody and on-chain AML to fiat banking rails, card issuing, and KYC — 
-              Fintech Connect gives crypto banks a single, 
+              FintecConnect gives crypto banks a single, 
               pre-certified infrastructure platform that satisfies regulators and delights users.
             </p>
           </div>

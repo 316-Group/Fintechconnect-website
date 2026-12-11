@@ -77,6 +77,32 @@ export function partDisplayName(moduleId: string | null | undefined, elementId: 
   return getElementDisplayName(elementId);
 }
 
+/**
+ * The text and colour slots inside a part of a component (the part itself and everything in
+ * it), so the AI Copilot can change just that part with edit_component.
+ */
+export function partSlots(moduleId: string, elementId: string): { text: string[]; colors: string[] } {
+  const registered = templateComponentFor(moduleId);
+  if (registered) {
+    const path = layerPath(templateLayerTree(registered.component), elementId);
+    const text: string[] = [];
+    const colors: string[] = [];
+    const walk = (layer: TemplateLayer) => {
+      if (layer.slot) text.push(layer.slot);
+      if (layer.colorSlot) colors.push(layer.colorSlot);
+      layer.children.forEach(walk);
+    };
+    if (path) walk(path[path.length - 1]);
+    return { text, colors };
+  }
+  // Other library components only pick text slots, whose id is the slot itself.
+  const schema = EDITABLE_SCHEMA[moduleId as ModuleId];
+  return {
+    text: schema?.text?.some((field) => field.slot === elementId) ? [elementId] : [],
+    colors: schema?.colors?.some((field) => field.slot === elementId) ? [elementId] : [],
+  };
+}
+
 /* ═══════════════════════════ Tree ═══════════════════════════ */
 
 type NavKind = TemplateLayer['kind'] | 'color';

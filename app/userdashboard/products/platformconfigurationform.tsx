@@ -250,7 +250,7 @@ export default function PlatformConfigurationForm({
         <div>
           <h4 className="text-sm font-bold text-blue-900">Architectural Pre-Wiring Active</h4>
           <p className="text-xs text-blue-700 mt-1">
-            FintechConnect will use these preferences to recommend relevant infrastructure modules and pre-wire ledger schemas. You can customize or expand your selections later in the Architecture Canvas.
+            FintecConnect will use these preferences to recommend relevant infrastructure modules and pre-wire ledger schemas. You can customize or expand your selections later in the Architecture Canvas.
           </p>
         </div>
       </div>

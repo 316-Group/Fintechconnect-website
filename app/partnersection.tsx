@@ -69,7 +69,7 @@ export default function PartnerSection() {
             <span className="text-blue-600">50+</span> Pre-integrated partners
           </h2>
           <p className="text-slate-600 text-lg md:text-xl font-normal leading-relaxed max-w-3xl">
-            Fintech Connect ships with pre-built connectors to the world's leading
+            FintecConnect ships with pre-built connectors to the world's leading
             banking, payments, compliance, and crypto infrastructure providers. No
             custom integration work required.
           </p>

@@ -265,8 +265,8 @@ export default function SignUpPage() {
       {/* Page Footer */}
       <footer className="z-10 w-full bg-[#f0f4fd]/80 backdrop-blur-sm border-t border-slate-200/50 py-3.5 px-6 sm:px-12 flex flex-col sm:flex-row justify-between items-center text-[11px] text-slate-500 gap-2">
         <div>
-          <span className="font-bold text-slate-900">Fintech Connect</span>{" "}
-          <span>© 2024 Fintech Connect. Institutional-grade infrastructure.</span>
+          <span className="font-bold text-slate-900">FintecConnect</span>{" "}
+          <span>© 2024 FintecConnect. Institutional-grade infrastructure.</span>
         </div>
         <div className="flex items-center gap-4 text-slate-400">
           <Link href="/terms" className="hover:text-slate-600 transition-colors">
