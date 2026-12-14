@@ -29,13 +29,15 @@ export default function VideoSection() {
     setPlaying(true);
     // Called during the click, as browsers only allow full screen in response to one.
     const player = playerRef.current as FullscreenTarget | null;
-    const request = player?.requestFullscreen ?? player?.webkitRequestFullscreen;
     const doc = document as Document & { webkitFullscreenEnabled?: boolean };
-    if (!player || !request || !(document.fullscreenEnabled || doc.webkitFullscreenEnabled)) {
+    const canFullscreen = document.fullscreenEnabled || doc.webkitFullscreenEnabled;
+    if (!player || !canFullscreen || !(player.requestFullscreen || player.webkitRequestFullscreen)) {
       setOverlay(true);
       return;
     }
-    Promise.resolve(request.call(player)).catch(() => setOverlay(true));
+    // The standard version returns a promise that rejects if the browser refuses; the prefixed one returns nothing.
+    const opening = player.requestFullscreen ? player.requestFullscreen() : player.webkitRequestFullscreen?.();
+    Promise.resolve(opening).catch(() => setOverlay(true));
   };
 
   // The window-filling player closes with Escape and stops the page scrolling behind it.

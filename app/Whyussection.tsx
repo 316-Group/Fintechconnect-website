@@ -210,7 +210,7 @@ export default function WhyUsSection() {
             className={`text-3xl lg:text-5xl font-bold text-slate-900 leading-[1.15] mb-6 tracking-tight ${getAnimatedClass(part2Visible)}`}
             style={{ transitionDelay: '150ms' }}
           >
-            No middleman, One platform, proprietary software.
+            <span className="text-blue-600"> The transfer layer </span> behind your financial products
           </h2>
           
           {/* Text Paragraph */}
@@ -218,9 +218,9 @@ export default function WhyUsSection() {
             className={`text-slate-700 text-sm lg:text-base leading-relaxed mb-8 font-normal ${getAnimatedClass(part2Visible)}`}
             style={{ transitionDelay: '300ms' }}
           >
-            Hold multiple currencies in cash to use for your international banking needs. 
-            Get unbeatable exchange rates when you convert, effortlessly make payments 
-            from your currency wallets at no extra cost.
+            FintecConnect gives institutions the modular infrastructure to configure payment routes, connect approved providers, support multi-currency transfers 
+            and build branded money-movement experiences into their financial products. Access per-integrated partners who allow you to configure transfer instructions, 
+            approvals, fees, limits, provider responses, settlement states and reconciliation workflows through a connected operating layer designed to grow with your product.
           </p>
           
           {/* Action Button */}
