@@ -45,7 +45,7 @@ const ModuleCard = ({ module, index }: { module: any; index: number }) => {
   return (
     <div 
       ref={cardRef} 
-      className={`bg-blue-100 rounded-2xl flex flex-col items-start text-left overflow-hidden group cursor-pointer transition-[transform,opacity] duration-700 ease-out hover:shadow-lg ${
+      className={`bg-[#F5F5F5] rounded-2xl flex flex-col items-start text-left overflow-hidden group cursor-pointer transition-[transform,opacity] duration-700 ease-out hover:shadow-lg ${
         isVisible 
           ? 'opacity-100 translate-y-0' 
           : 'opacity-0 -translate-y-16 pointer-events-none'
@@ -87,7 +87,7 @@ export default function ModulesSection() {
       <div className="w-full px-6 md:px-20 max-w-[full] mx-auto md:text-center">
         {/* Header Section */}
         <h2 className="text-2xl md:text-4xl font-bold text-slate-900 mb-2">
-          Modular first <span className="text-blue-600">architecture to customize your banking ecosystem</span>
+         <span className="text-blue-600"> Modular first </span>architecture to customize your banking ecosystem
         </h2>
         <p className="text-slate-600 max-w-4xl mx-auto mb-16">
           FintecConnect gives your team a modular, pre-integrated platform of financial 

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { X } from 'lucide-react';
 
 import { getPath } from '@/utils/helper';
 
@@ -10,17 +11,69 @@ const VIMEO_SRC =
 /** A 1800px WebP made from "video background.png" (5 MB), so the section loads quickly. */
 const POSTER_SRC = getPath('/products/video-background.webp');
 
+/** Older Safari only has the prefixed Fullscreen API. */
+type FullscreenTarget = HTMLDivElement & { webkitRequestFullscreen?: () => void };
+
 /**
  * "Watch our video" with a short introduction beside it. The Vimeo player only loads once the
- * visitor presses play, so the page doesn't download it for everyone.
+ * visitor presses play, so the page doesn't download it for everyone. Pressing play also opens the
+ * player full screen; where a browser can't do that (iPhone Safari), it fills the window instead.
  */
 export default function VideoSection() {
   const [playing, setPlaying] = useState(false);
+  /** The player fills the window (the fallback for browsers without the Fullscreen API). */
+  const [overlay, setOverlay] = useState(false);
+  const playerRef = useRef<HTMLDivElement>(null);
+
+  const play = () => {
+    setPlaying(true);
+    // Called during the click, as browsers only allow full screen in response to one.
+    const player = playerRef.current as FullscreenTarget | null;
+    const request = player?.requestFullscreen ?? player?.webkitRequestFullscreen;
+    const doc = document as Document & { webkitFullscreenEnabled?: boolean };
+    if (!player || !request || !(document.fullscreenEnabled || doc.webkitFullscreenEnabled)) {
+      setOverlay(true);
+      return;
+    }
+    Promise.resolve(request.call(player)).catch(() => setOverlay(true));
+  };
+
+  // The window-filling player closes with Escape and stops the page scrolling behind it.
+  useEffect(() => {
+    if (!overlay) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOverlay(false);
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [overlay]);
 
   return (
-    <section className="bg-[#EBF1F8] px-4 py-16 sm:px-6 md:py-24 lg:pl-20 lg:pr-14">
-      <div className="mx-auto grid max-w-[1400px] gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-5">
-        <div className="relative aspect-video overflow-hidden rounded-2xl bg-slate-900 lg:aspect-auto lg:min-h-[440px]">
+    <section className="bg-[#EBF1F8] px-4 py-16 sm:px-6 md:py-24 lg:px-20">
+      <div className="mx-auto grid max-w-full gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-5">
+        <div
+          ref={playerRef}
+          className={
+            overlay
+              ? 'fixed inset-0 z-[100] bg-black'
+              : 'relative aspect-video overflow-hidden rounded-2xl bg-slate-900 lg:min-h-[440px] [&:fullscreen]:rounded-none [&:fullscreen]:bg-black'
+          }
+        >
+          {overlay && (
+            <button
+              type="button"
+              onClick={() => setOverlay(false)}
+              aria-label="Close the video"
+              className="absolute right-3 top-3 z-10 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+          )}
           {playing ? (
             <iframe
               src={`${VIMEO_SRC}&autoplay=1`}
@@ -32,7 +85,7 @@ export default function VideoSection() {
           ) : (
             <button
               type="button"
-              onClick={() => setPlaying(true)}
+              onClick={play}
               aria-label="Play the FintecConnect video"
               className="group absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-5 text-white focus-visible:outline-none sm:gap-7"
             >

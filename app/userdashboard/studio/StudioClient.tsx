@@ -120,6 +120,80 @@ const EDGE_HANDLES = [
   { k: 'e', cls: 'right-0 inset-y-2 w-2 translate-x-1/2 cursor-ew-resize' },
 ] as const;
 
+/** Rotation zones just outside each corner of the selection (as in Figma). */
+const ROTATE_ZONES = [
+  { k: 'nw', cls: '-left-[18px] -top-[18px]' },
+  { k: 'ne', cls: '-right-[18px] -top-[18px]' },
+  { k: 'sw', cls: '-left-[18px] -bottom-[18px]' },
+  { k: 'se', cls: '-right-[18px] -bottom-[18px]' },
+] as const;
+
+/** A curved double-headed arrow, the cursor over a rotation zone. */
+const ROTATE_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">'
+  + '<path d="M5 15.5A8 8 0 0 1 15.5 5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+  + '<path d="M5 15.5A8 8 0 0 1 15.5 5" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>'
+  + '<path d="M2 13l3 4 3.5-3.5M13 2l4 3-3.5 3.5" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+  + '</svg>',
+)}") 11 11, grab`;
+
+/** Icons: Iconify and library icons placed as pictures (single-colour ones keep a recolourable `iconColor`). */
+function isIconBox(id: string, box: ModuleBox): boolean {
+  return id.startsWith('asset') && (box.iconColor !== undefined || /icon$/i.test(box.assetName ?? ''));
+}
+
+/**
+ * Rotate an object by dragging around its centre, from a rotation zone of its selection.
+ * Shift snaps to 15° steps; a label by the pointer shows the angle.
+ */
+function startRotation(
+  event: React.MouseEvent,
+  target: HTMLElement | null | undefined,
+  start: number,
+  apply: (rotation: number) => void,
+) {
+  if (!target || event.button !== 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  // The bounding box of a rotated object keeps its centre, which is what it turns around.
+  const rect = target.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const angleAt = (x: number, y: number) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+  const startAngle = angleAt(event.clientX, event.clientY);
+
+  const label = document.createElement('div');
+  label.setAttribute('aria-hidden', 'true');
+  Object.assign(label.style, {
+    position: 'fixed', zIndex: '10000', pointerEvents: 'none', padding: '2px 6px', borderRadius: '4px',
+    background: '#0040DF', color: '#fff', font: '600 10px/1.4 system-ui, sans-serif',
+  });
+  // Keep the rotate cursor while dragging, whatever is under the pointer.
+  const cursor = document.createElement('style');
+  cursor.textContent = `* { cursor: ${ROTATE_CURSOR} !important; }`;
+  document.head.appendChild(cursor);
+
+  const onMove = (moveEvent: MouseEvent) => {
+    const raw = start + angleAt(moveEvent.clientX, moveEvent.clientY) - startAngle;
+    const stepped = moveEvent.shiftKey ? Math.round(raw / 15) * 15 : Math.round(raw);
+    // Kept between -180° and 180°, as the Design tab shows it.
+    const rotation = ((((stepped + 180) % 360) + 360) % 360) - 180;
+    apply(rotation);
+    if (!label.isConnected) document.body.appendChild(label);
+    label.textContent = `${rotation}°`;
+    label.style.left = `${moveEvent.clientX + 14}px`;
+    label.style.top = `${moveEvent.clientY + 14}px`;
+  };
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    label.remove();
+    cursor.remove();
+  };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+}
+
 /**
  * Stacking order for canvas objects: an object drawn (or added) later sits above every
  * object drawn before it, whatever is selected or hovered. A layer grouped into a shape
@@ -164,10 +238,11 @@ function canvasGroups(ids: string[], parentOf: (id: string) => string | undefine
 /**
  * A group's area: the box around every layer of the group (it grows and moves with them).
  *
- * - When the group is picked as a whole (its Layers row, or the space between its items),
- *   a solid selection border goes around all of its items. While just one of its items is
- *   selected, a lighter border shows which group that item belongs to. Otherwise nothing
- *   is drawn, so no border stays on screen.
+ * - Hovering any of its items (or the space between them) outlines the whole group, not the
+ *   item: a click picks the group, and a double-click picks the item under the pointer.
+ * - When the group is picked as a whole, a solid selection border goes around all of its
+ *   items. While one of its items is being edited, a dashed border shows which group that
+ *   item belongs to. Otherwise nothing is drawn, so no border stays on screen.
  * - The hit area fills the same box underneath every object (but above frames), so a
  *   click or drag in the space between the layers picks and moves the group, and a
  *   right-click there opens the group's menu. It does this by passing the event on to
@@ -175,8 +250,10 @@ function canvasGroups(ids: string[], parentOf: (id: string) => string | undefine
  *
  * Both measure their sibling objects (by `attr`) in the shared container.
  */
-function GroupOutline({ ids, attr, active, selected, onSelectGroup, hidden, interactive, hitZIndex }: {
+function GroupOutline({ ids, attr, active, selected, onSelectGroup, hidden, interactive, hitZIndex, hoverable = false }: {
   ids: string[];
+  /** Hovering the group outlines it as a whole (an outer group that isn't being edited inside). */
+  hoverable?: boolean;
   attr: 'data-module-id' | 'data-workspace-shape-id';
   /** One of the group's items is selected. */
   active: boolean;
@@ -193,6 +270,31 @@ function GroupOutline({ ids, attr, active, selected, onSelectGroup, hidden, inte
   const outlineRef = useRef<HTMLDivElement>(null);
   const hitRef = useRef<HTMLDivElement>(null);
   const idsKey = ids.join('\n');
+  const [hovered, setHovered] = useState(false);
+  const showHover = hoverable && hovered && !active && !selected;
+
+  // Whether the pointer is over one of the group's items or the space between them.
+  useEffect(() => {
+    const outline = outlineRef.current;
+    const hit = hitRef.current;
+    const container = outline?.parentElement;
+    if (!outline || !hit || !container) return;
+    const memberIds = new Set(idsKey.split('\n'));
+    const onOver = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const member = target?.closest(`[${attr}]`);
+      setHovered(!!target && (hit.contains(target)
+        || (!!member && member.parentElement === container && memberIds.has(member.getAttribute(attr) ?? ''))));
+    };
+    const onLeave = () => setHovered(false);
+    container.addEventListener('pointerover', onOver);
+    container.addEventListener('pointerleave', onLeave);
+    return () => {
+      container.removeEventListener('pointerover', onOver);
+      container.removeEventListener('pointerleave', onLeave);
+    };
+  }, [attr, idsKey]);
+
   React.useLayoutEffect(() => {
     const outline = outlineRef.current;
     const hit = hitRef.current;
@@ -222,7 +324,7 @@ function GroupOutline({ ids, attr, active, selected, onSelectGroup, hidden, inte
         el.style.width = `${right - left + pad * 2}px`;
         el.style.height = `${bottom - top + pad * 2}px`;
       });
-      outline.style.display = active || selected ? 'block' : 'none';
+      outline.style.display = active || selected || showHover ? 'block' : 'none';
       hit.style.display = 'block';
     };
     place();
@@ -260,7 +362,7 @@ function GroupOutline({ ids, attr, active, selected, onSelectGroup, hidden, inte
         onClick={(event) => { if (interactive) event.stopPropagation(); }}
         className={`absolute !m-0 rounded-[4px] ${
           interactive ? 'pointer-events-auto cursor-move' : 'pointer-events-none'
-        } ${interactive && !active && !selected ? 'hover:outline hover:outline-1 hover:outline-[#0040DF]/40' : ''}`}
+        }`}
         style={{ zIndex: hitZIndex }}
       />
       <div
@@ -268,8 +370,11 @@ function GroupOutline({ ids, attr, active, selected, onSelectGroup, hidden, inte
         aria-hidden
         data-group-outline
         data-group-selected={selected ? 'true' : undefined}
-        className={`pointer-events-none absolute !m-0 border ${
-          selected ? 'border-[#0040DF]' : 'rounded-[4px] border-[#0040DF]/60'
+        data-group-hover={showHover ? 'true' : undefined}
+        className={`pointer-events-none absolute !m-0 ${
+          selected ? 'border-[1.5px] border-[#0040DF]'
+            : active ? 'rounded-[4px] border border-dashed border-[#0040DF]/70'
+              : 'rounded-[4px] border border-[#0040DF]/60'
         }`}
         style={{ zIndex: 9000 }}
       />
@@ -282,11 +387,13 @@ function GroupOutline({ ids, attr, active, selected, onSelectGroup, hidden, inte
  * selected object that sits under newer ones can still be resized from any side. It is
  * rendered in the object's container and follows the object (`attr` = `id`) there.
  */
-function SelectionChrome({ attr, id, inset, onResizeStart }: {
+function SelectionChrome({ attr, id, inset, onResizeStart, onRotateStart }: {
   attr: 'data-module-id' | 'data-workspace-shape-id';
   id: string;
   inset: number;
   onResizeStart: (event: React.MouseEvent<HTMLSpanElement>, handle: string) => void;
+  /** Objects that can be turned (icons) get rotation zones just outside their corners. */
+  onRotateStart?: (event: React.MouseEvent<HTMLSpanElement>) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
@@ -317,6 +424,16 @@ function SelectionChrome({ attr, id, inset, onResizeStart }: {
       className="pointer-events-none absolute !m-0 border border-[#0040DF]"
       style={{ zIndex: 9100 }}
     >
+      {onRotateStart && ROTATE_ZONES.map((zone) => (
+        <span
+          key={zone.k}
+          aria-hidden
+          data-rotate-zone={zone.k}
+          onMouseDown={onRotateStart}
+          className={`pointer-events-auto absolute h-3.5 w-3.5 ${zone.cls}`}
+          style={{ cursor: ROTATE_CURSOR }}
+        />
+      ))}
       {EDGE_HANDLES.map((handle) => (
         <span
           key={handle.k}
@@ -712,6 +829,12 @@ function canvasInsertTypeForId(id: string): CanvasInsertType | null {
 function uniqueIdPart() {
   return Date.now().toString(36);
 }
+
+/**
+ * How far (in screen pixels) the pointer must travel before a press becomes a drag. Below it the
+ * object stays put, so a plain click never moves it (snapping to a nearby guide included).
+ */
+const DRAG_START_PX = 3;
 
 /** Rounds a CSS pixel value to the nearest physical pixel, so transformed content stays crisp. */
 function snapToDevicePixel(value: number): number {
@@ -2376,10 +2499,12 @@ function ModuleWrapper({
   id, index, total, selected, drag, dropIndex, accent, isDark, radius, ctx,
   box, onSelect, onStartDrag, onEndDrag, onItemDragOver, onDrop, onRemove,
   onMeasure, onBoxChange, onShapeMove, onShapeMoveEnd, isDrawing, isShapeDragSource, stackLevel,
-  hideSelectionChrome = false, onSnapStart,
+  hideSelectionChrome = false, onSnapStart, hoverAsGroup = false,
 }: {
   /** Alignment guides: snaps the object to others while it is moved or resized. */
   onSnapStart?: PhoneSnapStart;
+  /** In a group that isn't being edited inside: hovering outlines the group instead of this item. */
+  hoverAsGroup?: boolean;
   id: ModuleId; index: number; total: number;
   /** Selected as a group's main shape: the group border marks the selection instead. */
   hideSelectionChrome?: boolean;
@@ -2524,8 +2649,13 @@ function ModuleWrapper({
     };
     onShapeMove(id, dragBox, { x: event.clientX, y: event.clientY }, grabRatio);
     const snap = onSnapStart?.(id, 'move') ?? null;
+    let dragging = false;
 
     const handleMove = (moveEvent: MouseEvent) => {
+      if (!dragging) {
+        if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < DRAG_START_PX) return;
+        dragging = true;
+      }
       const raw = { dx: (moveEvent.clientX - startX) / scaleX, dy: (moveEvent.clientY - startY) / scaleY };
       // Lined up with another object: snap to it (the guides show what it lines up with).
       const { dx, dy } = snap ? snap.move(raw.dx, raw.dy, moveEvent) : raw;
@@ -2646,7 +2776,8 @@ function ModuleWrapper({
       } ${
         // Figma-style hover highlight (the selection outline takes over once selected).
         // Template components outline the hovered layer instead (TEMPLATE_HOVER_CSS).
-        !selected && !isDrawing && !drag && !isTemplate ? 'hover:outline hover:outline-1 hover:outline-[#0040DF]' : ''
+        // Grouped items leave it to the group's outline (GroupOutline).
+        !selected && !isDrawing && !drag && !isTemplate && !hoverAsGroup ? 'hover:outline hover:outline-1 hover:outline-[#0040DF]' : ''
       } ${isSource ? 'opacity-40' : ''}`}
       data-module-selected={selected || undefined}
     >
@@ -2682,7 +2813,15 @@ function ModuleWrapper({
       </div>
 
       {selected && !hideSelectionChrome && !layerPicked && !drag && !isShapeDragSource && chromeHost && createPortal(
-        <SelectionChrome attr="data-module-id" id={id} inset={4} onResizeStart={startResize} />,
+        <SelectionChrome
+          attr="data-module-id"
+          id={id}
+          inset={4}
+          onResizeStart={startResize}
+          onRotateStart={isIconBox(id, box)
+            ? (event) => startRotation(event, wrapperRef.current, box.rotation ?? 0, (rotation) => onBoxChange(id, { rotation }))
+            : undefined}
+        />,
         chromeHost,
       )}
     </div>
@@ -2694,8 +2833,13 @@ function PageCanvas({
   onStartDrag, onEndDrag, onItemDragOver, onDrop, onRemove, onQuickAdd,
   selectedId, onSelect, boxes, onMeasure, onBoxChange, onShapeMove, onShapeMoveEnd,
   isDrawing, shapeDragPreviewIds, showGroups, panMode, selectedGroupId, onSelectGroup, onSnapStart,
+  pickAsGroupIds, hoverableGroupIds,
 }: {
   onSnapStart?: PhoneSnapStart;
+  /** Grouped objects that a click picks as their whole group (so they don't outline on their own). */
+  pickAsGroupIds?: ReadonlySet<string>;
+  /** Main shapes of the groups that outline as a whole on hover. */
+  hoverableGroupIds?: ReadonlySet<string>;
   /** Outline grouped objects (design mode only). */
   showGroups: boolean;
   /** Hand tool active: the space between grouped layers is not clickable. */
@@ -2779,6 +2923,7 @@ function PageCanvas({
           active={!!selectedId && ids.includes(selectedId)}
           selected={selectedGroupId === ids[0]}
           onSelectGroup={() => onSelectGroup(ids[0])}
+          hoverable={!!hoverableGroupIds?.has(ids[0]) && !drag && !isDrawing && !panMode}
           hidden={!!drag || ids.some((id) => shapeDragPreviewIds.includes(id))}
           interactive={!drag && !isDrawing && !panMode}
           // Phone frames sit at z 10 and other objects from z 20.
@@ -2793,6 +2938,7 @@ function PageCanvas({
           total={modules.length}
           selected={selectedId === id}
           hideSelectionChrome={selectedGroupId === id}
+          hoverAsGroup={!!pickAsGroupIds?.has(id)}
           isDrawing={isDrawing}
           isShapeDragSource={shapeDragPreviewIds.includes(id)}
           stackLevel={levels.get(id) ?? 0}
@@ -3666,13 +3812,23 @@ function Canvas({
       return delta;
     };
 
-    const handleMove = (moveEvent: MouseEvent) => updateWorkspacePositions(moveEvent);
+    let dragging = false;
+    const passedDragStart = (pointer: SnapPointer) => {
+      if (!dragging) dragging = Math.hypot(pointer.clientX - startX, pointer.clientY - startY) >= DRAG_START_PX;
+      return dragging;
+    };
+    const handleMove = (moveEvent: MouseEvent) => {
+      if (passedDragStart(moveEvent)) updateWorkspacePositions(moveEvent);
+    };
     const handleUp = (upEvent: MouseEvent) => {
-      const delta = updateWorkspacePositions(upEvent);
+      const dragged = passedDragStart(upEvent);
+      if (dragged) updateWorkspacePositions(upEvent);
       snap?.end();
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mouseup', handleUp);
       setShapeDragPreview(null);
+      // A click (no drag): nothing moved, so there's nothing to drop.
+      if (!dragged) return;
 
       const body = bodyRef.current;
       const area = drawAreaRef.current;
@@ -4043,7 +4199,8 @@ function Canvas({
     return null;
   };
 
-  const pasteClipboard = (paste: PasteTarget, source: StudioClipboard | null = clipboard) => {
+  /** `into`: the frame or group the pasted objects join (Ctrl/Cmd+D keeps a duplicate where the original is). */
+  const pasteClipboard = (paste: PasteTarget, source: StudioClipboard | null = clipboard, into?: string) => {
     if (!source || source.items.length === 0) return;
     const anchor = source.items[0].box;
     const placeBox = (box: ModuleBox): ModuleBox => ({
@@ -4058,7 +4215,7 @@ function Canvas({
     if (paste.target === 'workspace') {
       const ids = source.items.map(() => `workspace-shape-${uniqueIdPart()}-${++workspaceShapeIdRef.current}`);
       const pasted = source.items.map((item, index): WorkspaceShape => {
-        const frameId = item.parent !== undefined ? ids[item.parent] : undefined;
+        const frameId = item.parent !== undefined ? ids[item.parent] : into;
         return {
           id: ids[index],
           type: item.type,
@@ -4070,6 +4227,8 @@ function Canvas({
       });
       onSelect(null);
       setSelectedWorkspaceShapeId(ids[0]);
+      // A pasted group is picked as a whole.
+      if (pasted[0].type !== 'frame' && pasted.some((shape) => shape.frameId === ids[0])) onSelectGroup(`w:${ids[0]}`);
       setWorkspaceShapes((shapes) => [...shapes, ...pasted]);
       // Loose objects pasted inside a frame become part of it.
       assignWorkspaceFrames(pasted.filter((shape) => !shape.frameId).map((shape) => shape.id));
@@ -4080,7 +4239,7 @@ function Canvas({
     // already on this page is pasted as a flattened copy instead.
     const onPage = new Set(pageModules[activePage] ?? []);
     const pasted = source.items.flatMap((item, index): WorkspaceShape[] => {
-      const frameId = item.parent !== undefined ? `clipboard-${item.parent}` : undefined;
+      const frameId = item.parent !== undefined ? `clipboard-${item.parent}` : into;
       if (item.type === 'component') {
         if (item.componentId && !onPage.has(item.componentId)) {
           return [{
@@ -4230,6 +4389,92 @@ function Canvas({
     }
   };
 
+  const workspaceParentOf = (id: string) => workspaceShapes.find((shape) => shape.id === id)?.frameId;
+  const isWorkspaceFrame = (id: string) => workspaceShapes.find((shape) => shape.id === id)?.type === 'frame';
+  const workspaceShapeIds = workspaceShapes.map((shape) => shape.id);
+  const workspaceLevels = stackLevels(workspaceShapeIds, workspaceParentOf, isWorkspaceFrame);
+  const workspaceGroups = edit?.mode === 'edit' ? canvasGroups(workspaceShapeIds, workspaceParentOf, isWorkspaceFrame) : [];
+
+  /* ─────────── Groups: a click picks the whole group, a double-click an item in it ─────────── */
+
+  const phoneIdsOnPage = new Set<string>(pageModules[activePage] ?? []);
+  const objectParent = (key: string) => {
+    const id = key.slice(2);
+    if (key.startsWith('w:')) {
+      const parent = workspaceParentOf(id);
+      return parent && workspaceShapes.some((shape) => shape.id === parent) ? parent : undefined;
+    }
+    const parent = boxes[id]?.frameId;
+    return parent && phoneIdsOnPage.has(parent) ? parent : undefined;
+  };
+  const isFrameKey = (key: string) => (key.startsWith('w:') ? isWorkspaceFrame(key.slice(2)) : key.slice(2).startsWith('frame-'));
+  /**
+   * The outermost group an object belongs to (its main shape's key), or null when it isn't
+   * grouped. Frames hold layers but aren't groups.
+   */
+  const outerGroupKey = (key: string): string | null => {
+    const space = key[0];
+    let root = key;
+    const seen = new Set([key]);
+    for (let parent = objectParent(root); parent; parent = objectParent(root)) {
+      const parentKey = `${space}:${parent}`;
+      if (isFrameKey(parentKey) || seen.has(parentKey)) break;
+      seen.add(parentKey);
+      root = parentKey;
+    }
+    if (root !== key) return root;
+    if (isFrameKey(key)) return null;
+    const id = key.slice(2);
+    const hasChildren = space === 'w'
+      ? workspaceShapes.some((shape) => shape.frameId === id)
+      : [...phoneIdsOnPage].some((moduleId) => boxes[moduleId]?.frameId === id);
+    return hasChildren ? key : null;
+  };
+  /** The group whose items are being edited one by one (after a double-click), if any. */
+  const selectedKeyNow = currentSelectionKey();
+  const enteredGroupKey = selectedKeyNow && selectedGroupKey !== selectedKeyNow ? outerGroupKey(selectedKeyNow) : null;
+  /** The group a click on this object picks: its outer group, unless that group is being edited inside. */
+  const groupToPick = (key: string): string | null => {
+    const root = outerGroupKey(key);
+    return root && root !== enteredGroupKey ? root : null;
+  };
+  const copyGroup = (rootKey: string): StudioClipboard | null => {
+    const clip = rootKey.startsWith('w:') ? copyWorkspaceShape(rootKey.slice(2)) : copyPhoneObject(rootKey.slice(2) as ModuleId);
+    return clip ? { ...clip, label: 'Group' } : null;
+  };
+  /** Remove an object with everything grouped or framed in it. */
+  const removeObjectKey = (key: string) => {
+    if (key.startsWith('w:')) removeWorkspaceShape(key.slice(2));
+    else onRemove(key.slice(2) as ModuleId);
+    if (selectedGroupKey) onSelectGroup(null);
+  };
+  /** Pick one object on its own (leaving any whole-group pick). */
+  const selectObjectKey = (key: string) => {
+    const id = key.slice(2);
+    if (key.startsWith('w:')) {
+      onSelect(null);
+      setSelectedWorkspaceShapeId(id);
+    } else {
+      setSelectedWorkspaceShapeId(null);
+      onSelect(id as ModuleId);
+    }
+    onSelectGroup(null);
+  };
+  /** Set by a press that picked a whole group, so the click that follows doesn't pick the item. */
+  const groupPressRef = React.useRef(false);
+  // Objects in the phone that outline with their group on hover, and those groups' main shapes.
+  const phonePickAsGroup = new Set<string>();
+  const phoneHoverableGroups = new Set<string>();
+  if (edit?.mode === 'edit') {
+    phoneIdsOnPage.forEach((id) => {
+      if (!canvasInsertTypeForId(id)) return;
+      const group = groupToPick(`p:${id}`);
+      if (!group) return;
+      phonePickAsGroup.add(id);
+      phoneHoverableGroups.add(group.slice(2));
+    });
+  }
+
   /** Menu actions for a right-clicked canvas object: group the multi-selection, or ungroup. */
   const groupActions = (key: string): ContextMenuState['actions'] => {
     const actions: NonNullable<ContextMenuState['actions']> = [];
@@ -4302,16 +4547,29 @@ function Canvas({
     const isMulti = !!key && multiSelection.length >= 2 && multiSelection.includes(key);
     // Right-clicking outside the multi-selection drops it.
     if (!isMulti && multiSelection.length) setMultiSelection([]);
+    // A grouped object: its group is a target too, listed first when the right-click picks it.
+    const groupKey = key && !isMulti ? outerGroupKey(key) : null;
+    const pickGroup = key && !isMulti ? groupToPick(key) : null;
+    const groupTarget = groupKey ? {
+      name: 'group',
+      copy: () => copyGroup(groupKey),
+      remove: () => removeObjectKey(groupKey),
+    } : null;
+    const withGroup = (item: ContextMenuState['targets'][number]) => groupTarget
+      ? (pickGroup ? [groupTarget, item] : [item, groupTarget])
+      : [item];
 
     const workspaceShapeElement = target.closest<HTMLElement>('[data-workspace-shape-id]');
     if (workspaceShapeElement) {
       const id = workspaceShapeElement.dataset.workspaceShapeId ?? '';
       const shape = workspaceShapes.find((item) => item.id === id);
-      if (!isMulti) {
+      if (pickGroup) {
+        onSelectGroup(pickGroup);
+      } else if (!isMulti) {
         onSelect(null);
         setSelectedWorkspaceShapeId(id);
       }
-      menuAt(shape ? [{
+      menuAt(shape ? withGroup({
         name: workspaceShapeTitle(shape),
         copy: () => copyWorkspaceShape(id),
         remove: () => removeWorkspaceShape(id),
@@ -4321,7 +4579,7 @@ function Canvas({
             ? { ...item, box: { ...item.box, name } }
             : item)),
         } : undefined,
-      }] : [], [
+      }) : [], [
         ...(shape?.type === 'frame' && !isMulti
           ? [saveFrameAction(shape.box.name ?? 'Frame', () => copyWorkspaceShape(id))]
           : []),
@@ -4348,9 +4606,10 @@ function Canvas({
         apply: (name: string) => onBoxChange(moduleId, { name }),
       } : undefined,
     };
-    if (selectedId !== moduleId && !isMulti) onSelect(moduleId);
+    if (pickGroup) onSelectGroup(pickGroup);
+    else if (selectedId !== moduleId && !isMulti) onSelect(moduleId);
     if (isCanvasObject) {
-      menuAt([wholeObject], [
+      menuAt(withGroup(wholeObject), [
         ...(moduleId.startsWith('frame-') && !isMulti
           ? [saveFrameAction(boxes[moduleId]?.name ?? 'Frame', () => copyPhoneObject(moduleId))]
           : []),
@@ -4415,23 +4674,107 @@ function Canvas({
     placeCreatedRef.current = placeCreatedInPhone;
   });
 
-  const shortcutsRef = React.useRef({ copySelection, pasteAtPointer, groupSelection });
-  React.useLayoutEffect(() => {
-    shortcutsRef.current = { copySelection, pasteAtPointer, groupSelection };
-  });
-  const workspaceParentOf = (id: string) => workspaceShapes.find((shape) => shape.id === id)?.frameId;
-  const isWorkspaceFrame = (id: string) => workspaceShapes.find((shape) => shape.id === id)?.type === 'frame';
-  const workspaceShapeIds = workspaceShapes.map((shape) => shape.id);
-  const workspaceLevels = stackLevels(workspaceShapeIds, workspaceParentOf, isWorkspaceFrame);
-  const workspaceGroups = edit?.mode === 'edit' ? canvasGroups(workspaceShapeIds, workspaceParentOf, isWorkspaceFrame) : [];
+  /** Delete or Backspace: removes the selection (a group or frame goes with everything in it). */
+  const deleteSelection = () => {
+    if (edit?.mode !== 'edit') return false;
+    if (multiSelection.length) {
+      multiSelection.forEach((key) => { if (key.startsWith('w:')) removeObjectKey(key); });
+      const phoneIds = multiSelection.filter((key) => key.startsWith('p:')).map((key) => key.slice(2) as ModuleId);
+      if (phoneIds.length) onRemoveMany([...new Set(phoneIds.flatMap((id) => [id, ...phoneDescendants(id)]))]);
+      setMultiSelection([]);
+      return true;
+    }
+    if (selectedWorkspaceShapeId) {
+      removeObjectKey(`w:${selectedWorkspaceShapeId}`);
+      return true;
+    }
+    if (!selectedId) return false;
+    // A part picked inside a library component: remove just that part.
+    const part = edit?.activeElementId;
+    if (part && !canvasInsertTypeForId(selectedId)) {
+      edit?.deleteElement(selectedId, part);
+      edit?.setActiveElementId(null);
+      return true;
+    }
+    removeObjectKey(`p:${selectedId}`);
+    return true;
+  };
 
+  /**
+   * Ctrl/Cmd+D: copies the selected shapes, frames and groups, offset a little (a frame on the
+   * canvas goes to its right, as in Figma). A single duplicate stays in its frame or group.
+   */
+  const duplicateSelection = () => {
+    if (edit?.mode !== 'edit') return false;
+    const selected = multiSelection.length ? multiSelection : [currentSelectionKey()].filter((key): key is string => !!key);
+    const keys = new Set(selected);
+    // Objects inside another selected one are copied with it.
+    const parentKey = (key: string) => {
+      const parent = key.startsWith('w:') ? workspaceParentOf(key.slice(2)) : boxes[key.slice(2)]?.frameId;
+      return parent ? `${key[0]}:${parent}` : null;
+    };
+    const tops = [...keys].filter((key) => {
+      const seen = new Set<string>();
+      for (let parent = parentKey(key); parent && !seen.has(parent); parent = parentKey(parent)) {
+        if (keys.has(parent)) return false;
+        seen.add(parent);
+      }
+      return true;
+    });
+    let done = false;
+    (['w', 'p'] as const).forEach((space) => {
+      const spaceKeys = tops.filter((key) => key[0] === space);
+      const clips = spaceKeys.flatMap((key) => {
+        const clip = space === 'w' ? copyWorkspaceShape(key.slice(2)) : copyPhoneObject(key.slice(2) as ModuleId);
+        return clip ? [clip] : [];
+      });
+      if (!clips.length) return;
+      // One paste for everything, so the copies keep their positions relative to each other.
+      const items: ClipboardItem[] = [];
+      clips.forEach((clip) => {
+        const base = items.length;
+        clip.items.forEach((item) => items.push(item.parent !== undefined ? { ...item, parent: item.parent + base } : item));
+      });
+      const anchor = items[0].box;
+      const single = spaceKeys.length === 1 ? spaceKeys[0] : null;
+      const parent = single ? parentKey(single)?.slice(2) : undefined;
+      const besideFrame = space === 'w' && items[0].type === 'frame' && !parent && clips.length === 1;
+      const point = besideFrame
+        ? { x: (anchor.x ?? 0) + (anchor.w ?? 0) + 40, y: anchor.y ?? 0 }
+        : { x: (anchor.x ?? 0) + 16, y: (anchor.y ?? 0) + 16 };
+      pasteClipboard(
+        { target: space === 'w' ? 'workspace' : 'phone', point, clientY: Number.MAX_SAFE_INTEGER },
+        { label: clips[0].label, items },
+        parent,
+      );
+      done = true;
+    });
+    if (done) setMultiSelection([]);
+    return done;
+  };
+
+  const shortcutsRef = React.useRef({ copySelection, pasteAtPointer, groupSelection, deleteSelection, duplicateSelection });
+  React.useLayoutEffect(() => {
+    shortcutsRef.current = { copySelection, pasteAtPointer, groupSelection, deleteSelection, duplicateSelection };
+  });
   React.useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = !!(target?.isContentEditable || target?.closest('input, textarea, select, [contenteditable="true"]'));
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (typing || event.repeat) return;
+        if (shortcutsRef.current.deleteSelection()) event.preventDefault();
+        return;
+      }
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
-      if (key !== 'c' && key !== 'v' && key !== 'g') return;
-      const target = event.target as HTMLElement | null;
-      if (target?.isContentEditable || target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (key !== 'c' && key !== 'v' && key !== 'g' && key !== 'd') return;
+      if (typing) return;
+      if (key === 'd') {
+        // Ctrl/Cmd+D duplicates (instead of the browser's bookmark shortcut).
+        if (shortcutsRef.current.duplicateSelection()) event.preventDefault();
+        return;
+      }
       if (key === 'g') {
         // Ctrl/Cmd+G groups the Ctrl+clicked objects.
         if (shortcutsRef.current.groupSelection()) event.preventDefault();
@@ -4520,6 +4863,31 @@ function Canvas({
               return;
             }
             if (multiSelection.length) setMultiSelection([]);
+            // A press on a grouped object picks (and drags) its whole group, unless the
+            // group is being edited inside; a double-click picks the item itself.
+            groupPressRef.current = false;
+            const group = key ? groupToPick(key) : null;
+            if (group) {
+              groupPressRef.current = true;
+              if (group !== key) {
+                const rootId = group.slice(2);
+                const root = group.startsWith('w:')
+                  ? workspaceRef.current?.querySelector<HTMLElement>(`[data-workspace-shape-id="${CSS.escape(rootId)}"]`)
+                  : findPhoneObject(rootId as ModuleId);
+                if (root) {
+                  // Grab the group by its main shape, as a press in the space between its items does.
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const { clientX, clientY, screenX, screenY, button, buttons, shiftKey, altKey } = event;
+                  root.dispatchEvent(new MouseEvent('mousedown', {
+                    bubbles: true, cancelable: true, view: window,
+                    clientX, clientY, screenX, screenY, button, buttons, shiftKey, altKey,
+                  }));
+                }
+              }
+              onSelectGroup(group);
+              return;
+            }
           }
           if ((panMode && event.button === 0) || event.button === 1) {
             startViewportPan(event);
@@ -4528,6 +4896,21 @@ function Canvas({
           if (drawTool && !phoneRef.current?.contains(event.target as Node)) {
             startCanvasDrawing(event, 'workspace');
           }
+        }}
+        onClickCapture={(event) => {
+          // The click after a press that picked a group would otherwise pick the item.
+          if (!groupPressRef.current) return;
+          groupPressRef.current = false;
+          event.stopPropagation();
+        }}
+        onDoubleClickCapture={(event) => {
+          if (panMode || drawTool || event.button !== 0) return;
+          const key = groupableKey(event.target as HTMLElement);
+          if (!key || !outerGroupKey(key)) return;
+          // Already editing this item: the double-click is its own (e.g. typing into a text).
+          if (currentSelectionKey() === key && selectedGroupKey !== key) return;
+          event.stopPropagation();
+          selectObjectKey(key);
         }}
         onMouseDown={(event) => {
           // Background clicks land on the workspace itself (the world layer ignores the pointer).
@@ -4609,6 +4992,7 @@ function Canvas({
               active={!!selectedWorkspaceShapeId && ids.includes(selectedWorkspaceShapeId)}
               selected={selectedGroupKey === `w:${ids[0]}`}
               onSelectGroup={() => onSelectGroup(`w:${ids[0]}`)}
+              hoverable={!drawTool && !panMode && outerGroupKey(`w:${ids[0]}`) === `w:${ids[0]}` && enteredGroupKey !== `w:${ids[0]}`}
               hidden={!!shapeDragPreview?.items.some((item) => ids.includes(item.id))}
               interactive={!drawTool && !panMode}
               // Workspace frames sit at z 1 and other objects from z 3.
@@ -4642,10 +5026,13 @@ function Canvas({
                   ? { display: 'flex', minWidth: shape.box.w, minHeight: shape.box.h }
                   : { width: shape.box.w ?? 100, height: shape.box.h ?? 100 }),
                 zIndex: restingZ,
+                transform: shape.box.rotation ? `rotate(${shape.box.rotation}deg)` : undefined,
                 opacity: shapeDragPreview?.items.some((item) => item.id === shape.id) ? 0 : undefined,
               }}
               className={`group pointer-events-auto cursor-move ${
-                !isSelected && !drawTool && !shapeDragPreview ? 'hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-[#0040DF]' : ''
+                // Grouped objects leave it to the group's outline (GroupOutline).
+                !isSelected && !drawTool && !shapeDragPreview && !groupToPick(`w:${shape.id}`)
+                  ? 'hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-[#0040DF]' : ''
               }`}
               title="Drag into the phone canvas or reposition"
             >
@@ -4678,6 +5065,16 @@ function Canvas({
                 id={selectedShape.id}
                 inset={4}
                 onResizeStart={(event, handle) => startWorkspaceShapeResize(event, selectedShape, handle)}
+                onRotateStart={isIconBox(selectedShape.type, selectedShape.box)
+                  ? (event) => startRotation(
+                    event,
+                    workspaceRef.current?.querySelector<HTMLElement>(`[data-workspace-shape-id="${CSS.escape(selectedShape.id)}"]`),
+                    selectedShape.box.rotation ?? 0,
+                    (rotation) => setWorkspaceShapes((shapes) => shapes.map((item) => item.id === selectedShape.id
+                      ? { ...item, box: { ...item.box, rotation } }
+                      : item)),
+                  )
+                  : undefined}
               />
             );
           })()}
@@ -4710,7 +5107,10 @@ function Canvas({
               top: item.top,
               width: item.box.w ?? 100,
               height: item.box.h ?? 100,
-              transform: `scale(${item.scale})`,
+              // A rotated object turns around its centre, as it does on the canvas.
+              transform: `scale(${item.scale})${item.box.rotation
+                ? ` translate(${(item.box.w ?? 100) / 2}px, ${(item.box.h ?? 100) / 2}px) rotate(${item.box.rotation}deg) translate(${-(item.box.w ?? 100) / 2}px, ${-(item.box.h ?? 100) / 2}px)`
+                : ''}`,
               transformOrigin: 'top left',
               zIndex: item.type === 'frame' ? 20 : 21,
             }}
@@ -4818,6 +5218,8 @@ function Canvas({
                   panMode={panMode}
                   selectedGroupId={selectedGroupKey?.startsWith('p:') ? selectedGroupKey.slice(2) : null}
                   onSelectGroup={(rootId) => onSelectGroup(`p:${rootId}`)}
+                  pickAsGroupIds={phonePickAsGroup}
+                  hoverableGroupIds={phoneHoverableGroups}
                 />
                 {drawPreview && drawPreviewTarget === 'phone' && (
                   <div
@@ -8415,18 +8817,25 @@ export default function StudioClient({ previewOnly = false }: { previewOnly?: bo
       components.forEach((component) => { next[component.id] = component.box; });
       objects.forEach((shape, index) => {
         // Objects keep their own frame; loose ones join the frame they land in.
+        // (A duplicate made with Ctrl/Cmd+D can name a frame or group already on this page.)
         const frameId = shape.frameId
-          ? idByWorkspaceId.get(shape.frameId)
+          ? idByWorkspaceId.get(shape.frameId) ?? (currentModules.includes(shape.frameId as ModuleId) ? shape.frameId : undefined)
           : shape.type === 'frame' ? undefined : frameContaining(frames, shape.box);
         next[ids[index]] = { ...shape.box, frameId };
       });
       return next;
     });
     const frameIndex = objects.findIndex((shape) => shape.type === 'frame');
-    setSelectedId(frameIndex >= 0
-      ? ids[frameIndex]
-      : ids[ids.length - 1] ?? components[components.length - 1].id);
+    // A pasted group (a shape with layers grouped into it) is picked as a whole.
+    const groupRoot = objects.length > 1 && objects[0].type !== 'frame'
+      && objects.some((shape) => shape.frameId === objects[0].id);
+    setSelectedId(groupRoot
+      ? ids[0]
+      : frameIndex >= 0
+        ? ids[frameIndex]
+        : ids[ids.length - 1] ?? components[components.length - 1].id);
     setSelectedWorkspaceShapeId(null);
+    setSelectedGroupKey(groupRoot ? `p:${ids[0]}` : null);
   };
 
   // Wrapper to reset text slot on new selection. `part`: a layer picked with the same click

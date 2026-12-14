@@ -74,10 +74,10 @@ export default function WhyUsSection() {
             className={`text-3xl lg:text-5xl font-bold text-slate-900 leading-[1.15] mb-6 tracking-tight ${getAnimatedClass(part1Visible)}`}
             style={{ transitionDelay: '100ms' }}
           >
-            Future-proof{' '}
+            
             <span className="text-blue-500 inline-block">
-              financial technology platform
-            </span>
+              Modular
+            </span> finacnial infrastructure platform
           </h2>
           
           {/* Paragraph */}
@@ -85,11 +85,9 @@ export default function WhyUsSection() {
             className={`text-slate-800 text-sm lg:text-lg leading-relaxed mb-8 font-normal ${getAnimatedClass(part1Visible)}`}
             style={{ transitionDelay: '200ms' }}
           >
-            We empower financial institutions with cutting-edge tech solutions providing great 
-            customer experiences, ultimate performance, and extreme scalability. Our modular 
-            cloud-native digital banking platform, enables building unique fintech solutions 
-            across the world. With the partner ecosystem and API orchestration layer, our 
-            clients have quick access to payment services from market-leading companies.
+            FintecConnect gives financial institutions modular infrastructure for building, launching and operating financial products. 
+            Combine banking, payments, cards, wallets, compliance, fraud monitoring, ledger and treasury capabilities through configurable modules, 
+            pre-integrated connector partners and APIs. Create branded customer experiences while retaining control over workflows, providers, data, evidence and operations.
           </p>
           
           {/* Contact Button */}

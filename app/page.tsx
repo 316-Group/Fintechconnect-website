@@ -93,8 +93,8 @@ export default function MarketingHome() {
           </div>
 
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-[1.1] mb-6">
-            White label bespoke <br className="hidden lg:block" /> 
-            solutions for{' '}
+            Modular Financial Infrastructure <br className="hidden lg:block" /> 
+            built for{' '}
             {/* Typewriter element container */}
             <span className="text-[#0066ff] inline-flex items-center border-r-2 border-[#0066ff] pr-1 animate-pulse">
               {currentText || "\u00A0"}
@@ -102,10 +102,9 @@ export default function MarketingHome() {
           </h1>
 
           <p className="text-slate-400 text-sm md:text-base leading-relaxed mb-10 max-w-[650px] font-light">
-            We are infrastructure builders for the financial industry. FintecConnect by 316 
-            Group gives banks, fintechs, and financial institutions a modular, production 
-            ready platform to design, assemble, and launch regulated financial products in 
-            weeks, not years.
+            FintecConnect gives banks, fintechs, and financial institutions modular infrastructure to design, configure, integrate, 
+            and launch regulated financial products with pre-integrated connectors, configurable templates, compliance workflows, 
+            and branded customer experiences built for controlled growth across markets.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">

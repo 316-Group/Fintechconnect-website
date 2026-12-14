@@ -57,7 +57,7 @@ export default function BenefitsSection() {
         
         {/* Heading */}
         <div className="text-center mb-12 lg:mb-20">
-          <h2 className="text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight">
+          <h2 className="text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
             Your Fintech,{' '}
             <span className="text-[#0066ff]">
               powered by us
@@ -87,7 +87,7 @@ export default function BenefitsSection() {
               <div className="flex flex-col items-center">
                 
                 {/* Two-Tone Split Title */}
-                <h3 className="text-xl lg:text-2xl font-semibold text-slate-900 mb-4">
+                <h3 className="text-xl lg:text-2xl font-bold text-slate-900 mb-4">
                   <span className="text-[#0066ff]">{benefit.highlight}</span>{' '}
                   {benefit.text}
                 </h3> 

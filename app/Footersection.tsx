@@ -4,35 +4,34 @@ import Link from 'next/link';
 import { getPath } from '@/utils/helper';
 
 export default function FooterSection() {
-  // update links/hrefs in the future
   const footerNavigation = {
     product: [
-      { name: 'Features', href: '#' },
-      { name: 'Front End', href: '#' },
-      { name: 'Integrations', href: '#' },
-      { name: 'Consultancy', href: '#' },
-      { name: 'Partners', href: '#' },
+      { name: 'Features', href: '/HowItWorks/' },
+      { name: 'Front End', href: '/white-label/' },
+      { name: 'Integrations', href: '/connectors/' },
+      { name: 'Consultancy', href: '/contact/' },
+      { name: 'Partners', href: '/connectors/' },
     ],
     solutions: [
-      { name: 'Retail Banking', href: '#' },
-      { name: 'Business Banking', href: '#' },
-      { name: 'Digital Wallets', href: '#' },
-      { name: 'Mobile Money wallets', href: '#' },
-      { name: 'Payments', href: '#' },
-      { name: 'Lending & Investment', href: '#' },
+      { name: 'Retail Banking', href: '/solutions/for-banks/' },
+      { name: 'Business Banking', href: '/products/treasury/' },
+      { name: 'Digital Wallets', href: '/solutions/digital-wallets/' },
+      { name: 'Mobile Money wallets', href: '/products/wallet/' },
+      { name: 'Payments', href: '/solutions/payment-service-providers/' },
+      { name: 'Lending & Investment', href: '/solutions/fintech-startups/' },
     ],
     whoWeServe: [
-      { name: 'Banks', href: '#' },
-      { name: 'Credit Unions', href: '#' },
-      { name: 'Fintechs', href: '#' },
-      { name: 'Mobile Wallet Operators', href: '#' },
-      { name: 'Remittance Companies', href: '#' },
-      { name: 'Lenders', href: '#' },
-      { name: 'Private Banks', href: '#' },
-      { name: 'Payment Gateway Providers', href: '#' },
+      { name: 'Banks', href: '/solutions/for-banks/' },
+      { name: 'Credit Unions', href: '/solutions/credit-unions/' },
+      { name: 'Fintechs', href: '/solutions/fintech-startups/' },
+      { name: 'Mobile Wallet Operators', href: '/solutions/digital-wallets/' },
+      { name: 'Remittance Companies', href: '/solutions/money-transfer/' },
+      { name: 'Lenders', href: '/solutions/credit-unions/' },
+      { name: 'Private Banks', href: '/solutions/for-banks/' },
+      { name: 'Payment Gateway Providers', href: '/solutions/payment-service-providers/' },
     ],
     helpSupport: [
-      { name: 'Contact', href: '#' },
+      { name: 'Contact', href: '/contact/' },
       { name: 'Digital Advisory', href: '#' },
     ],
     Legal: [
@@ -89,9 +88,9 @@ export default function FooterSection() {
             <ul className="space-y-3">
               {footerNavigation.product.map((item) => (
                 <li key={item.name}>
-                  <a href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
+                  <Link href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
                     {item.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -105,9 +104,9 @@ export default function FooterSection() {
             <ul className="space-y-3">
               {footerNavigation.solutions.map((item) => (
                 <li key={item.name}>
-                  <a href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
+                  <Link href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
                     {item.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -121,9 +120,9 @@ export default function FooterSection() {
             <ul className="space-y-3">
               {footerNavigation.whoWeServe.map((item) => (
                 <li key={item.name}>
-                  <a href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
+                  <Link href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
                     {item.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -137,9 +136,9 @@ export default function FooterSection() {
             <ul className="space-y-3">
               {footerNavigation.helpSupport.map((item) => (
                 <li key={item.name}>
-                  <a href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
+                  <Link href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
                     {item.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -152,9 +151,9 @@ export default function FooterSection() {
             <ul className="space-y-3">
               {footerNavigation.Legal.map((item) => (
                 <li key={item.name}>
-                  <a href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
+                  <Link href={item.href} className="text-sm text-slate-300 hover:text-[#0066ff] font-light transition-colors duration-200 block">
                     {item.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

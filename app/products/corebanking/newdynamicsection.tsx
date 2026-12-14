@@ -58,14 +58,16 @@ export default function DynamicSection() {
             className={`text-3xl md:text-4xl font-bold text-white tracking-tight leading-[1.15] mb-6 ${getAnimatedClass(isVisible)}`}
             style={{ transitionDelay: '0ms' }}
           >
-            No more bank queues, Paperwork or Needless Fees.
+            Build and operate from one modular platform
           </h2>
           <p 
             className={`text-sm md:text-base text-slate-500 leading-relaxed font-normal mb-6 ${getAnimatedClass(isVisible)}`}
             style={{ transitionDelay: '150ms' }}
           >
-            Instantly tap into leading gloabal coverage across currencies and markets, world class security, fast 
-            onboarding, award winning customer support, and integrations with other popular platforms like Xero, Amazon, and Shopify.
+            FintecConnect brings together product, engineering, compliance and financial-services expertise to help
+            institutions move from product idea to controlled operation. We work alongside banks, fintechs, payment
+            providers and other financial institutions to configure the right modules, connect the right partners and
+            build the operational foundations required to launch and grow with confidence.
           </p>
         </div>
 
@@ -81,7 +83,7 @@ export default function DynamicSection() {
               70+
             </span>
             <span className="text-xs md:text-sm text-slate-700 font-medium leading-normal">
-              countries where you can collect funds like a local
+              Configurable templates to help institutions branded financial experiences.
             </span>
           </div>
 
@@ -91,10 +93,10 @@ export default function DynamicSection() {
             style={{ transitionDelay: '400ms' }}
           >
             <span className="text-4xl md:text-5xl font-bold text-[#e6007a] mb-3">
-              120+
+              50+
             </span>
             <span className="text-xs md:text-sm text-slate-700 font-medium leading-normal">
-              countries to which you can make local transfers
+              Pre-integrated connector partners to connect essential financial infrastructure.
             </span>
           </div>
 
@@ -104,10 +106,10 @@ export default function DynamicSection() {
             style={{ transitionDelay: '500ms' }}
           >
             <span className="text-4xl md:text-5xl font-bold text-[#4a00e0] mb-3">
-              $235B+
+              20+
             </span>
             <span className="text-xs md:text-sm text-slate-700 font-medium leading-normal">
-              global payments processed annually
+              Modular capabilities to assemble the infrastructure needed to build, launch and operate financial products.
             </span>
           </div>
 
@@ -116,11 +118,11 @@ export default function DynamicSection() {
             className={`flex flex-col max-w-[210px] ${getAnimatedClass(isVisible)}`}
             style={{ transitionDelay: '600ms' }}
           >
-            <span className="text-4xl md:text-5xl font-bold text-[#9400d3] mb-3">
-              180+
+            <span className="text-4xl md:text-5xl font-bold text-[#ff5a36] mb-3">
+              2+
             </span>
             <span className="text-xs md:text-sm text-slate-700 font-medium leading-normal">
-              countries from which you can accept payments
+              Ways to build through APIs and developer tools or configurable low-code workflows.
             </span>
           </div>
 
