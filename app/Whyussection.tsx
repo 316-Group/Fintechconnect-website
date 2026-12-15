@@ -77,7 +77,7 @@ export default function WhyUsSection() {
             
             <span className="text-blue-500 inline-block">
               Modular
-            </span> finacnial infrastructure platform
+            </span> financial infrastructure platform
           </h2>
           
           {/* Paragraph */}

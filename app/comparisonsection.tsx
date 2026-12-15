@@ -156,17 +156,6 @@ const metrics: { label: string; value: keyof MetricData; sub: keyof MetricData }
   { label: "Compliance Setup", value: "compliance", sub: "complianceSub" },
 ];
 
-/** The longer end of a range such as "6 – 18 months", in weeks. */
-function upperWeeks(time: string) {
-  const upper = Number(time.match(/\d+/g)?.at(-1) ?? 0);
-  return /month/i.test(time) ? (upper * 52) / 12 : upper;
-}
-
-/** Every time bar is measured against the slowest in-house build, so both cards (and all tabs) share one scale. */
-const LONGEST_WEEKS = Math.max(...Object.values(comparisonData).map((c) => upperWeeks(c.inHouse.time)));
-
-const barWidth = (time: string) => `${Math.max(4, Math.round((upperWeeks(time) / LONGEST_WEEKS) * 100))}%`;
-
 export default function ComparisonSection() {
   const [activeTab, setActiveTab] = useState<CategoryKey>("neobank");
 
@@ -226,19 +215,11 @@ export default function ComparisonSection() {
             <dl className="divide-y divide-slate-200/80 px-6 pb-4 md:px-8">
               {metrics.map((metric) => (
                 <div key={metric.value} className="py-6">
-                  <dt className="text-xs text-slate-400">{metric.label}</dt>
+                  <dt className="text-xs font-semibold text-slate-400">{metric.label}</dt>
                   <dd className="mt-1 text-2xl md:text-[28px] font-semibold tracking-tight text-slate-900">
                     {currentData.inHouse[metric.value]}
                   </dd>
-                  <dd className="mt-1 text-xs text-slate-400">{currentData.inHouse[metric.sub]}</dd>
-                  {metric.value === "time" && (
-                    <dd aria-hidden className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-slate-400 transition-[width] duration-500 ease-out"
-                        style={{ width: barWidth(currentData.inHouse.time) }}
-                      />
-                    </dd>
-                  )}
+                  <dd className="mt-1 text-xs font-semibold text-slate-400">{currentData.inHouse[metric.sub]}</dd>
                 </div>
               ))}
             </dl>
@@ -257,19 +238,11 @@ export default function ComparisonSection() {
               <dl>
                 {metrics.map((metric) => (
                   <div key={metric.value} className="py-5">
-                    <dt className="text-xs text-white/75">{metric.label}</dt>
+                    <dt className="text-xs font-semibold text-white/75">{metric.label}</dt>
                     <dd className="mt-1 text-2xl md:text-[28px] font-semibold tracking-tight text-white">
                       {currentData.fintechConnect[metric.value]}
                     </dd>
-                    <dd className="mt-1 text-xs text-white/75">{currentData.fintechConnect[metric.sub]}</dd>
-                    {metric.value === "time" && (
-                      <dd aria-hidden className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
-                        <div
-                          className="h-full rounded-full bg-[#00E599] transition-[width] duration-500 ease-out"
-                          style={{ width: barWidth(currentData.fintechConnect.time) }}
-                        />
-                      </dd>
-                    )}
+                    <dd className="mt-1 text-xs font-semibold text-white/75">{currentData.fintechConnect[metric.sub]}</dd>
                   </div>
                 ))}
               </dl>
