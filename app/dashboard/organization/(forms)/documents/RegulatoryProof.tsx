@@ -2,11 +2,14 @@
 
 import React, { useState, useEffect, ChangeEvent } from "react";
 import { FileCheck2, ChevronDown, FileText, Upload, Minus, Globe } from "lucide-react";
+import { UploadedFileCard, useDocumentUploads } from "./uploads";
+import CountrySelect from "@/components/ui/country-select";
 
 interface RegulatoryProofProps {
   isOpen: boolean;
   onToggle: () => void;
-  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string) => void;
+  /** docKey identifies the upload when docName alone isn't unique (it defaults to docName). */
+  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string, docKey?: string) => void;
 }
 
 const STORAGE_KEY_JURISDICTIONS = "regulatory_compliance_jurisdictions";
@@ -86,19 +89,12 @@ export default function RegulatoryProof({
   onToggle,
   onFileChange,
 }: RegulatoryProofProps) {
+  const { uploads, removeUpload } = useDocumentUploads();
   const [jurisdictions, setJurisdictions] = useState<string[]>([]);
   const [additionalLicenses, setAdditionalLicenses] = useState<
     Array<{ id: string; country: string }>
   >([]);
 
-  // Supported dropdown list for manually added licenses
-  const ALL_COUNTRIES = [
-    "United Kingdom",
-    "European Union",
-    "Kenya",
-    "USA",
-    "Nigeria",
-  ];
 
   // Dynamically retrieve stored jurisdictions on client mount
   useEffect(() => {
@@ -115,6 +111,17 @@ export default function RegulatoryProof({
     }
   }, []);
 
+  // Added licences that already have a file saved (e.g. after a reload) are listed too.
+  const licenses = [
+    ...additionalLicenses,
+    ...Object.values(uploads)
+      .filter((upload) => upload.key.startsWith("custom-license-") && !additionalLicenses.some((l) => l.id === upload.key))
+      .map((upload) => ({
+        id: upload.key,
+        country: upload.label.replace(/ Operating License$/, "").replace(/^Additional$/, ""),
+      })),
+  ];
+
   const handleAddLicense = () => {
     setAdditionalLicenses((prev) => [
       ...prev,
@@ -124,12 +131,15 @@ export default function RegulatoryProof({
 
   const handleCountrySelect = (id: string, country: string) => {
     setAdditionalLicenses((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, country } : item))
+      prev.some((item) => item.id === id)
+        ? prev.map((item) => (item.id === id ? { ...item, country } : item))
+        : [...prev, { id, country }]
     );
   };
 
   const handleRemoveLicense = (id: string | number) => {
     setAdditionalLicenses((prev) => prev.filter((license) => license.id !== id));
+    removeUpload(String(id));
   };
 
   return (
@@ -219,7 +229,7 @@ export default function RegulatoryProof({
                 <div className="flex items-center gap-3">
                   <label className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-md flex items-center gap-1.5 cursor-pointer transition shadow-xs">
                     <Upload className="w-3.5 h-3.5" />
-                    Upload File
+                    {uploads[`${country} Operating License`] ? "Replace File" : "Upload File"}
                     <input
                       type="file"
                       className="hidden"
@@ -239,11 +249,12 @@ export default function RegulatoryProof({
                   Provide later
                 </label>
               </div>
+              <UploadedFileCard docKey={`${country} Operating License`} />
             </div>
           ))}
 
           {/* User-Added Additional License Cards */}
-          {additionalLicenses.map((license) => (
+          {licenses.map((license) => (
             <div
               key={license.id}
               className="group relative border border-dashed border-slate-300 rounded-lg p-4 bg-slate-50/30 space-y-3"
@@ -278,29 +289,21 @@ export default function RegulatoryProof({
               </div>
 
               <div>
-                <select
+                <CountrySelect
+                  aria-label="Licence country"
                   value={license.country}
-                  onChange={(e) =>
-                    handleCountrySelect(license.id, e.target.value)
-                  }
+                  onChange={(country) => handleCountrySelect(license.id, country)}
+                  extraOptions={["European Union"]}
+                  placeholder="Select Country"
                   className="w-full bg-slate-100/80 border border-slate-200 text-xs text-slate-700 rounded-md px-3 py-2 font-medium outline-none focus:border-blue-500"
-                >
-                  <option value="" disabled hidden>
-                    Select Country
-                  </option>
-                  {ALL_COUNTRIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="flex items-center justify-between pt-1">
                 <div className="flex items-center gap-3">
                   <label className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-md flex items-center gap-1.5 cursor-pointer transition shadow-xs">
                     <Upload className="w-3.5 h-3.5" />
-                    Upload File
+                    {uploads[license.id] ? "Replace File" : "Upload File"}
                     <input
                       type="file"
                       className="hidden"
@@ -308,7 +311,8 @@ export default function RegulatoryProof({
                       onChange={(e) =>
                         onFileChange(
                           e,
-                          `${license.country || "Additional"} Operating License`
+                          `${license.country || "Additional"} Operating License`,
+                          license.id
                         )
                       }
                     />
@@ -323,6 +327,7 @@ export default function RegulatoryProof({
                   Provide later
                 </label>
               </div>
+              <UploadedFileCard docKey={license.id} />
             </div>
           ))}
 

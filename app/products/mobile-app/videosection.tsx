@@ -13,6 +13,19 @@ const POSTER_SRC = getPath('/products/video-background.webp');
 
 /** Older Safari only has the prefixed Fullscreen API. */
 type FullscreenTarget = HTMLDivElement & { webkitRequestFullscreen?: () => void };
+type FullscreenDocument = Document & {
+  webkitFullscreenEnabled?: boolean;
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => void;
+};
+
+/**
+ * In full screen the video keeps its 16:9 shape inside a black frame: a bar across the top holds
+ * the close button, the same space is left below, and whatever width is left over shows as black
+ * bars at the sides.
+ */
+const FRAME_BAR = '4rem';
+const EXPANDED_VIDEO_WIDTH = `min(100%, calc((100dvh - 2 * ${FRAME_BAR}) * 16 / 9))`;
 
 /**
  * "Watch our video" with a short introduction beside it. The Vimeo player only loads once the
@@ -23,13 +36,38 @@ export default function VideoSection() {
   const [playing, setPlaying] = useState(false);
   /** The player fills the window (the fallback for browsers without the Fullscreen API). */
   const [overlay, setOverlay] = useState(false);
+  /** The player is in the browser's own full screen. */
+  const [fullscreen, setFullscreen] = useState(false);
   const playerRef = useRef<HTMLDivElement>(null);
+  const expanded = overlay || fullscreen;
+
+  // Follow the browser's full screen, which also ends with Esc or the browser's own controls.
+  useEffect(() => {
+    const sync = () => {
+      const doc = document as FullscreenDocument;
+      setFullscreen((document.fullscreenElement ?? doc.webkitFullscreenElement ?? null) === playerRef.current);
+    };
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      document.removeEventListener('webkitfullscreenchange', sync);
+    };
+  }, []);
+
+  /** Leaves full screen; the video carries on playing in the page. */
+  const closeExpanded = () => {
+    const doc = document as FullscreenDocument;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (doc.webkitFullscreenElement) doc.webkitExitFullscreen?.();
+    setOverlay(false);
+  };
 
   const play = () => {
     setPlaying(true);
     // Called during the click, as browsers only allow full screen in response to one.
     const player = playerRef.current as FullscreenTarget | null;
-    const doc = document as Document & { webkitFullscreenEnabled?: boolean };
+    const doc = document as FullscreenDocument;
     const canFullscreen = document.fullscreenEnabled || doc.webkitFullscreenEnabled;
     if (!player || !canFullscreen || !(player.requestFullscreen || player.webkitRequestFullscreen)) {
       setOverlay(true);
@@ -58,24 +96,36 @@ export default function VideoSection() {
   return (
     <section className="bg-[#EBF1F8] px-4 py-16 sm:px-6 md:py-24 lg:px-20">
       <div className="mx-auto grid max-w-full gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-5">
+        {/* The same elements in both layouts, so the video keeps playing when full screen opens or closes. */}
         <div
           ref={playerRef}
           className={
-            overlay
-              ? 'fixed inset-0 z-[100] bg-black'
-              : 'relative aspect-video overflow-hidden rounded-2xl bg-slate-900 lg:min-h-[440px] [&:fullscreen]:rounded-none [&:fullscreen]:bg-black'
+            expanded
+              ? 'fixed inset-0 z-[100] flex flex-col bg-black'
+              : 'relative aspect-video overflow-hidden rounded-2xl bg-slate-900 lg:min-h-[440px]'
           }
         >
-          {overlay && (
-            <button
-              type="button"
-              onClick={() => setOverlay(false)}
-              aria-label="Close the video"
-              className="absolute right-3 top-3 z-10 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <X className="size-5" aria-hidden />
-            </button>
+          {expanded && (
+            <div className="flex shrink-0 items-center justify-end px-3 sm:px-5" style={{ height: FRAME_BAR }}>
+              <button
+                type="button"
+                onClick={closeExpanded}
+                aria-label="Exit full screen"
+                title="Exit full screen"
+                className="flex size-10 cursor-pointer items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <X className="size-6" aria-hidden />
+              </button>
+            </div>
           )}
+          <div
+            className={expanded ? 'flex min-h-0 flex-1 items-center justify-center px-3 sm:px-5' : 'absolute inset-0'}
+            style={expanded ? { paddingBottom: FRAME_BAR } : undefined}
+          >
+          <div
+            className={expanded ? 'relative aspect-video max-h-full' : 'absolute inset-0'}
+            style={expanded ? { width: EXPANDED_VIDEO_WIDTH } : undefined}
+          >
           {playing ? (
             <iframe
               src={`${VIMEO_SRC}&autoplay=1`}
@@ -113,6 +163,8 @@ export default function VideoSection() {
               </span>
             </button>
           )}
+          </div>
+          </div>
         </div>
 
         <div className="flex flex-col justify-center rounded-2xl bg-[#0043E0] p-7 text-white sm:p-9">

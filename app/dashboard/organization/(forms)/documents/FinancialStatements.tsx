@@ -2,11 +2,13 @@
 
 import React, { useState, ChangeEvent } from "react";
 import { Landmark, ChevronDown, FileText, Upload, Minus } from "lucide-react";
+import { UploadedFileCard, useDocumentUploads } from "./uploads";
 
 interface FinancialStatementsProps {
   isOpen: boolean;
   onToggle: () => void;
-  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string) => void;
+  /** docKey identifies the upload when docName alone isn't unique (it defaults to docName). */
+  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string, docKey?: string) => void;
 }
 
 export default function FinancialStatements({
@@ -14,6 +16,7 @@ export default function FinancialStatements({
   onToggle,
   onFileChange,
 }: FinancialStatementsProps) {
+  const { uploads, removeUpload } = useDocumentUploads();
   const [financialStatements, setFinancialStatements] = useState([
     {
       id: "financial-1",
@@ -21,6 +24,18 @@ export default function FinancialStatements({
       subtitle: "Previous fiscal year (PDF, JPG).",
     },
   ]);
+
+  // Extra statements that already have a file saved (e.g. after a reload) are listed too.
+  const statements = [
+    ...financialStatements,
+    ...Object.values(uploads)
+      .filter((upload) => upload.key.startsWith("financial-") && !financialStatements.some((s) => s.id === upload.key))
+      .map((upload) => ({
+        id: upload.key,
+        title: upload.label,
+        subtitle: "Upload financial statement or bank report (PDF, JPG).",
+      })),
+  ];
 
   const handleAddStatement = () => {
     setFinancialStatements((prev) => [
@@ -37,6 +52,7 @@ export default function FinancialStatements({
     setFinancialStatements((prev) =>
       prev.filter((statement) => statement.id !== id)
     );
+    removeUpload(String(id));
   };
 
   return (
@@ -70,7 +86,7 @@ export default function FinancialStatements({
       {isOpen && (
         <div className="p-4 pt-2 space-y-4 border-t border-slate-100">
           {/* Financial Statement Upload Cards */}
-          {financialStatements.map((statement, index) => (
+          {statements.map((statement, index) => (
             <div
               key={statement.id}
               className="group relative border border-dashed border-slate-300 rounded-lg p-4 bg-slate-50/20 space-y-4"
@@ -112,12 +128,12 @@ export default function FinancialStatements({
                 <div className="flex items-center gap-3">
                   <label className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-md flex items-center gap-1.5 cursor-pointer transition shadow-xs">
                     <Upload className="w-3.5 h-3.5" />
-                    Upload File
+                    {uploads[statement.id] ? "Replace File" : "Upload File"}
                     <input
                       type="file"
                       className="hidden"
                       accept=".pdf,image/*"
-                      onChange={(e) => onFileChange(e, statement.title)}
+                      onChange={(e) => onFileChange(e, statement.title, statement.id)}
                     />
                   </label>
                   <span className="text-xs text-slate-400">Max size 10MB</span>
@@ -134,6 +150,8 @@ export default function FinancialStatements({
                   </label>
                 </div>
               </div>
+
+              <UploadedFileCard docKey={statement.id} />
             </div>
           ))}
 

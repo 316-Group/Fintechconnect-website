@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Info, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import CountrySelect from "@/components/ui/country-select";
 
 const STORAGE_KEY = "onboarding_business_identity";
 
@@ -180,19 +181,12 @@ export default function BusinessIdentity() {
             <label className="block text-xs font-bold text-slate-700">
               Country of Incorporation <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
-              <select
-                name="country"
-                value={formData.country}
-                onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all pr-8"
-              >
-                <option value="United States">United States</option>
-                <option value="Canada">Canada</option>
-                <option value="United Kingdom">United Kingdom</option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CountrySelect
+              aria-label="Country of Incorporation"
+              value={formData.country}
+              onChange={(country) => setFormData((prev) => ({ ...prev, country }))}
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+            />
           </div>
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-slate-700">
@@ -260,17 +254,12 @@ export default function BusinessIdentity() {
               onChange={handleChange}
               className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
             />
-            <div className="relative">
-              <select
-                name="addressCountry"
-                value={formData.addressCountry}
-                onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all pr-8"
-              >
-                <option value="United States">United States</option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CountrySelect
+              aria-label="Address country"
+              value={formData.addressCountry}
+              onChange={(addressCountry) => setFormData((prev) => ({ ...prev, addressCountry }))}
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+            />
           </div>
         </div>
 

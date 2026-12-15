@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { ChevronDown, X, UserCheck, UserPlus, Check } from "lucide-react";
+import CountrySelect from "@/components/ui/country-select";
 import { OwnerFormData } from "./beneficiarymodal";
 
 export interface SignatoryFormData {
@@ -247,21 +248,12 @@ export default function SignatoryModal({
               <label className="text-xs font-bold text-slate-700">
                 Country of Residence
               </label>
-              <div className="relative">
-                <select
-                  name="country"
+              <CountrySelect
+                  aria-label="Country of Residence"
                   value={signatoryForm.country}
-                  onChange={handleInputChange}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 appearance-none bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
-                >
-                  <option value="">Select country...</option>
-                  <option value="US">United States</option>
-                  <option value="CA">Canada</option>
-                  <option value="GB">United Kingdom</option>
-                  <option value="AU">Australia</option>
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
-              </div>
+                  onChange={(country) => setSignatoryForm((prev) => ({ ...prev, country }))}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 bg-white focus:outline-none focus:border-blue-500"
+                />
             </div>
 
             {/* Date of Birth */}

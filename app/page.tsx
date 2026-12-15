@@ -16,7 +16,7 @@ import FAQSection from '@/app/Faqsection';
 import { useState, useEffect } from 'react';
 import APISection from './APISection';
 import PartnerSection from './partnersection';
-import ComparisonSection from './comparisonsection';
+import BuildingJourney from './BuildingJourney';
 import HoverSection from './solutions/fintech-startups/hoversection';
 import ComplianceSection from './compliancesection';
 import Link from 'next/link';
@@ -154,8 +154,8 @@ export default function MarketingHome() {
       {/* APISection */}
       <APISection />
 
-      {/* Comparison Section */}
-      <ComparisonSection />
+      {/* How it works: the building journey */}
+      <BuildingJourney />
 
       {/* Partner Section */}
       <PartnerSection />

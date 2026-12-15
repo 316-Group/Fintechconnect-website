@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import CountrySelect from "@/components/ui/country-select";
 
 const STORAGE_KEY_FORM = "regulatory_compliance_form";
 const STORAGE_KEY_JURISDICTIONS = "regulatory_compliance_jurisdictions";
@@ -99,14 +100,6 @@ export default function RegulatoryCompliance() {
   const [selectedJurisdictions, setSelectedJurisdictions] = useState<string[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
-  const ALL_JURISDICTIONS = [
-    "United Kingdom",
-    "European Union",
-    "Kenya",
-    "USA",
-    "Nigeria"
-  ];
 
   useEffect(() => {
     async function loadData() {
@@ -316,24 +309,16 @@ export default function RegulatoryCompliance() {
           </p>
 
           <div className="border border-slate-200 rounded-xl p-3 bg-[#F8FAFC] space-y-3">
-            <div className="relative">
-              <Building className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-              <select
-                value=""
-                onChange={(e) => addJurisdiction(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-lg pl-9 pr-8 py-2.5 text-xs text-slate-600 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer"
-              >
-                <option value="" disabled>
-                  Please select all countries &amp; regions where you are authorised
-                </option>
-                {ALL_JURISDICTIONS.filter((country) => !selectedJurisdictions.includes(country)).map((country) => (
-                  <option key={country} value={country}>
-                    {country}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CountrySelect
+              aria-label="Add an authorised jurisdiction"
+              value=""
+              onChange={addJurisdiction}
+              extraOptions={["European Union"]}
+              exclude={selectedJurisdictions}
+              placeholder="Please select all countries & regions where you are authorised"
+              leadingIcon={<Building aria-hidden className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />}
+              className="w-full bg-white border border-slate-200 rounded-lg pl-9 py-2.5 text-xs text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            />
 
             {selectedJurisdictions.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">

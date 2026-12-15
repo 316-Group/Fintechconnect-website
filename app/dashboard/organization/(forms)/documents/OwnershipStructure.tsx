@@ -17,12 +17,14 @@ import {
   X,
   FileUp
 } from "lucide-react";
+import { useDocumentUploads } from "./uploads";
 import { OwnerFormData } from "@/app/dashboard/organization/(forms)/beneficial-ownership/beneficiarymodal";
 
 interface OwnershipStructureProps {
   isOpen: boolean;
   onToggle: () => void;
-  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string) => void;
+  /** docKey identifies the upload when docName alone isn't unique (it defaults to docName). */
+  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string, docKey?: string) => void;
   registeredOwners?: OwnerFormData[];
 }
 
@@ -56,6 +58,9 @@ export default function OwnershipStructure({
   // Upload Modal & Parsing State
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const { uploads } = useDocumentUploads();
+  // The UBO register chosen now, or one saved earlier in this browser.
+  const uboFile = uploadedFile ?? uploads["UBO Register"]?.file ?? null;
   const [isParsing, setIsParsing] = useState(false);
   
   // Extracted Owners Selection State inside Modal
@@ -400,7 +405,7 @@ export default function OwnershipStructure({
               <div className="flex items-center gap-3">
                 <label className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-md flex items-center gap-1.5 cursor-pointer transition shadow-xs">
                   <Upload className="w-3.5 h-3.5" />
-                  {uploadedFile ? "Change File" : "Upload File"}
+                  {uboFile ? "Change File" : "Upload File"}
                   <input
                     type="file"
                     className="hidden"
@@ -410,15 +415,15 @@ export default function OwnershipStructure({
                 </label>
                 
                 {/* Clickable UBO File Badge */}
-                {uploadedFile ? (
+                {uboFile ? (
                   <button
                     type="button"
-                    onClick={() => handleOpenPreview(uploadedFile, "UBO Register")}
+                    onClick={() => handleOpenPreview(uboFile, "UBO Register")}
                     className="flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 rounded-md text-xs font-medium transition cursor-pointer"
                     title="Click to preview file"
                   >
                     <Eye className="w-3.5 h-3.5 text-blue-600" />
-                    <span className="truncate max-w-[180px]">{uploadedFile.name}</span>
+                    <span className="truncate max-w-[180px]">{uboFile.name}</span>
                   </button>
                 ) : (
                   <span className="text-xs text-slate-400">Max size 10MB</span>

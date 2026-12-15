@@ -2,11 +2,13 @@
 
 import React, { ChangeEvent } from "react";
 import { Building2, ChevronDown, FileText, Upload } from "lucide-react";
+import { UploadedFileCard, useDocumentUploads } from "./uploads";
 
 interface EntityFormationProps {
   isOpen: boolean;
   onToggle: () => void;
-  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string) => void;
+  /** docKey identifies the upload when docName alone isn't unique (it defaults to docName). */
+  onFileChange: (e: ChangeEvent<HTMLInputElement>, docName: string, docKey?: string) => void;
 }
 
 export default function EntityFormation({
@@ -14,6 +16,7 @@ export default function EntityFormation({
   onToggle,
   onFileChange,
 }: EntityFormationProps) {
+  const { uploads } = useDocumentUploads();
   return (
     <div className="border border-slate-200/70 rounded-lg overflow-hidden transition-all">
       <button
@@ -66,7 +69,7 @@ export default function EntityFormation({
             <div className="mt-4 flex items-center gap-3">
               <label className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-md flex items-center gap-1.5 cursor-pointer transition shadow-xs">
                 <Upload className="w-3.5 h-3.5" />
-                Upload File
+                {uploads["Certificate of Incorporation"] ? "Replace File" : "Upload File"}
                 <input
                   type="file"
                   className="hidden"
@@ -78,6 +81,7 @@ export default function EntityFormation({
               </label>
               <span className="text-[11px] text-slate-400">Max size 10MB</span>
             </div>
+            <UploadedFileCard docKey="Certificate of Incorporation" />
           </div>
 
           {/* Articles of Association */}
@@ -103,7 +107,7 @@ export default function EntityFormation({
             <div className="mt-4 flex items-center gap-3">
               <label className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-md flex items-center gap-1.5 cursor-pointer transition shadow-xs">
                 <Upload className="w-3.5 h-3.5" />
-                Upload File
+                {uploads["Articles of Association"] ? "Replace File" : "Upload File"}
                 <input
                   type="file"
                   className="hidden"
@@ -115,6 +119,7 @@ export default function EntityFormation({
               </label>
               <span className="text-[11px] text-slate-400">Max size 10MB</span>
             </div>
+            <UploadedFileCard docKey="Articles of Association" />
           </div>
 
           <div className="pt-1">

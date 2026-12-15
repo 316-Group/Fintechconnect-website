@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, ChangeEvent } from "react";
+import React, { useState, useSyncExternalStore, ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Info, ArrowRight } from "lucide-react";
@@ -9,24 +9,58 @@ import EntityFormation from "@/app/dashboard/organization/(forms)/documents/Enti
 import RegulatoryProof from "@/app/dashboard/organization/(forms)/documents/RegulatoryProof";
 import FinancialStatements from "@/app/dashboard/organization/(forms)/documents/FinancialStatements";
 import OwnershipStructure from "@/app/dashboard/organization/(forms)/documents/OwnershipStructure";
+import { DocumentUploadsProvider, useDocumentUploads } from "@/app/dashboard/organization/(forms)/documents/uploads";
+
+/** The jurisdictions chosen on the Regulatory Compliance step; each needs its operating licence. */
+const STORAGE_KEY_JURISDICTIONS = "regulatory_compliance_jurisdictions";
+const ALWAYS_REQUIRED = ["Certificate of Incorporation", "Articles of Association", "UBO Register"];
+
+function parseJurisdictions(saved: string | null): string[] {
+  try {
+    const parsed = JSON.parse(saved || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function DocumentUploadPage() {
+  return (
+    <DocumentUploadsProvider>
+      <DocumentUploadContent />
+    </DocumentUploadsProvider>
+  );
+}
+
+function DocumentUploadContent() {
   const router = useRouter();
+  const { uploads, addUpload } = useDocumentUploads();
+  const savedJurisdictions = useSyncExternalStore(
+    () => () => {},
+    () => localStorage.getItem(STORAGE_KEY_JURISDICTIONS),
+    () => null
+  );
+  const jurisdictions = parseJurisdictions(savedJurisdictions);
+
+  const requiredDocs = [...ALWAYS_REQUIRED, ...jurisdictions.map((country) => `${country} Operating License`)];
+  const requiredDone = requiredDocs.filter((doc) => uploads[doc]).length;
+  const progress = requiredDocs.length ? Math.round((requiredDone / requiredDocs.length) * 100) : 0;
   const [openSection, setOpenSection] = useState<string | null>("entity");
 
   const toggleSection = (section: string) => {
     setOpenSection(openSection === section ? null : section);
   };
 
+  /** Keeps the chosen file as the document for docKey (docName unless the section gives its own key). */
   const handleFileChange = (
     e: ChangeEvent<HTMLInputElement>,
-    docName: string
+    docName: string,
+    docKey: string = docName
   ) => {
     const file = e.target.files?.[0];
-    if (file) {
-      console.log(`Selected file for ${docName}:`, file.name);
-      // Process file upload logic here
-    }
+    if (file) addUpload(docKey, file, docName);
+    // Clear the input so choosing the same file again still counts as a change.
+    e.target.value = "";
   };
 
   return (
@@ -95,15 +129,22 @@ export default function DocumentUploadPage() {
 
         {/* Pending Uploads Card */}
         <div className="bg-[#EEF4FF]/70 border border-[#D0E2FF] rounded-lg p-5 flex items-center gap-4 mt-6">
-          <div className="w-9 h-9 rounded-full border-2 border-blue-600 flex items-center justify-center text-blue-600 text-[11px] font-bold shrink-0">
-            0%
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+            style={{ background: `conic-gradient(#2563eb ${progress * 3.6}deg, #dbe4f3 0deg)` }}
+            role="img"
+            aria-label={`${progress}% of required documents uploaded`}
+          >
+            <span className="w-8 h-8 rounded-full bg-[#F5F8FF] flex items-center justify-center text-blue-600 text-[10px] font-bold">
+              {progress}%
+            </span>
           </div>
           <div>
             <h4 className="text-sm font-bold text-slate-900">
-              Pending Uploads
+              {requiredDone === requiredDocs.length ? "All required documents uploaded" : "Pending Uploads"}
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
-              5 mandatory documents required
+              {requiredDone} of {requiredDocs.length} required documents uploaded
             </p>
           </div>
         </div>
