@@ -384,22 +384,25 @@ export default function Connect() {
             id="connect-panel"
             role="tabpanel"
             aria-labelledby={`connect-tab-${offering.id}`}
-            className="flex flex-col bg-[#F5F1EA] px-4 py-8 sm:px-8 lg:px-10 lg:py-10"
+            className="flex flex-col items-center justify-center bg-[#F5F1EA] px-4 py-8 sm:px-8 lg:px-10 lg:py-10"
           >
-            <Diagram offering={offering} />
+            {/* Capped in px so the map keeps its size relative to the text on wide screens and when zoomed out */}
+            <div className="w-full max-w-[500px]">
+              <Diagram offering={offering} />
 
-            <div key={offering.id} className="cx-fade mt-4 px-2 sm:px-0">
-              <p className="text-[15px] leading-relaxed text-slate-900 md:text-[17px]">{offering.description}</p>
-              <ul className="mt-5 flex flex-wrap gap-2">
-                {offering.chips.map((chip) => (
-                  <li
-                    key={chip}
-                    className="rounded-full border border-[#9DB8F0] bg-white/50 px-3.5 py-1.5 text-xs font-medium text-[#0040DF]"
-                  >
-                    {chip}
-                  </li>
-                ))}
-              </ul>
+              <div key={offering.id} className="cx-fade mt-4 px-2 sm:px-0">
+                <p className="text-[15px] leading-relaxed text-slate-900 md:text-[17px]">{offering.description}</p>
+                <ul className="mt-5 flex flex-wrap gap-2">
+                  {offering.chips.map((chip) => (
+                    <li
+                      key={chip}
+                      className="rounded-full border border-[#9DB8F0] bg-white/50 px-3.5 py-1.5 text-xs font-medium text-[#0040DF]"
+                    >
+                      {chip}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </div>
