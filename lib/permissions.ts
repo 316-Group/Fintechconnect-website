@@ -4,7 +4,8 @@
  * This file is the single source of truth for who can see and do what. It has no React or
  * database code, so the dashboard (to show and hide things) and the API routes (to allow or
  * refuse requests, see lib/authz.ts) read the same rules. The database stores only what a
- * workspace changes: each member's role, and any section a Moderator has tightened for a role.
+ * workspace changes: each member's role, and any section or action a Moderator has tightened
+ * for Project Admin (the only customisable role).
  *
  * Anything this file doesn't define is denied (spec §10E: "If a permission is undefined, deny
  * access by default").
@@ -40,6 +41,16 @@ export const ROLE_SHORT_NAMES: Record<RoleId, string> = {
   "studio-designer": "Studio Designer",
   "infrastructure-engineer": "Infra Engineer",
   "compliance-auditor": "Risk Auditor",
+};
+
+/** The role's id as the database and API store it (lower-case TeamRole enum), shown as "Role ID". */
+export const ROLE_KEYS: Record<RoleId, string> = {
+  moderator: "moderator",
+  "project-admin": "project_admin",
+  "banking-architect": "banking_architect",
+  "studio-designer": "studio_designer",
+  "infrastructure-engineer": "infrastructure_engineer",
+  "compliance-auditor": "compliance_auditor",
 };
 
 export function isRoleId(value: unknown): value is RoleId {
@@ -180,15 +191,28 @@ export function defaultAccess(role: RoleId, section: SectionId): AccessLevel {
 /* ───────────────────────────── workspace changes ───────────────────────────── */
 
 /**
- * A workspace's changes to the matrix: a section a Moderator has tightened for a role.
- * Changes can only lower access, never raise it above the spec's level (the spec's role
- * restrictions, e.g. "Designers cannot access customer financial records", always hold).
+ * The one role a workspace can customise. Every other role keeps exactly the spec's levels:
+ * the Moderator is the locked baseline, and the specialist roles are fixed by the spec's
+ * restrictions (e.g. "Designers cannot access customer financial records").
  */
-export type AccessOverrides = Partial<Record<RoleId, Partial<Record<SectionId, AccessLevel>>>>;
+export const CUSTOMIZABLE_ROLE = "project-admin" satisfies RoleId;
+export const isCustomizableRole = (role: RoleId) => role === CUSTOMIZABLE_ROLE;
 
-/** Cells nobody can change: the Moderator keeps full control, and §9 fixes who manages the team. */
+/** How an action's tightened grant is stored next to the section levels: "action:<id>". */
+export type ActionKey = `action:${ActionId}`;
+export type OverrideKey = SectionId | ActionKey;
+export const actionKey = (action: ActionId): ActionKey => `action:${action}`;
+
+/**
+ * A workspace's changes: the sections and actions a Moderator has tightened for the
+ * customisable role. Changes can only lower access, never raise it above the spec's level.
+ * A tightened action is stored as the level it maps to (No → none, View → view, Restricted → restricted).
+ */
+export type AccessOverrides = Partial<Record<RoleId, Partial<Record<OverrideKey, AccessLevel>>>>;
+
+/** Cells nobody can change: every role but Project Admin, and §9 fixes who manages the team. */
 export function isLockedCell(role: RoleId, section: SectionId) {
-  return role === "moderator" || section === "team";
+  return !isCustomizableRole(role) || section === "team";
 }
 
 /** Whether a workspace may set `level` for a role in a section. */
@@ -209,12 +233,18 @@ export function effectiveAccess(role: RoleId, section: SectionId, overrides?: Ac
 export function cleanOverrides(raw: unknown): AccessOverrides {
   const clean: AccessOverrides = {};
   if (!raw || typeof raw !== "object") return clean;
-  for (const [role, sections] of Object.entries(raw as Record<string, unknown>)) {
-    if (!isRoleId(role) || !sections || typeof sections !== "object") continue;
-    for (const [section, level] of Object.entries(sections as Record<string, unknown>)) {
-      if (!isSectionId(section) || !isAccessLevel(level)) continue;
-      if (level === defaultAccess(role, section) || !canSetLevel(role, section, level)) continue;
-      (clean[role] ??= {})[section] = level;
+  for (const [role, entries] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isRoleId(role) || !entries || typeof entries !== "object") continue;
+    for (const [key, level] of Object.entries(entries as Record<string, unknown>)) {
+      if (!isAccessLevel(level)) continue;
+      if (isSectionId(key)) {
+        if (level === defaultAccess(role, key) || !canSetLevel(role, key, level)) continue;
+        (clean[role] ??= {})[key] = level;
+      } else if (key.startsWith("action:")) {
+        const action = key.slice("action:".length);
+        if (!isActionId(action) || !grantFromLevel(role, action, level)) continue;
+        (clean[role] ??= {})[actionKey(action)] = level;
+      }
     }
   }
   return clean;
@@ -293,6 +323,41 @@ export function actionGrant(role: RoleId, action: ActionId): { grant: Grant; wor
   return typeof cell === "string" ? { grant: cell, workflow: false } : { grant: cell.grant, workflow: true };
 }
 
+export function isActionId(value: unknown): value is ActionId {
+  return typeof value === "string" && ACTIONS.some((action) => action.id === value);
+}
+
+/** Yes, then the scoped grants (Restricted, Limited, Technical only, …), then View, then No. */
+const grantRank = (grant: Grant) => (grant === "yes" ? 3 : grant === "no" ? 0 : grant === "view" ? 1 : 2);
+
+/** The level a tightened grant is stored as. */
+export const grantLevel = (grant: Grant): AccessLevel => (grant === "no" ? "none" : grant === "view" ? "view" : "restricted");
+
+/**
+ * The grants a workspace may set for a role's action: its spec grant (the ceiling) first, then
+ * each tighter one. Only Project Admin can be tightened, never a starred (maker-checker) action,
+ * and nothing is below No.
+ */
+export function actionGrantOptions(role: RoleId, action: ActionId): Grant[] {
+  const { grant, workflow } = actionGrant(role, action);
+  if (!isCustomizableRole(role) || workflow || grant === "no") return [grant];
+  const tighter = (["restricted", "view", "no"] as Grant[]).filter((option) => grantRank(option) < grantRank(grant));
+  return [grant, ...tighter];
+}
+
+/** The tightened grant a stored level stands for, or null when it isn't one the role may be given. */
+function grantFromLevel(role: RoleId, action: ActionId, level: AccessLevel): Grant | null {
+  return actionGrantOptions(role, action).slice(1).find((grant) => grantLevel(grant) === level) ?? null;
+}
+
+/** A role's grant for an action with the workspace's changes (which can only tighten it). */
+export function effectiveActionGrant(role: RoleId, action: ActionId, overrides?: AccessOverrides): { grant: Grant; workflow: boolean } {
+  const base = actionGrant(role, action);
+  const stored = overrides?.[role]?.[actionKey(action)];
+  const tightened = stored ? grantFromLevel(role, action, stored) : null;
+  return tightened ? { grant: tightened, workflow: base.workflow } : base;
+}
+
 /**
  * Whether a role may perform an action at all. "Starred" actions (financial execution and
  * approval) also need the maker-checker workflow, which having the role never bypasses.
@@ -301,7 +366,7 @@ export function actionGrant(role: RoleId, action: ActionId): { grant: Grant; wor
 export function canPerform(role: RoleId, action: ActionId, overrides?: AccessOverrides): boolean {
   const entry = ACTIONS.find((item) => item.id === action);
   if (!entry || !canOpen(effectiveAccess(role, entry.section, overrides))) return false;
-  return actionGrant(role, action).grant !== "no";
+  return effectiveActionGrant(role, action, overrides).grant !== "no";
 }
 
 /* ───────────────────────────── team management (spec §9) ───────────────────────────── */
@@ -311,7 +376,7 @@ export type MemberStatus = "active" | "invited" | "suspended";
 /** Only Moderators and Project Admins manage the team. */
 export const canManageTeam = (role: RoleId) => role === "moderator" || role === "project-admin";
 
-/** Only a Moderator changes the permission matrix ("Manage permissions"). */
+/** Only a Moderator changes permissions ("Manage permissions"), and only Project Admin's (see CUSTOMIZABLE_ROLE). */
 export const canManagePermissions = (role: RoleId) => role === "moderator";
 
 /** The roles an actor may give someone: a Project Admin can't make anyone a Moderator. */

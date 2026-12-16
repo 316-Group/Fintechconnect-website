@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { AccessError, accessErrorResponse, getWorkspaceAccess } from "@/lib/authz";
-import { actionGrant } from "@/lib/permissions";
+import { effectiveActionGrant } from "@/lib/permissions";
 
 const PAGE = 50;
 
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const access = await getWorkspaceAccess(params.get("workspace"));
     // Team changes are for roles with full audit access (not the "restricted"/"technical only" ones).
-    if (!access.can("view-audit-logs") || actionGrant(access.role, "view-audit-logs").grant !== "yes") {
+    if (!access.can("view-audit-logs") || effectiveActionGrant(access.role, "view-audit-logs", access.overrides).grant !== "yes") {
       throw new AccessError(403, "Your role can't view team activity.");
     }
     const before = params.get("before");

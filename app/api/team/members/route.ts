@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       members: memberships.map((m) => ({
         id: m.id,
+        userId: m.userId,
         name: m.user.fullName,
         email: m.user.email,
         role: fromDbRole(m.role),

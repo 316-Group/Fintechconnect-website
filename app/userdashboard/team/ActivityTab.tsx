@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { History, KeyRound, Lock, Mail, Search, ShieldCheck, UserCog, UserMinus, UserPlus, type LucideIcon } from "lucide-react";
 import { timeAgo } from "./team-data";
-import { useAuditLog, type AuditKind } from "./access-store";
+import { useAuditLog, useMyAccess, type AuditKind } from "./access-store";
 
 const KIND: Record<AuditKind, { icon: LucideIcon; group: Filter }> = {
   invite: { icon: UserPlus, group: "members" },
@@ -26,7 +26,10 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 /** "Activity": every change to the team and its access, newest first. Entries can't be edited or deleted. */
 export function ActivityTab() {
-  const entries = useAuditLog();
+  const localEntries = useAuditLog();
+  const access = useMyAccess();
+  // Signed in: the workspace's audit trail from the database. The static preview keeps its own.
+  const entries = access.mode === "server" ? (access.team.status === "ready" ? access.team.audit : []) : localEntries;
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();

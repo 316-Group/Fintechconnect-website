@@ -8,7 +8,7 @@ import { ROLE_NAMES, isRoleId, teamChangeBlocker, type RoleId } from "@/lib/perm
 
 /** The member and the workspace's active Moderator count, read in the same transaction as the change. */
 async function loadTarget(tx: Prisma.TransactionClient, workspaceId: string, id: string) {
-  const member = await tx.workspaceMembership.findFirst({ where: { id, workspaceId } });
+  const member = await tx.workspaceMembership.findFirst({ where: { id, workspaceId }, include: { user: { select: { fullName: true } } } });
   if (!member) throw new AccessError(404, "That member isn't in this workspace.");
   const activeModerators = await tx.workspaceMembership.count({
     where: { workspaceId, role: TeamRole.MODERATOR, status: MembershipStatus.ACTIVE },
@@ -52,12 +52,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (nextRole !== undefined && nextRole !== target.role) {
         await recordAuditEntry(tx, access, {
           action: "member.role_changed", targetType: "membership", targetId: member.id,
-          details: { from: target.role, to: nextRole, summary: `${ROLE_NAMES[target.role]} → ${ROLE_NAMES[nextRole as RoleId]}` },
+          details: { name: member.user.fullName, from: target.role, to: nextRole, summary: `${ROLE_NAMES[target.role]} → ${ROLE_NAMES[nextRole as RoleId]}` },
         });
       }
       if (nextStatus !== undefined && nextStatus !== target.status) {
         await recordAuditEntry(tx, access, {
           action: nextStatus === "suspended" ? "member.suspended" : "member.restored", targetType: "membership", targetId: member.id,
+          details: { name: member.user.fullName },
         });
       }
       return saved;
@@ -82,7 +83,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       if (refusal) throw new AccessError(403, refusal);
       await tx.workspaceMembership.delete({ where: { id: member.id } });
       await recordAuditEntry(tx, access, {
-        action: "member.removed", targetType: "membership", targetId: member.id, details: { role: target.role, userId: member.userId },
+        action: "member.removed", targetType: "membership", targetId: member.id, details: { name: member.user.fullName, role: target.role, userId: member.userId },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return new NextResponse(null, { status: 204 });

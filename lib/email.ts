@@ -150,3 +150,69 @@ export async function sendVerificationEmail({
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 }
+
+/**
+ * Emails a team invitation: who invited them, to which workspace, with which role, and the
+ * link to accept it. Never throws: the invitation is already saved, so the caller reports
+ * `sent: false` and the inviter can resend. With no mail service in development, the link
+ * is printed to the server console instead.
+ */
+export async function sendInvitationEmail({
+  to,
+  inviterName,
+  workspaceName,
+  roleName,
+  message,
+  link,
+  expiresAt,
+}: {
+  to: string;
+  inviterName: string;
+  workspaceName: string;
+  roleName: string;
+  message?: string | null;
+  link: string;
+  expiresAt: Date;
+}): Promise<{ sent: boolean; error?: string }> {
+  const mailer = getMailer();
+  if (!mailer) {
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`\n[DEV MODE - NO EMAIL SERVICE CONFIGURED]\nInvitation link for ${to}: ${link}\n`);
+    }
+    return { sent: false, error: "Email delivery is not configured." };
+  }
+
+  const expires = expiresAt.toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  const note = message?.trim();
+  try {
+    await mailer.send({
+      to,
+      subject: `${inviterName} invited you to ${workspaceName} on FintecConnect`,
+      text:
+        `${inviterName} invited you to join ${workspaceName} on FintecConnect as ${roleName}.\n\n` +
+        (note ? `Their message: "${note}"\n\n` : "") +
+        `Accept the invitation: ${link}\n\n` +
+        `The link works until ${expires} UTC. Sign in or create your account with ${to} to accept it.\n` +
+        `If you weren't expecting this, you can ignore this email.\n\nFintecConnect`,
+      html: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #0f172a; max-width: 560px; margin: 0 auto;">
+          <h2 style="margin-bottom: 16px;">You're invited to ${escapeHtml(workspaceName)}</h2>
+          <p><strong>${escapeHtml(inviterName)}</strong> invited you to join <strong>${escapeHtml(workspaceName)}</strong> on FintecConnect as <strong>${escapeHtml(roleName)}</strong>.</p>
+          ${note ? `<p style="margin: 20px 0; padding: 14px 18px; background: #f8fafc; border-left: 3px solid #0040df; border-radius: 6px; color: #334155;">${escapeHtml(note)}</p>` : ""}
+          <p style="margin: 28px 0;">
+            <a href="${escapeHtml(link)}" style="display: inline-block; padding: 12px 22px; background: #0040df; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600;">Accept invitation</a>
+          </p>
+          <p style="font-size: 13px; color: #475569;">The link works until ${escapeHtml(expires)} UTC. Sign in or create your account with <strong>${escapeHtml(to)}</strong> to accept it.</p>
+          <p style="font-size: 13px; color: #475569;">If the button doesn't work, paste this address into your browser:<br /><span style="word-break: break-all;">${escapeHtml(link)}</span></p>
+          <p style="font-size: 13px; color: #475569;">If you weren't expecting this, you can ignore this email.</p>
+          <p style="margin-top: 20px;">Best,<br />FintecConnect</p>
+        </div>
+      `,
+    });
+    return { sent: true };
+  } catch (err) {
+    console.warn(`${mailer.name} invitation email to ${to} failed:`, err);
+    if (process.env.NODE_ENV !== "production") console.log(`[DEV MODE] Invitation link for ${to}: ${link}`);
+    return { sent: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}

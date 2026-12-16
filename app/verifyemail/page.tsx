@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, ChangeEvent, KeyboardEvent, ClipboardEvent, FormEvent, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import Link from "next/link";
 import { refreshCurrentUser } from "@/lib/current-user";
 
@@ -117,7 +118,8 @@ function VerifyEmailContent() {
   };
 
   const handleGetStarted = () => {
-    router.push("/dashboard?onboarding=true");
+    // Back to where they came from (e.g. an invitation), else onboarding.
+    router.push(safeNext(searchParams.get("next")) ?? "/dashboard?onboarding=true");
   };
 
   return (

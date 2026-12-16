@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { createSessionToken, hashSessionToken, normalizeEmail } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { sendInvitationEmail } from "@/lib/email";
 import {
-  AccessError, accessErrorResponse, getWorkspaceAccess, readJson, recordAuditEntry, requireAction, toDbRole,
+  AccessError, accessErrorResponse, fromDbRole, getWorkspaceAccess, readJson, recordAuditEntry, requireAction, toDbRole,
 } from "@/lib/authz";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { ROLE_NAMES, assignableRoles, isRoleId } from "@/lib/permissions";
@@ -34,6 +35,13 @@ export async function POST(request: Request) {
       where: { workspaceId: access.workspaceId, user: { email } },
     });
     if (alreadyMember) throw new AccessError(409, `${email} is already on your team.`);
+    // A new invitation replaces the open one, so only a Moderator may replace a Moderator invitation.
+    if (access.role !== "moderator") {
+      const openModeratorInvite = await db.workspaceInvitation.findFirst({
+        where: { workspaceId: access.workspaceId, email, acceptedAt: null, revokedAt: null, role: toDbRole("moderator") },
+      });
+      if (openModeratorInvite) throw new AccessError(403, "Only a Moderator can change a Moderator invitation.");
+    }
 
     const token = createSessionToken();
     const invitation = await db.$transaction(async (tx) => {
@@ -59,15 +67,61 @@ export async function POST(request: Request) {
       return created;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    // TODO: email `token` to the invitee as a link to /api/team/invitations/accept once
-    // invitation emails are set up (lib/email.ts). It's never returned to the inviter.
-    void token;
+    // The token goes only into the email's link: it's never returned to the inviter.
+    const workspace = await db.workspace.findUnique({ where: { id: access.workspaceId }, select: { name: true } });
+    const email_ = await sendInvitationEmail({
+      to: email,
+      inviterName: access.user.fullName,
+      workspaceName: workspace?.name ?? "a FintecConnect workspace",
+      roleName: ROLE_NAMES[role],
+      message,
+      link: invitationLink(request, token),
+      expiresAt: invitation.expiresAt,
+    });
 
     return NextResponse.json(
-      { invitation: { id: invitation.id, email, role, expiresAt: invitation.expiresAt } },
+      { invitation: { id: invitation.id, email, role, expiresAt: invitation.expiresAt }, emailSent: email_.sent, emailError: email_.error },
       { status: 201 },
     );
   } catch (error) {
     return accessErrorResponse(error);
   }
+}
+
+/**
+ * Withdraws an open invitation (?id=): its link stops working at once. Moderators can withdraw
+ * any; a Project Admin can't withdraw a Moderator invitation (spec §9).
+ */
+export async function DELETE(request: Request) {
+  try {
+    const params = new URL(request.url).searchParams;
+    const access = await getWorkspaceAccess(params.get("workspace"));
+    requireAction(access, "manage-team");
+    const id = params.get("id") ?? "";
+    const invitation = await db.workspaceInvitation.findFirst({
+      where: { id, workspaceId: access.workspaceId, acceptedAt: null, revokedAt: null },
+    });
+    if (!invitation) throw new AccessError(404, "That invitation is no longer open.");
+    if (access.role !== "moderator" && fromDbRole(invitation.role) === "moderator") {
+      throw new AccessError(403, "Only a Moderator can withdraw a Moderator invitation.");
+    }
+    await db.$transaction(async (tx) => {
+      await tx.workspaceInvitation.update({ where: { id: invitation.id }, data: { revokedAt: new Date() } });
+      await recordAuditEntry(tx, access, {
+        action: "member.invitation_revoked", targetType: "invitation", targetId: invitation.id,
+        details: { email: invitation.email, role: fromDbRole(invitation.role) },
+      });
+    });
+    return new NextResponse(null, { status: 204 });
+  } catch (error) {
+    return accessErrorResponse(error);
+  }
+}
+
+/** The accept page's address on this site (APP_URL when set, e.g. behind a proxy), with the token. */
+function invitationLink(request: Request, token: string) {
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const origin = process.env.APP_URL?.replace(/\/+$/, "")
+    || (forwardedHost ? `${request.headers.get("x-forwarded-proto") ?? "https"}://${forwardedHost}` : new URL(request.url).origin);
+  return `${origin}/invite/?token=${encodeURIComponent(token)}`;
 }

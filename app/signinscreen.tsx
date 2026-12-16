@@ -4,6 +4,7 @@ import React, { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { refreshCurrentUser } from '@/lib/current-user';
+import { carryNext, nextFromLocation } from '@/lib/safe-next';
 
 const SignInScreen: React.FC = () => {
   const router = useRouter();
@@ -30,14 +31,15 @@ const SignInScreen: React.FC = () => {
 
       if (!response.ok) {
         if (response.status === 403 && data.unverified) {
-          router.push(`/verifyemail?email=${encodeURIComponent(email)}`);
+          router.push(`/verifyemail?email=${encodeURIComponent(email)}${carryNext()}`);
           return;
         }
         throw new Error(data.message || 'Invalid credentials');
       }
 
       refreshCurrentUser();
-      router.push(data.onboardingCompleted ? '/dashboard/organization' : '/dashboard?onboarding=true');
+      // Back to where they came from (e.g. an invitation), else onboarding or their organisation.
+      router.push(nextFromLocation() ?? (data.onboardingCompleted ? '/dashboard/organization' : '/dashboard?onboarding=true'));
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.');

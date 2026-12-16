@@ -138,3 +138,68 @@ export const ROLE_GUIDES: Record<RoleId, { accessLevel: string; can: string[]; c
     note: "Access to sensitive customer records is limited to what compliance work needs.",
   },
 };
+
+/* ───────────────────────────── the Permissions tab's role directory ───────────────────────────── */
+
+export type RoleCategory = { id: string; title: string; nav: string; description: string; roles: RoleId[] };
+
+/** The groups the role directory is split into, in order. */
+export const ROLE_CATEGORIES: RoleCategory[] = [
+  {
+    id: "workspace-admin",
+    title: "Workspace & Admin roles",
+    nav: "Workspace & Admin",
+    description: "Core roles for workspace governance, member management, and full platform oversight.",
+    roles: ["moderator", "project-admin"],
+  },
+  {
+    id: "banking-product",
+    title: "Banking & Product roles",
+    nav: "Banking & Product",
+    description: "Specialized roles for configuring financial rails, ledger structures, and white-label interfaces.",
+    roles: ["banking-architect", "studio-designer"],
+  },
+  {
+    id: "infrastructure-risk",
+    title: "Infrastructure & Risk roles",
+    nav: "Infrastructure & Risk",
+    description: "Technical integration, API key governance, compliance review, and fraud monitoring roles.",
+    roles: ["infrastructure-engineer", "compliance-auditor"],
+  },
+];
+
+/** Each role's card in the directory: one line on what it does, one on what it can't, and an optional note. */
+export const ROLE_CARDS: Record<RoleId, { subtitle: string; does: string; doesNot: string; note?: string }> = {
+  moderator: {
+    subtitle: "Full Platform Access",
+    does: "Full access across all 22 navigation sections, product builders, treasury, ledger, compliance, API keys, and member role assignments.",
+    doesNot: "Cannot bypass maker-checker transaction approval rules, authentication requirements, or platform safeguards.",
+    note: "Baseline safeguard: Moderator permissions are locked at Full access and cannot be downgraded.",
+  },
+  "project-admin": {
+    subtitle: "Workspace Administration",
+    does: "Manages workspace settings, team members, product builders, connectors, and approvals with read-only visibility into financial operations.",
+    doesNot: "Cannot initiate or approve financial transactions, modify compliance rules, or access unrestricted customer PII.",
+  },
+  "banking-architect": {
+    subtitle: "Banking Infrastructure",
+    does: "Configures banking modules, ledger structures, accounts, payments, cards, treasury, and dispute workflows.",
+    doesNot: "Cannot manage team members, assign roles, access API secrets, or edit white-label design themes.",
+    note: "Financial transactions are permissioned separately and always go through maker-checker approval.",
+  },
+  "studio-designer": {
+    subtitle: "Visual Product Design",
+    does: "Creates design screens, edits white-label themes and components, and manages Product Builder visual layouts.",
+    doesNot: "No access to customer records, accounts, payments, compliance, fraud monitoring, or audit logs.",
+  },
+  "infrastructure-engineer": {
+    subtitle: "Technical Infrastructure",
+    does: "Manages connectors, integrations, API configurations, developer tooling, and technical product setup.",
+    doesNot: "Cannot initiate or approve financial transactions, invite team members, or view unmasked transaction records.",
+  },
+  "compliance-auditor": {
+    subtitle: "Compliance, Monitoring & Audit",
+    does: "Manages compliance reviews, fraud monitoring, analytics reports, and full audit log inspection.",
+    doesNot: "Cannot modify compliance rules, create products, manage team members, or initiate/approve financial transactions.",
+  },
+};

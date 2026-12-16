@@ -39,10 +39,13 @@ import {
   ArrowLeftRight,
   Eye,
   Lock,
+  Loader2,
+  MailOpen,
   type LucideIcon,
 } from "lucide-react";
 import { ACCESS_LEVEL_INFO, ROLE_NAMES, sectionForPath, type SectionId } from "@/lib/permissions";
 import { setPreviewRole, useMyAccess, type MyAccess } from "./team/access-store";
+import { acceptInvitation, createOwnWorkspace, refreshTeam } from "./team/team-server";
 import ThemeToggle from "./ThemeToggle";
 import { applyDashboardTheme, readDashboardTheme, useDashboardTheme } from "./theme";
 import "./dashboard-theme.css";
@@ -428,6 +431,97 @@ function NoAccess({ access, pathname }: { access: MyAccess; pathname: string }) 
   );
 }
 
+/**
+ * Until a signed-in user's workspace is ready: loading, their pending invitations to accept,
+ * suspended access, or a load error. Null once the workspace is ready (or in the static preview).
+ */
+function WorkspaceGate({ access }: { access: MyAccess }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const team = access.team;
+  if (access.mode !== "server" || team.status === "ready") return null;
+
+  const run = async (id: string, action: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
+    setBusy(id);
+    setError(null);
+    const result = await action();
+    if (!result.ok) setError(result.error);
+    setBusy(null);
+  };
+  const shell = "mx-auto flex max-w-lg flex-col items-center px-4 py-20 text-center";
+  const button = "inline-flex h-9 items-center gap-2 rounded-lg px-4 text-[13px] font-semibold disabled:opacity-60";
+
+  if (team.status === "idle" || team.status === "loading") {
+    return (
+      <div className={shell} role="status">
+        <Loader2 className="h-6 w-6 animate-spin text-[#0040DF]" />
+        <p className="mt-3 text-[13px] text-slate-600">Loading your workspace…</p>
+      </div>
+    );
+  }
+
+  if (team.status === "invited") {
+    return (
+      <div className={shell}>
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#EAF0FF] text-[#0040DF]">
+          <MailOpen className="h-5 w-5" />
+        </span>
+        <h1 className="mt-4 text-[20px] font-bold text-slate-900">You&apos;ve been invited</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Accept an invitation to open its workspace with the role you were given.</p>
+        <ul className="mt-6 w-full space-y-3 text-left">
+          {team.invitations.map((invitation) => (
+            <li key={invitation.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[13px] leading-relaxed text-slate-700">
+                <span className="font-semibold text-slate-900">{invitation.inviterName}</span> invited you to{" "}
+                <span className="font-semibold text-slate-900">{invitation.workspaceName}</span> as{" "}
+                <span className="font-semibold text-slate-900">{invitation.roleName}</span>.
+              </p>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => run(invitation.id, () => acceptInvitation(invitation.id))}
+                className={`${button} shrink-0 justify-center bg-[#0040DF] text-white hover:bg-[#0035b8]`}
+              >
+                {busy === invitation.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Accept
+              </button>
+            </li>
+          ))}
+        </ul>
+        {error && <p role="alert" className="mt-4 text-[13px] text-rose-600">{error}</p>}
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => run("own", createOwnWorkspace)}
+          className="mt-6 text-[12.5px] font-medium text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline disabled:opacity-60"
+        >
+          {busy === "own" ? "Setting up…" : "Set up my own workspace instead"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={shell}>
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+        <Lock className="h-5 w-5" />
+      </span>
+      <h1 className="mt-4 text-[20px] font-bold text-slate-900">
+        {team.status === "suspended" ? "Your access is suspended" : "We couldn't load your workspace"}
+      </h1>
+      <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+        {team.status === "suspended"
+          ? "A Moderator or Project Admin has suspended your access to this workspace. Ask them to restore it."
+          : team.message}
+      </p>
+      {team.status === "error" && (
+        <button type="button" onClick={() => void refreshTeam()} className={`${button} mt-6 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ------------------------------- Layout -------------------------------- */
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -440,7 +534,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isStudio = studioPath === "/userdashboard/studio" || studioPath === "/userdashboard/studio/preview";
   const access = useMyAccess();
   // A section the role can't open shows "no access" instead, also when reached by its address (spec §8).
-  const denied = access.levelForPath(pathname) === "none";
+  const denied = !access.loading && access.levelForPath(pathname) === "none";
+  // A signed-in user's workspace that isn't ready yet (loading, invitations, suspended, error).
+  const gate = access.mode === "server" && access.team.status !== "ready" ? <WorkspaceGate access={access} /> : null;
 
   // Dark mode lives on <html> only while a dashboard page is open (the studio gets its own palette).
   useLayoutEffect(() => {
@@ -451,10 +547,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [isStudio, theme]);
 
   if (isStudio) {
-    if (denied) {
+    if (gate || denied) {
       return (
         <div className="min-h-screen bg-slate-50 p-4 md:p-8">
-          <NoAccess access={access} pathname={pathname} />
+          {gate ?? <NoAccess access={access} pathname={pathname} />}
         </div>
       );
     }
@@ -505,7 +601,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <PreviewBanner role={access.role} />
             </div>
           )}
-          {denied ? <NoAccess access={access} pathname={pathname} /> : children}
+          {gate ?? (denied ? <NoAccess access={access} pathname={pathname} /> : children)}
         </main>
       </div>
     </div>

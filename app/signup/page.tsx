@@ -3,6 +3,7 @@
 import React, { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { carryNext } from "@/lib/safe-next";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function SignUpPage() {
         throw new Error(data.message || `Server returned error status ${response.status}`);
       }
 
-      router.push(`/verifyemail?email=${encodeURIComponent(email)}`);
+      router.push(`/verifyemail?email=${encodeURIComponent(email)}${carryNext()}`);
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred. Please try again.");
     } finally {

@@ -6,10 +6,11 @@ import { ROLE_NAMES, assignableRoles, teamChangeBlocker, type TeamChange } from 
 import { ROLES, STATUSES, firstName, type Member, type MemberStatus, type RoleId } from "./team-data";
 import { inviteMember, removeMember, resendInvitation, updateMember, useTeamMembers } from "./team-store";
 import { recordAudit, useMyAccess } from "./access-store";
+import { inviteByEmail, removeServerMember, updateServerMember } from "./team-server";
 import { Avatar, Drawer, DrawerHeader, RolePill, StatusPill } from "./team-ui";
 import { InvitePanel } from "./InvitePanel";
 import { MemberPanel, type MemberBlockers } from "./MemberPanel";
-import { PermissionsTab } from "./PermissionsTab";
+import { PermissionsTab, useRoleRoute } from "./PermissionsTab";
 import { ActivityTab } from "./ActivityTab";
 
 type Notice = { text: string; tone: "success" | "error"; undo?: () => void };
@@ -27,7 +28,8 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 const tabListeners = new Set<() => void>();
 const readTab = (): Tab => {
-  const hash = window.location.hash.slice(1);
+  // "#permissions/<role>" is a role page inside the Permissions tab.
+  const hash = window.location.hash.slice(1).split("/")[0];
   return hash === "permissions" || hash === "activity" ? hash : "members";
 };
 const subscribeTab = (listener: () => void) => {
@@ -44,9 +46,15 @@ const openTab = (tab: Tab) => {
 };
 
 export default function TeamPage() {
-  const members = useTeamMembers();
+  const localMembers = useTeamMembers();
   const access = useMyAccess();
+  // Signed in: the workspace's real team from the database. Otherwise (the static preview): the sample team.
+  const server = access.mode === "server";
+  const members = server ? (access.team.status === "ready" ? access.team.members : []) : localMembers;
   const tab = useSyncExternalStore(subscribeTab, readTab, () => "members" as Tab);
+  // A role page (#permissions/<role>) has its own breadcrumb header instead of the page header and tabs.
+  const roleRoute = useRoleRoute();
+  const rolePage = tab === "permissions" && roleRoute !== null;
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleId | "all">("all");
   const [statusFilter, setStatusFilter] = useState<MemberStatus | "all">("all");
@@ -62,8 +70,13 @@ export default function TeamPage() {
   const activeModerators = members.filter((m) => m.role === "moderator" && m.status === "active").length;
   const assignable = actor ? assignableRoles(actor.role) : [];
 
-  const blocker = (target: Member, change: TeamChange, nextRole?: RoleId) =>
-    actor ? teamChangeBlocker(actor, target, change, activeModerators, nextRole) : "You don't have access to manage the team.";
+  const blocker = (target: Member, change: TeamChange, nextRole?: RoleId) => {
+    if (!actor) return "You don't have access to manage the team.";
+    // Names and emails belong to each person's own account once the team is real.
+    if (server && change === "details") return "Names and emails come from each person's own FintecConnect account.";
+    if (server && change === "status" && target.status === "invited") return "Invitations can be resent or withdrawn.";
+    return teamChangeBlocker(actor, target, change, activeModerators, nextRole);
+  };
   const blockersFor = (target: Member): MemberBlockers => ({
     role: blocker(target, "role", target.role),
     status: blocker(target, "status"),
@@ -81,18 +94,27 @@ export default function TeamPage() {
 
   const closePanel = React.useCallback(() => setPanel(null), []);
 
-  const invite = (email: string, role: RoleId, message: string) => {
+  const invite = async (email: string, role: RoleId, message: string) => {
     if (!actor || !access.canManageTeam || !assignable.includes(role)) {
       say(`You can't invite someone as ${ROLE_NAMES[role]}.`, "error");
       return;
     }
-    const { ok } = inviteMember(email, role, message);
     setPanel(null);
-    if (ok) recordAudit("invite", actorName, `invited ${email.toLowerCase()} as ${ROLE_NAMES[role]}`);
-    notify(ok ? { text: `Invitation sent to ${email.toLowerCase()}.`, tone: "success" } : { text: STORAGE_ERROR, tone: "error" });
+    const address = email.trim().toLowerCase();
+    if (server) {
+      say(`Sending an invitation to ${address}…`);
+      const result = await inviteByEmail(address, role, message);
+      if (!result.ok) say(result.error, "error");
+      else if (!result.emailSent) say(`Invitation saved, but the email to ${address} couldn't be sent. Try Resend invitation.`, "error");
+      else say(`Invitation emailed to ${address}.`);
+      return;
+    }
+    const { ok } = inviteMember(address, role, message);
+    if (ok) recordAudit("invite", actorName, `invited ${address} as ${ROLE_NAMES[role]}`);
+    notify(ok ? { text: `Invitation sent to ${address}.`, tone: "success" } : { text: STORAGE_ERROR, tone: "error" });
   };
 
-  const update = (member: Member, patch: Partial<Omit<Member, "id">>, what: string) => {
+  const update = async (member: Member, patch: Partial<Omit<Member, "id">>, what: string) => {
     // Checked again here, so a stale panel or menu can't make a change the rules refuse.
     const refusal = patch.role !== undefined && patch.role !== member.role
       ? blocker(member, "role", patch.role)
@@ -101,6 +123,17 @@ export default function TeamPage() {
         : blocker(member, "details");
     if (refusal) {
       say(refusal, "error");
+      return;
+    }
+    if (server) {
+      const roleChange = patch.role !== undefined && patch.role !== member.role ? patch.role : undefined;
+      const statusChange = patch.status !== undefined && patch.status !== member.status && patch.status !== "invited" ? patch.status : undefined;
+      // An invitation's role can't be edited: a new invitation with the new role replaces it (and is emailed).
+      const result = member.status === "invited"
+        ? roleChange ? await inviteByEmail(member.email, roleChange, member.message ?? "") : { ok: true as const }
+        : roleChange || statusChange ? await updateServerMember(member.id, { role: roleChange, status: statusChange }) : { ok: true as const };
+      if (!result.ok) say(result.error, "error");
+      else say(member.status === "invited" && roleChange ? `A new invitation as ${ROLE_NAMES[roleChange]} was emailed to ${member.email}.` : what);
       return;
     }
     if (!updateMember(member.id, patch)) {
@@ -119,15 +152,21 @@ export default function TeamPage() {
     say(what);
   };
 
-  const remove = (member: Member) => {
+  const remove = async (member: Member) => {
     setMenuFor(null);
     const refusal = blocker(member, "remove");
     if (refusal) {
       say(refusal, "error");
       return;
     }
-    const { ok, restore } = removeMember(member.id);
     setPanel((p) => (p?.kind === "member" && p.id === member.id ? null : p));
+    if (server) {
+      const result = await removeServerMember(member);
+      if (!result.ok) say(result.error, "error");
+      else say(member.status === "invited" ? `The invitation to ${member.email} was withdrawn.` : `${member.name} was removed from the team.`);
+      return;
+    }
+    const { ok, restore } = removeMember(member.id);
     if (!ok) {
       say(STORAGE_ERROR, "error");
       return;
@@ -144,11 +183,19 @@ export default function TeamPage() {
     });
   };
 
-  const resend = (member: Member) => {
+  const resend = async (member: Member) => {
     setMenuFor(null);
     const refusal = blocker(member, "resend");
     if (refusal) {
       say(refusal, "error");
+      return;
+    }
+    if (server) {
+      // A fresh invitation (new link, new 48 hours) replaces the open one.
+      const result = await inviteByEmail(member.email, member.role, member.message ?? "");
+      if (!result.ok) say(result.error, "error");
+      else if (!result.emailSent) say(`The email to ${member.email} couldn't be sent. Please try again.`, "error");
+      else say(`Invitation resent to ${member.email}.`);
       return;
     }
     const ok = resendInvitation(member.id);
@@ -175,6 +222,8 @@ export default function TeamPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       {/* Header */}
+      {!rolePage && (
+      <>
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[28px] font-bold leading-tight text-slate-900">Team &amp; Access</h1>
@@ -220,6 +269,8 @@ export default function TeamPage() {
           </button>
         ))}
       </div>
+      </>
+      )}
 
       {tab === "permissions" && (
         <div role="tabpanel" id="team-panel-permissions" aria-labelledby="team-tab-permissions">
@@ -425,7 +476,7 @@ export default function TeamPage() {
           onResend={() => resend(openMember)}
           onViewPermissions={() => {
             setPanel(null);
-            openTab("permissions");
+            window.location.hash = `permissions/${openMember.role}`;
           }}
         />
       )}
