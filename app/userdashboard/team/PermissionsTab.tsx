@@ -284,7 +284,7 @@ function Directory({ roles, members, access, onNotify }: { roles: RoleId[]; memb
       </div>
 
       <nav aria-label="On this page" className="hidden xl:block">
-        <div className="sticky top-6 border-l border-slate-200 pl-4">
+        <div className="sticky top-24 border-l border-slate-200 pl-4">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-600">On this page</p>
           <ul className="mt-3 space-y-3">
             {anchors.map((anchor) => (
@@ -580,7 +580,7 @@ function RoleDetails({ role, count, access, onNotify }: RolePageProps) {
         <Info className="mt-[2px] h-4 w-4 shrink-0" /> {banner}
       </p>
 
-      <div className="mx-auto mt-7 max-w-[960px] space-y-5">
+      <div className="mt-7 space-y-5">
         <section className={panel} aria-labelledby="role-can">
           <h3 id="role-can" className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
             <CircleCheck className="h-4 w-4 text-emerald-600" /> What this role can do
@@ -803,7 +803,7 @@ function CustomizeRole({ role, count, access, onNotify }: RolePageProps) {
         </div>
       </div>
 
-      <div className="mx-auto mt-7 max-w-[960px] space-y-5">
+      <div className="mt-7 space-y-5">
         {groups.length === 0 && actions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
             <p className="text-[14px] font-semibold text-slate-800">No sections or actions match &ldquo;{query.trim()}&rdquo;</p>

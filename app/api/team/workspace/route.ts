@@ -78,10 +78,17 @@ export async function POST(request: Request) {
 }
 
 async function defaultWorkspaceName(userId: string, fullName: string) {
-  const forms = await db.dashboardFormData.findUnique({ where: { userId }, select: { businessIdentity: true } });
-  const identity = forms?.businessIdentity;
-  const legalName = identity && typeof identity === "object" && !Array.isArray(identity) ? (identity as Record<string, unknown>).legalName : null;
-  if (typeof legalName === "string" && legalName.trim()) return legalName.trim();
+  // The organisation's legal name is a nicer default, but it is optional: if the
+  // form-data lookup fails (e.g. the table hasn't been migrated yet), fall back
+  // to the person's first name rather than failing workspace creation.
+  try {
+    const forms = await db.dashboardFormData.findUnique({ where: { userId }, select: { businessIdentity: true } });
+    const identity = forms?.businessIdentity;
+    const legalName = identity && typeof identity === "object" && !Array.isArray(identity) ? (identity as Record<string, unknown>).legalName : null;
+    if (typeof legalName === "string" && legalName.trim()) return legalName.trim();
+  } catch (error) {
+    console.warn("Couldn't read organisation name for default workspace name:", error instanceof Error ? error.message : error);
+  }
   const first = fullName.trim().split(/\s+/)[0];
   return first ? `${first}'s workspace` : "My workspace";
 }

@@ -332,7 +332,7 @@ export default function Connect() {
     <section ref={sectionRef} className="connect-section w-full bg-white px-6 py-20 text-slate-900 md:py-28 lg:px-20">
       <div className="w-full">
         <div className={`grid gap-6 lg:grid-cols-2 lg:gap-16 ${fadeIn}`}>
-          <h2 className="max-w-md text-[30px] font-bold leading-[1.15] tracking-tight sm:text-[40px]">
+          <h2 className="max-w-md text-[30px] font-bold leading-[1.15] tracking-tight sm:text-[40px] min-[1920px]:max-w-xl min-[1920px]:text-[56px]">
             Connect the product to its ecosystem.
           </h2>
           <p className="max-w-md text-[15px] leading-relaxed text-slate-800 md:text-lg lg:justify-self-end">
@@ -384,25 +384,22 @@ export default function Connect() {
             id="connect-panel"
             role="tabpanel"
             aria-labelledby={`connect-tab-${offering.id}`}
-            className="flex flex-col items-center justify-center bg-[#F5F1EA] px-4 py-8 sm:px-8 lg:px-10 lg:py-10"
+            className="flex flex-col bg-[#F5F1EA] px-4 py-8 sm:px-8 lg:px-10 lg:py-10"
           >
-            {/* Capped in px so the map keeps its size relative to the text on wide screens and when zoomed out */}
-            <div className="w-full max-w-[500px]">
-              <Diagram offering={offering} />
+            <Diagram offering={offering} />
 
-              <div key={offering.id} className="cx-fade mt-4 px-2 sm:px-0">
-                <p className="text-[15px] leading-relaxed text-slate-900 md:text-[17px]">{offering.description}</p>
-                <ul className="mt-5 flex flex-wrap gap-2">
-                  {offering.chips.map((chip) => (
-                    <li
-                      key={chip}
-                      className="rounded-full border border-[#9DB8F0] bg-white/50 px-3.5 py-1.5 text-xs font-medium text-[#0040DF]"
-                    >
-                      {chip}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div key={offering.id} className="cx-fade mt-4 px-2 sm:px-0">
+              <p className="text-[15px] leading-relaxed text-slate-900 md:text-[17px]">{offering.description}</p>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {offering.chips.map((chip) => (
+                  <li
+                    key={chip}
+                    className="rounded-full border border-[#9DB8F0] bg-white/50 px-3.5 py-1.5 text-xs font-medium text-[#0040DF]"
+                  >
+                    {chip}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

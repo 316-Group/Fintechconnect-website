@@ -86,11 +86,11 @@ export default function TwoWays() {
           </div>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-4 md:mt-20 lg:grid-cols-2 lg:gap-5">
+        <div className="mx-auto mt-14 grid grid-cols-1 gap-4 md:mt-20 lg:max-w-6xl lg:grid-cols-2 lg:gap-5">
           {METHODS.map((method, index) => (
             <article
               key={method.title}
-              className={`flex flex-col rounded-2xl bg-[#F4F4F6] p-6 sm:p-8 lg:p-12 ${fadeIn}`}
+              className={`flex flex-col rounded-2xl bg-[#F4F4F6] p-5 sm:p-6 lg:p-8 ${fadeIn}`}
               style={{ transitionDelay: `${300 + index * 150}ms` }}
             >
               <p className="text-sm font-semibold uppercase tracking-wide text-slate-800">
