@@ -76,7 +76,7 @@ export function Drawer({ label, onClose, children }: { label: string; onClose: (
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[360px] flex-col bg-white shadow-2xl"
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[360px] flex-col bg-white shadow-2xl dashdark:bg-[#2c2c2c]"
       >
         {children}
       </aside>
@@ -91,7 +91,7 @@ export function DrawerHeader({ title, subtitle, onClose }: { title: string; subt
         <h2 className="text-[16px] font-semibold text-slate-900">{title}</h2>
         {subtitle && <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{subtitle}</p>}
       </div>
-      <button type="button" aria-label="Close" onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+      <button type="button" aria-label="Close" onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dashdark:hover:bg-[#383838]">
         <X className="h-4 w-4" />
       </button>
     </div>
@@ -153,7 +153,7 @@ export function RolePicker({
         aria-expanded={open}
         aria-describedby={describedBy}
         onClick={() => setOpen((v) => !v)}
-        className={`flex h-10 w-full items-center gap-2 rounded-lg border bg-white px-3 text-left text-[13px] focus:outline-none focus:ring-2 ${
+        className={`flex h-10 w-full items-center gap-2 rounded-lg border bg-white px-3 text-left text-[13px] focus:outline-none focus:ring-2 dashdark:bg-[#333333] ${
           invalid ? "border-rose-300 focus:ring-rose-500/20" : "border-slate-200 focus:border-blue-400 focus:ring-blue-500/20"
         } ${role ? "text-slate-800" : "text-slate-400"}`}
       >
@@ -162,7 +162,7 @@ export function RolePicker({
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <ul role="listbox" aria-label="Project role" className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+        <ul role="listbox" aria-label="Project role" className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg dashdark:bg-[#2c2c2c]">
           {ROLES.map((r) => {
             const blocked = !!allowed && !allowed.includes(r.id);
             return (
@@ -178,7 +178,7 @@ export function RolePicker({
                     onChange(r.id);
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] hover:bg-[#F1F3FD] disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent ${r.id === value ? "font-semibold text-[#0040DF]" : "text-slate-700"}`}
+                  className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] hover:bg-[#F1F3FD] disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent dashdark:hover:bg-[#3a3a3a] ${r.id === value ? "font-semibold text-[#0040DF]" : "text-slate-700"}`}
                 >
                   <r.icon className={`h-3.5 w-3.5 shrink-0 ${blocked ? "text-slate-300" : "text-[#0040DF]"}`} />
                   <span className="flex-1">{r.name}</span>

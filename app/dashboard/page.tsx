@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { getPath } from "@/utils/helper";
 import OnboardingStep1 from "@/components/onboarding/OnboardingStep1";
@@ -18,37 +18,82 @@ function DashboardContent() {
 
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const saveInFlight = useRef(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
-  const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
+  const [selectedGoals, setSelectedGoals] = useState<string[]>(["launch_cards"]);
   const [selectedIndustries, setSelectedIndustries] = useState<string[]>([]);
   const [selectedBuildOption, setSelectedBuildOption] = useState<string>("");
 
   useEffect(() => {
-    const isOnboarding = searchParams.get("onboarding") === "true";
-    if (isOnboarding) {
-      setShowOnboarding(true);
-      fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "get" }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data?.onboarding) {
-            const profile = data.onboarding;
-            if (profile.businessType) setSelectedRoles([profile.businessType]);
-            if (profile.goals?.length > 0) setSelectedGoals(profile.goals);
-            if (profile.industries?.length > 0) setSelectedIndustries(profile.industries);
-            if (profile.buildOption) setSelectedBuildOption(profile.buildOption);
-            if (profile.currentStep >= 1 && profile.currentStep <= 5) {
-              setCurrentStep(profile.currentStep);
-            }
-          }
-        })
-        .catch((err) => console.warn("Failed to load onboarding progress:", err));
+    if (searchParams.get("onboarding") !== "true") {
+      router.replace("/userdashboard", { scroll: false });
+      return;
     }
-  }, [searchParams]);
+
+    let cancelled = false;
+
+    const loadProfile = async () => {
+      try {
+        const response = await fetch("/api/onboarding", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "get" }),
+        });
+        const data = await response.json().catch(() => ({}));
+
+        if (cancelled) return;
+        if (response.status === 401 || data.authenticated === false) {
+          setShowOnboarding(false);
+          router.replace(`/signin?next=${encodeURIComponent("/dashboard?onboarding=true")}`);
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(data.message || `Unable to load onboarding progress (${response.status}).`);
+        }
+        if (data.authenticated !== true) {
+          throw new Error("The onboarding service returned an invalid response.");
+        }
+        if (data.onboarding?.completed) {
+          setShowOnboarding(false);
+          router.replace("/dashboard/organization", { scroll: false });
+          return;
+        }
+
+        setShowOnboarding(true);
+        const profile = data.onboarding;
+        if (profile) {
+          setSelectedRoles(typeof profile.businessType === "string" ? [profile.businessType] : []);
+          if (Array.isArray(profile.goals)) {
+            const goalsAlreadyAnswered = profile.currentStep >= 4;
+            setSelectedGoals(profile.goals.length > 0 || goalsAlreadyAnswered ? profile.goals : ["launch_cards"]);
+          }
+          if (Array.isArray(profile.industries)) setSelectedIndustries(profile.industries);
+          if (typeof profile.buildOption === "string") setSelectedBuildOption(profile.buildOption);
+          if (Number.isInteger(profile.currentStep) && profile.currentStep >= 1 && profile.currentStep <= 6) {
+            setCurrentStep(profile.currentStep === 6 ? 7 : profile.currentStep);
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setShowOnboarding(true);
+          setProfileLoadError(error instanceof Error ? error.message : "Unable to load onboarding progress.");
+        }
+      } finally {
+        if (!cancelled) setIsLoadingProfile(false);
+      }
+    }
+
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, router, loadAttempt]);
 
   const saveOnboardingData = async (data: {
     businessType?: string;
@@ -58,70 +103,103 @@ function DashboardContent() {
     currentStep?: number;
     completed?: boolean;
   }) => {
-    try {
-      await fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-    } catch (err) {
-      console.warn("Failed to persist onboarding step:", err);
+    const response = await fetch("/api/onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || `Unable to save onboarding progress (${response.status}).`);
     }
   };
 
-  const handleStep1Next = () => {
-    setCurrentStep(2);
-    saveOnboardingData({ currentStep: 2 });
+  const persistAndContinue = async (data: Parameters<typeof saveOnboardingData>[0], onSaved: () => void) => {
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await saveOnboardingData(data);
+      onSaved();
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Unable to save onboarding progress.");
+    } finally {
+      saveInFlight.current = false;
+      setIsSaving(false);
+    }
   };
+
+  const handleStep1Next = () => persistAndContinue({ currentStep: 2 }, () => setCurrentStep(2));
 
   const handleStep2Next = (roles: string[]) => {
     setSelectedRoles(roles);
-    setCurrentStep(3);
-    saveOnboardingData({ businessType: roles[0] || "startup", currentStep: 3 });
+    return persistAndContinue(
+      { businessType: roles[0] || "startup", currentStep: 3 },
+      () => setCurrentStep(3),
+    );
   };
 
   const handleStep3Next = (goals: string[]) => {
     setSelectedGoals(goals);
-    setCurrentStep(4);
-    saveOnboardingData({ goals, currentStep: 4 });
+    return persistAndContinue({ goals, currentStep: 4 }, () => setCurrentStep(4));
   };
 
   const handleStep4Next = (industries: string[]) => {
     setSelectedIndustries(industries);
-    setCurrentStep(5);
-    saveOnboardingData({ industries, currentStep: 5 });
+    return persistAndContinue({ industries, currentStep: 5 }, () => setCurrentStep(5));
   };
 
   const handleStep5Next = (buildOption: string) => {
     setSelectedBuildOption(buildOption);
-    setCurrentStep(6);
-    saveOnboardingData({ buildOption, currentStep: 5 });
+    return persistAndContinue({ buildOption, currentStep: 6 }, () => setCurrentStep(6));
   };
 
   const handleFinalFinish = () => {
-    saveOnboardingData({
+    return persistAndContinue({
       businessType: selectedRoles[0] || undefined,
       goals: selectedGoals,
       industries: selectedIndustries,
       buildOption: selectedBuildOption || undefined,
       completed: true,
       currentStep: 6,
-    });
-    setShowOnboarding(false);
-    router.replace("/dashboard/organization", { scroll: false });
+    }, () => router.replace("/dashboard/organization", { scroll: false }));
   };
 
   const handleBack = () => {
     const prevStep = Math.max(1, currentStep - 1);
-    setCurrentStep(prevStep);
-    saveOnboardingData({ currentStep: prevStep });
+    return persistAndContinue({ currentStep: prevStep }, () => setCurrentStep(prevStep));
   };
 
   const handleSkip = () => {
-    saveOnboardingData({ completed: true });
-    setShowOnboarding(false);
-    router.replace("/dashboard/organization", { scroll: false });
+    return persistAndContinue(
+      { completed: true },
+      () => router.replace("/dashboard/organization", { scroll: false }),
+    );
   };
+
+  if (searchParams.get("onboarding") !== "true" || !showOnboarding) return null;
+  if (isLoadingProfile) {
+    return <div className="flex min-h-screen items-center justify-center bg-slate-900 text-white">Loading your onboarding progress…</div>;
+  }
+  if (profileLoadError) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-900 px-6 text-center text-white">
+        <p role="alert">{profileLoadError}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setIsLoadingProfile(true);
+            setProfileLoadError(null);
+            setLoadAttempt((attempt) => attempt + 1);
+          }}
+          className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   if (showOnboarding) {
     return (
@@ -176,11 +254,19 @@ function DashboardContent() {
         )}
 
         {currentStep === 7 && <OnboardingStep6 onContinue={handleFinalFinish} />}
+        {(isSaving || saveError) && (
+          <div
+            role={saveError ? "alert" : "status"}
+            className={`fixed bottom-5 left-1/2 z-[60] -translate-x-1/2 rounded-xl px-4 py-3 text-sm shadow-lg ${
+              saveError ? "bg-rose-100 text-rose-900" : "bg-white text-slate-900"
+            }`}
+          >
+            {saveError || "Saving your progress…"}
+          </div>
+        )}
       </div>
     );
   }
-
-  return;
 }
 
 export default function DashboardPage() {

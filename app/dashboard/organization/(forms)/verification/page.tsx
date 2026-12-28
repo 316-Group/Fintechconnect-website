@@ -602,13 +602,13 @@ export default function VerificationKYBHub() {
       {/* Page Navigation Footer */}
       <div className="pt-6 border-t border-slate-200/80 flex items-center justify-between">
         <Link
-          href="/dashboard/organization/ownership"
+          href="/dashboard/organization/documents"
           className="px-5 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors bg-white shadow-2xs"
         >
           Back
         </Link>
         <Link
-          href="/dashboard/organization/documents"
+          href="/dashboard/organization/review"
           className="px-6 py-2 bg-[#0A63F8] hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs"
         >
           Save and Continue <ChevronRight className="w-3.5 h-3.5" />

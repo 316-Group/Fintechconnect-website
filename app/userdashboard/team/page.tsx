@@ -105,7 +105,12 @@ export default function TeamPage() {
       say(`Sending an invitation to ${address}…`);
       const result = await inviteByEmail(address, role, message);
       if (!result.ok) say(result.error, "error");
-      else if (!result.emailSent) say(`Invitation saved, but the email to ${address} couldn't be sent. Try Resend invitation.`, "error");
+      else if (!result.emailSent) {
+        say(
+          `Invitation saved, but the email to ${address} couldn't be sent. ${result.note || "Check the server email configuration."} Try Resend invitation.`,
+          "error",
+        );
+      }
       else say(`Invitation emailed to ${address}.`);
       return;
     }
@@ -133,7 +138,14 @@ export default function TeamPage() {
         ? roleChange ? await inviteByEmail(member.email, roleChange, member.message ?? "") : { ok: true as const }
         : roleChange || statusChange ? await updateServerMember(member.id, { role: roleChange, status: statusChange }) : { ok: true as const };
       if (!result.ok) say(result.error, "error");
-      else say(member.status === "invited" && roleChange ? `A new invitation as ${ROLE_NAMES[roleChange]} was emailed to ${member.email}.` : what);
+      else if (member.status === "invited" && roleChange && "emailSent" in result && !result.emailSent) {
+        say(
+          `The new invitation was saved, but the email to ${member.email} couldn't be sent. ${result.note || "Check the server email configuration."}`,
+          "error",
+        );
+      } else {
+        say(member.status === "invited" && roleChange ? `A new invitation as ${ROLE_NAMES[roleChange]} was emailed to ${member.email}.` : what);
+      }
       return;
     }
     if (!updateMember(member.id, patch)) {
@@ -194,7 +206,12 @@ export default function TeamPage() {
       // A fresh invitation (new link, new 48 hours) replaces the open one.
       const result = await inviteByEmail(member.email, member.role, member.message ?? "");
       if (!result.ok) say(result.error, "error");
-      else if (!result.emailSent) say(`The email to ${member.email} couldn't be sent. Please try again.`, "error");
+      else if (!result.emailSent) {
+        say(
+          `The email to ${member.email} couldn't be sent. ${result.note || "Check the server email configuration."}`,
+          "error",
+        );
+      }
       else say(`Invitation resent to ${member.email}.`);
       return;
     }
@@ -557,9 +574,9 @@ function RolesPanel({
         {ROLES.map((r) => {
           const count = members.filter((m) => m.role === r.id).length;
           return (
-            <li key={r.id} className="rounded-xl border border-slate-100 bg-[#F8F9FE] p-3.5">
+            <li key={r.id} className="rounded-xl border border-slate-100 bg-[#F8F9FE] p-3.5 dashdark:bg-[#333333]">
               <div className="flex items-center gap-2.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#E3E8FA] text-[#0040DF]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#E3E8FA] text-[#0040DF] dashdark:bg-blue-950/50 dashdark:text-[#a9c7ff]">
                   <r.icon className="h-4 w-4" />
                 </span>
                 <p className="min-w-0 flex-1 text-[13px] font-semibold text-slate-900">{r.name}</p>
@@ -636,7 +653,7 @@ function RowActions({
     };
   }, [open, onToggle]);
 
-  const item = "flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-slate-700 hover:bg-[#F1F3FD] disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent";
+  const item = "flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-slate-700 hover:bg-[#F1F3FD] disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent dashdark:hover:bg-[#3a3a3a]";
   // Changes the rules refuse stay in the menu, greyed, with the reason on hover.
   const guarded = (reason: string | null, label: React.ReactNode, onClick: () => void, extra = "") => (
     <button type="button" role="menuitem" className={`${item} ${extra}`} onClick={onClick} disabled={!!reason} title={reason ?? undefined}>
@@ -660,7 +677,7 @@ function RowActions({
         <Ellipsis className="h-4 w-4" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+        <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg dashdark:bg-[#2c2c2c]">
           <button type="button" role="menuitem" className={item} onClick={onView}>
             View details
           </button>

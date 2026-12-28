@@ -100,6 +100,7 @@ export default function RegulatoryCompliance() {
   const [selectedJurisdictions, setSelectedJurisdictions] = useState<string[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadData() {
@@ -172,22 +173,28 @@ export default function RegulatoryCompliance() {
     e.preventDefault();
     if (!isFormValid || isSaving) return;
     setIsSaving(true);
+    setSaveError(null);
 
     try {
       localStorage.setItem(STORAGE_KEY_FORM, JSON.stringify(formData));
       localStorage.setItem(STORAGE_KEY_JURISDICTIONS, JSON.stringify(selectedJurisdictions));
 
-      await fetch("/api/dashboard/form-data", {
+      const response = await fetch("/api/dashboard/form-data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           compliance: { ...formData, selectedJurisdictions },
         }),
       });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || `Unable to save regulatory compliance data (${response.status}).`);
+      }
 
       router.push("/dashboard/organization/beneficial-ownership");
     } catch (error) {
       console.error("Failed to save regulatory compliance data", error);
+      setSaveError(error instanceof Error ? error.message : "Unable to save regulatory compliance data.");
     } finally {
       setIsSaving(false);
     }
@@ -343,6 +350,8 @@ export default function RegulatoryCompliance() {
             )}
           </div>
         </div>
+
+        {saveError && <p role="alert" className="text-sm text-red-600">{saveError}</p>}
 
         <div className="flex justify-between items-center pt-4 border-t border-slate-100">
           <Link

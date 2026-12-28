@@ -2,13 +2,12 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { getPath } from "@/utils/helper";
 
 interface OnboardingStep3Props {
   initialSelections?: string[];
-  onNext?: (selectedGoals: string[]) => void;
-  onBack?: () => void;
+  onNext: (selectedGoals: string[]) => void | Promise<void>;
+  onBack: () => void | Promise<void>;
 }
 
 interface GoalOption {
@@ -19,11 +18,9 @@ interface GoalOption {
 }
 
 export default function OnboardingStep3({ initialSelections, onNext, onBack }: OnboardingStep3Props) {
-  const router = useRouter();
-
   // Pre-select 'launch_cards' or initialSelections if provided
   const [selectedGoals, setSelectedGoals] = useState<string[]>(
-    initialSelections && initialSelections.length > 0 ? initialSelections : ["launch_cards"]
+    initialSelections !== undefined ? initialSelections : ["launch_cards"]
   );
 
   const goalOptions: GoalOption[] = [
@@ -156,19 +153,11 @@ export default function OnboardingStep3({ initialSelections, onNext, onBack }: O
   };
 
   const handleNext = () => {
-    if (onNext) {
-      onNext(selectedGoals);
-    } else {
-      router.push("/onboarding?step=4");
-    }
+    onNext(selectedGoals);
   };
 
   const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else {
-      router.push("/onboarding?step=2");
-    }
+    onBack();
   };
 
   return (

@@ -159,7 +159,7 @@ function DocumentUploadContent() {
           </Link>
           <button
             type="button"
-            onClick={() => router.push("/dashboard/organization/review")}
+            onClick={() => router.push("/dashboard/organization/verification")}
             className="px-6 py-2.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 transition shadow-sm"
           >
             Save and Continue

@@ -88,7 +88,7 @@ export default function BuildingJourney() {
 
   return (
     <section ref={sectionRef} className="w-full bg-white px-6 py-20 text-slate-900 md:py-28 lg:px-20">
-      <div className="w-full">
+      <div className="mx-auto w-full max-w-[1640px]">
         <div className={`grid gap-6 lg:grid-cols-2 lg:gap-16 ${fadeIn}`}>
           <div>
             <p className="text-sm font-medium text-slate-700">How it works</p>
@@ -172,7 +172,7 @@ export default function BuildingJourney() {
                 alt={step.imageAlt}
                 loading="lazy"
                 decoding="async"
-                className="mx-auto w-full max-w-[460px] lg:mr-0 lg:max-w-[min(460px,75%)]"
+                className="mx-auto w-full max-w-[460px] lg:max-w-[min(460px,75%)]"
               />
               <div className="mt-8 lg:mt-auto lg:pt-10">
                 <p className="text-[15px] leading-relaxed text-slate-900 md:text-[17px]">{step.description}</p>

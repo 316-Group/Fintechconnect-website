@@ -34,6 +34,7 @@ export default function BeneficialOwnership() {
   const [signatories, setSignatories] = useState<any[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [isOwnerModalOpen, setIsOwnerModalOpen] = useState(false);
   const [isSignatoryModalOpen, setIsSignatoryModalOpen] = useState(false);
@@ -171,18 +172,24 @@ export default function BeneficialOwnership() {
     e.preventDefault();
     if (isSaving) return;
     setIsSaving(true);
+    setSaveError(null);
 
     const payload = { formData, beneficialOwners, signatories };
     try {
       localStorage.setItem(STORAGE_KEY_FORM, JSON.stringify(payload));
-      await fetch("/api/dashboard/form-data", {
+      const response = await fetch("/api/dashboard/form-data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ beneficialOwnership: payload }),
       });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || `Unable to save beneficial ownership data (${response.status}).`);
+      }
       router.push("/dashboard/organization/documents");
     } catch (error) {
       console.error("Failed to save beneficial ownership data", error);
+      setSaveError(error instanceof Error ? error.message : "Unable to save beneficial ownership data.");
     } finally {
       setIsSaving(false);
     }
@@ -554,6 +561,8 @@ export default function BeneficialOwnership() {
             </div>
           )}
         </div>
+
+        {saveError && <p role="alert" className="text-sm text-red-600">{saveError}</p>}
 
         <div className="flex justify-between items-center pt-4 border-t border-slate-100">
           <Link

@@ -2,13 +2,12 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { getPath } from "@/utils/helper";
 
 interface OnboardingStep2Props {
   initialSelection?: string;
-  onNext?: (selectedOptions: string[]) => void;
-  onBack?: () => void;
+  onNext: (selectedOptions: string[]) => void | Promise<void>;
+  onBack: () => void | Promise<void>;
 }
 
 interface BusinessOption {
@@ -19,8 +18,6 @@ interface BusinessOption {
 }
 
 export default function OnboardingStep2({ initialSelection, onNext, onBack }: OnboardingStep2Props) {
-  const router = useRouter();
-
   // Store a single selected string option instead of an array
   const [selectedOption, setSelectedOption] = useState<string>(initialSelection || "startup");
 
@@ -68,19 +65,11 @@ export default function OnboardingStep2({ initialSelection, onNext, onBack }: On
   ];
 
   const handleNext = () => {
-    if (onNext) {
-      onNext([selectedOption]);
-    } else {
-      router.push("/onboarding?step=3");
-    }
+    onNext([selectedOption]);
   };
 
   const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else {
-      router.push("/onboarding?step=1");
-    }
+    onBack();
   };
 
   return (

@@ -6,12 +6,11 @@ import { Check, Clock, Download, ArrowRight } from "lucide-react";
 
 interface ApplicationSuccessProps {
   applicationId: string;
-  onboardingId?: string;
   onDownloadPdf?: () => void;
 }
 
 export default function ApplicationSuccess({
-  onboardingId = "23402",
+  applicationId,
   onDownloadPdf,
 }: ApplicationSuccessProps) {
   return (
@@ -31,7 +30,7 @@ export default function ApplicationSuccess({
       <p className="text-xs text-slate-500 text-center max-w-md mt-3 leading-relaxed">
         Your application (Onboarding ID:{" "}
         <span className="inline-block px-1.5 py-0.5 bg-slate-200/80 text-slate-700 rounded font-mono text-[11px] font-semibold border border-slate-300/50">
-          {onboardingId}
+          {applicationId}
         </span>{" "}
         ) has been received, and is now in review by our compliance team.
       </p>

@@ -275,7 +275,7 @@ function Directory({ roles, members, access, onNotify }: { roles: RoleId[]; memb
           </section>
         ))}
 
-        <section id="perm-maker-checker" aria-labelledby="perm-maker-checker-title" className="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-[#F6F8FE] px-5 py-4 sm:px-6">
+        <section id="perm-maker-checker" aria-labelledby="perm-maker-checker-title" className="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-[#F6F8FE] px-5 py-4 sm:px-6 dashdark:bg-[#333333]">
           <h2 id="perm-maker-checker-title" className="flex items-center gap-2.5 text-[15px] font-semibold text-slate-900">
             <ShieldCheck className="h-4 w-4 text-[#0040DF]" /> Maker-checker safeguards
           </h2>
@@ -342,8 +342,8 @@ function RoleCard({ role, first, count, access, onNotify }: {
           <CircleX className="mt-[3px] h-4 w-4 shrink-0 text-rose-500" /> {card.doesNot}
         </p>
         {card.note && (
-          <p className="flex gap-2.5 rounded-lg bg-[#E6F3FC] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#1D5C96]">
-            <Info className="mt-[2px] h-3.5 w-3.5 shrink-0" /> {card.note}
+          <p className="flex gap-2.5 rounded-lg bg-[#E6F3FC] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#1D5C96] dashdark:bg-blue-950/40 dashdark:text-[#b8d2ff]">
+            <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[#0040DF] dashdark:text-[#a9c7ff]" /> {card.note}
           </p>
         )}
         <div className="flex items-center gap-2 text-[12.5px] text-slate-500">
@@ -352,9 +352,9 @@ function RoleCard({ role, first, count, access, onNotify }: {
         <button
           type="button"
           onClick={() => openRole(role)}
-          className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-300/80 bg-[#FAFBFE] px-4 py-2.5 text-left transition-colors hover:border-[#0040DF]/40 hover:bg-[#F3F6FF]"
+          className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-300/80 bg-[#FAFBFE] px-4 py-2.5 text-left transition-colors hover:border-[#0040DF]/40 hover:bg-[#F3F6FF] dashdark:bg-[#333333] dashdark:hover:border-blue-400/40 dashdark:hover:bg-[#3a3a3a]"
         >
-          <span className="flex items-center gap-2 text-[13.5px] font-semibold text-[#0040DF]">
+          <span className="flex items-center gap-2 text-[13.5px] font-semibold text-[#0040DF] dashdark:text-[#a9c7ff]">
             <ChevronRight className="h-4 w-4" /> {editable ? "View & customize access" : "View details & permissions"}
           </span>
           <span className="text-[12px] text-slate-500">{meta}</span>
@@ -576,8 +576,8 @@ function RoleDetails({ role, count, access, onNotify }: RolePageProps) {
         }
       />
 
-      <p className="mt-5 flex gap-2.5 rounded-xl border border-[#BFDDF5] bg-[#EAF5FD] px-4 py-3 text-[13px] leading-relaxed text-[#1D5C96]">
-        <Info className="mt-[2px] h-4 w-4 shrink-0" /> {banner}
+      <p className="mt-5 flex gap-2.5 rounded-xl border border-[#BFDDF5] bg-[#EAF5FD] px-4 py-3 text-[13px] leading-relaxed text-[#1D5C96] dashdark:border-blue-400/30 dashdark:bg-blue-950/40 dashdark:text-[#b8d2ff]">
+        <Info className="mt-[2px] h-4 w-4 shrink-0 text-[#0040DF] dashdark:text-[#a9c7ff]" /> {banner}
       </p>
 
       <div className="mt-7 space-y-5">

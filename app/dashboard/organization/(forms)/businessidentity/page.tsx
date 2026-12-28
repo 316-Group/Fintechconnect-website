@@ -27,6 +27,7 @@ export default function BusinessIdentity() {
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadData() {
@@ -83,17 +84,23 @@ export default function BusinessIdentity() {
     e.preventDefault();
     if (!isFormValid || isSaving) return;
     setIsSaving(true);
+    setSaveError(null);
 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
-      await fetch("/api/dashboard/form-data", {
+      const response = await fetch("/api/dashboard/form-data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ businessIdentity: formData }),
       });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || `Unable to save business identity (${response.status}).`);
+      }
       router.push("/dashboard/organization/regulatorycompliance");
     } catch (error) {
       console.error("Failed to save business identity data:", error);
+      setSaveError(error instanceof Error ? error.message : "Unable to save business identity.");
     } finally {
       setIsSaving(false);
     }
@@ -262,6 +269,8 @@ export default function BusinessIdentity() {
             />
           </div>
         </div>
+
+        {saveError && <p role="alert" className="text-sm text-red-600">{saveError}</p>}
 
         <div className="flex justify-between items-center pt-4 border-t border-slate-100">
           <Link

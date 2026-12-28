@@ -39,7 +39,12 @@ const SignInScreen: React.FC = () => {
 
       refreshCurrentUser();
       // Back to where they came from (e.g. an invitation), else onboarding or their organisation.
-      router.push(nextFromLocation() ?? (data.onboardingCompleted ? '/dashboard/organization' : '/dashboard?onboarding=true'));
+      const destination = data.organizationOnboardingCompleted
+        ? '/userdashboard'
+        : data.onboardingCompleted
+          ? '/dashboard/organization'
+          : '/dashboard?onboarding=true';
+      router.push(nextFromLocation() ?? destination);
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.');

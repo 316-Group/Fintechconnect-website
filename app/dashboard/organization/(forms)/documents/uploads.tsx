@@ -7,8 +7,9 @@ import { AlertCircle, CheckCircle2, Eye, FileText, Trash2, X } from "lucide-reac
  * The files chosen on the Document Upload step.
  *
  * Each file is kept in this browser (IndexedDB) under a key for the document it is for, so it is
- * still there after moving between onboarding steps or reloading. A short list of what has been
- * added is also written to localStorage for the Review step. Nothing is sent to a server yet.
+ * still there after moving between onboarding steps or reloading. A short list of document
+ * metadata is also written to localStorage and included in the server-side final submission.
+ * File contents stay in browser storage.
  */
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;

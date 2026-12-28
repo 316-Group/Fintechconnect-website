@@ -2,24 +2,13 @@
 
 import React from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { getPath } from "@/utils/helper"; 
 
 interface OnboardingStep6Props {
-  onContinue?: () => void;
+  onContinue: () => void | Promise<void>;
 }
 
 export default function OnboardingStep6({ onContinue }: OnboardingStep6Props) {
-  const router = useRouter();
-
-  const handleContinue = () => {
-    if (onContinue) {
-      onContinue();
-    } else {
-      router.push("/dashboard");
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm overflow-y-auto font-sans">
       {/* Modal Outer Container */}
@@ -53,19 +42,19 @@ export default function OnboardingStep6({ onContinue }: OnboardingStep6Props) {
 
             {/* Headline */}
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3">
-              We've tailored your experience!
+              We&apos;ve tailored your experience!
             </h1>
 
             {/* Description */}
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-sm mb-8">
               Based on your onboarding profile, we have pre-configured your
-              workspace with the industry's most powerful tools.
+              workspace with the industry&apos;s most powerful tools.
             </p>
 
             {/* Continue Button */}
             <button
               type="button"
-              onClick={handleContinue}
+              onClick={onContinue}
               className="py-3 px-7 rounded-xl bg-[#0052cc] hover:bg-blue-700 text-xs font-semibold text-white tracking-wide shadow-md shadow-blue-500/20 transition-all flex items-center gap-2 cursor-pointer"
             >
               <span>Continue to Dashboard</span>

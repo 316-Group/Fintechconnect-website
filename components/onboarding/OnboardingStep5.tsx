@@ -2,13 +2,12 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { getPath } from "@/utils/helper";
 
 interface OnboardingStep5Props {
   initialSelection?: string;
-  onNext?: (selectedOption: string) => void;
-  onBack?: () => void;
+  onNext: (selectedOption: string) => void | Promise<void>;
+  onBack: () => void | Promise<void>;
 }
 
 type BuildOptionId = "low_code" | "api_first";
@@ -21,8 +20,6 @@ interface BuildOption {
 }
 
 export default function OnboardingStep5({ initialSelection, onNext, onBack }: OnboardingStep5Props) {
-  const router = useRouter();
-
   // Enforce single-choice state (defaulting to initialSelection or 'low_code' per design)
   const [selectedOption, setSelectedOption] = useState<BuildOptionId>(
     (initialSelection as BuildOptionId) || "low_code"
@@ -62,19 +59,11 @@ export default function OnboardingStep5({ initialSelection, onNext, onBack }: On
   ];
 
   const handleNext = () => {
-    if (onNext) {
-      onNext(selectedOption);
-    } else {
-      router.push("/onboarding?step=6");
-    }
+    onNext(selectedOption);
   };
 
   const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else {
-      router.push("/onboarding?step=4");
-    }
+    onBack();
   };
 
   return (

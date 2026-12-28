@@ -330,7 +330,7 @@ export default function Connect() {
 
   return (
     <section ref={sectionRef} className="connect-section w-full bg-white px-6 py-20 text-slate-900 md:py-28 lg:px-20">
-      <div className="w-full">
+      <div className="mx-auto w-full max-w-[1640px]">
         <div className={`grid gap-6 lg:grid-cols-2 lg:gap-16 ${fadeIn}`}>
           <h2 className="max-w-md text-[30px] font-bold leading-[1.15] tracking-tight sm:text-[40px] min-[1920px]:max-w-xl min-[1920px]:text-[56px]">
             Connect the product to its ecosystem.

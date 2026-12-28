@@ -21,7 +21,10 @@ export async function POST(request: Request) {
 
     const user = await db.user.findUnique({
       where: { email: normalizedEmail },
-      include: { onboardingProfile: { select: { completed: true } } },
+      include: {
+        onboardingProfile: { select: { completed: true } },
+        dashboardFormData: { select: { applicationSubmission: true } },
+      },
     });
 
     if (!user || !(await verifyPassword(String(password ?? ''), user.passwordHash))) {
@@ -56,6 +59,7 @@ export async function POST(request: Request) {
       message: 'Authentication successful',
       success: true,
       onboardingCompleted: Boolean(user.onboardingProfile?.completed),
+      organizationOnboardingCompleted: Boolean(user.dashboardFormData?.applicationSubmission),
     });
 
     response.cookies.set('auth_token', sessionToken, {

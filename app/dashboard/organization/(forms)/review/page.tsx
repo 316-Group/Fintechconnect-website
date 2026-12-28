@@ -50,6 +50,7 @@ const KEY_CANDIDATES = {
     "organization_documents",
     "onboarding_documents",
   ],
+  VERIFIED_STAKEHOLDERS: ["verified_stakeholders", "completed_verifications"],
 };
 
 interface OrganizationData {
@@ -103,10 +104,12 @@ export default function ReviewAndSubmit() {
   const [ownersProvideLater, setOwnersProvideLater] = useState(false);
   const [signatoriesProvideLater, setSignatoriesProvideLater] = useState(false);
   const [documents, setDocuments] = useState<UploadedDoc[]>([]);
+  const [verifiedStakeholders, setVerifiedStakeholders] = useState<string[]>([]);
 
   const [isDeclarationChecked, setIsDeclarationChecked] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
 
   // Helper to retrieve and parse data using multiple fallback keys
   const getFromLocalStorage = (keys: string[]) => {
@@ -291,6 +294,9 @@ export default function ReviewAndSubmit() {
           }))
         );
       }
+
+      const verified = getFromLocalStorage(KEY_CANDIDATES.VERIFIED_STAKEHOLDERS);
+      if (Array.isArray(verified)) setVerifiedStakeholders(verified);
     } catch (error) {
       console.error("Failed to load submission review data:", error);
     } finally {
@@ -301,27 +307,44 @@ export default function ReviewAndSubmit() {
   const handleSubmit = async () => {
     if (!isDeclarationChecked) return;
     setIsSubmitting(true);
+    setSubmissionError(null);
 
     const payload = {
-      organization: orgData,
+      businessIdentity: getFromLocalStorage(KEY_CANDIDATES.ORGANIZATION) ?? orgData,
       compliance: {
-        ...complianceData,
+        ...(getFromLocalStorage(KEY_CANDIDATES.COMPLIANCE_FORM) ?? complianceData),
         authorizedJurisdictions: jurisdictions,
       },
-      beneficialOwners,
-      signatories,
-      ownersProvideLater,
-      signatoriesProvideLater,
+      beneficialOwnership:
+        getFromLocalStorage(KEY_CANDIDATES.BENEFICIAL_OWNERS) ?? {
+          formData: { ownersProvideLater, signatoriesProvideLater },
+          beneficialOwners,
+          signatories,
+        },
       documents,
+      verifiedStakeholders,
       submittedAt: new Date().toISOString(),
     };
 
-    console.log("Submitting Onboarding Data Payload:", payload);
-
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const response = await fetch("/api/dashboard/form-data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationSubmission: payload }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || `Unable to submit onboarding application (${response.status}).`);
+      }
+      if (typeof result.data?.id === "string") setGeneratedId(result.data.id);
       setIsSubmitted(true);
-    }, 1500);
+    } catch (error) {
+      setSubmissionError(
+        error instanceof Error ? error.message : "Unable to submit onboarding application."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (!isInitialized) {
@@ -636,6 +659,12 @@ export default function ReviewAndSubmit() {
             I hereby certify that I am an authorized representative of the entity and that all information provided in this onboarding form is accurate, complete, and up to date.
           </label>
         </div>
+
+        {submissionError && (
+          <p role="alert" className="text-sm text-red-600">
+            {submissionError}
+          </p>
+        )}
 
         {/* Action Buttons */}
         <div className="flex justify-between items-center pt-2 border-t border-slate-100">

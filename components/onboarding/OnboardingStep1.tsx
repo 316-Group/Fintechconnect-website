@@ -2,33 +2,14 @@
 
 import React from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { getPath } from '@/utils/helper';
 
 interface OnboardingStep1Props {
-  onNext?: () => void;
-  onSkip?: () => void;
+  onNext: () => void | Promise<void>;
+  onSkip: () => void | Promise<void>;
 }
 
 export default function OnboardingStep1({ onNext, onSkip }: OnboardingStep1Props) {
-  const router = useRouter();
-
-  const handleStartSurvey = () => {
-    if (onNext) {
-      onNext();
-    } else {
-      router.push("/onboarding?step=2");
-    }
-  };
-
-  const handleSkip = () => {
-    if (onSkip) {
-      onSkip();
-    } else {
-      router.push("/dashboard");
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto font-sans">
       {/* Main Modal Card Container */}
@@ -69,13 +50,13 @@ export default function OnboardingStep1({ onNext, onSkip }: OnboardingStep1Props
 
               {/* Subtitle */}
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-sm">
-                We'd love to learn a bit more about your business goals so we can tailor your workspace with the right tools and resources.
+                We&apos;d love to learn a bit more about your business goals so we can tailor your workspace with the right tools and resources.
               </p>
 
               {/* Primary Action Button */}
               <button
                 type="button"
-                onClick={handleStartSurvey}
+                onClick={onNext}
                 className="mt-8 w-full max-w-xs py-3.5 px-6 rounded-xl bg-[#0052cc] hover:bg-blue-700 text-xs font-semibold text-white tracking-wide shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
               >
                 <span>Start Survey</span>
@@ -87,7 +68,7 @@ export default function OnboardingStep1({ onNext, onSkip }: OnboardingStep1Props
               {/* Skip Option */}
               <button
                 type="button"
-                onClick={handleSkip}
+                onClick={onSkip}
                 className="mt-4 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors"
               >
                 Skip for now

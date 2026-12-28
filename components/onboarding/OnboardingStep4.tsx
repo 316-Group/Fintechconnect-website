@@ -2,17 +2,15 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { getPath } from "@/utils/helper";
 
 interface OnboardingStep4Props {
   initialSelections?: string[];
-  onNext?: (selectedTypes: string[]) => void;
-  onBack?: () => void;
+  onNext: (selectedTypes: string[]) => void | Promise<void>;
+  onBack: () => void | Promise<void>;
 }
 
 export default function OnboardingStep4({ initialSelections, onNext, onBack }: OnboardingStep4Props) {
-  const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
@@ -57,19 +55,11 @@ export default function OnboardingStep4({ initialSelections, onNext, onBack }: O
   };
 
   const handleNext = () => {
-    if (onNext) {
-      onNext(selectedTypes);
-    } else {
-      router.push("/onboarding?step=5");
-    }
+    onNext(selectedTypes);
   };
 
   const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else {
-      router.push("/onboarding?step=3");
-    }
+    onBack();
   };
 
   return (

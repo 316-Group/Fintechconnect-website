@@ -124,8 +124,8 @@ export function InvitePanel({
             />
           </div>
 
-          <div className="flex gap-2.5 rounded-lg border border-[#D6DEFA] bg-[#EEF2FF] px-3 py-3 text-[11px] leading-relaxed text-slate-600">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0040DF]" />
+          <div className="flex gap-2.5 rounded-lg border border-[#D6DEFA] bg-[#EEF2FF] px-3 py-3 text-[11px] leading-relaxed text-slate-600 dashdark:border-blue-400/30 dashdark:bg-blue-950/40 dashdark:text-[#cbd5e1]">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0040DF] dashdark:text-[#a9c7ff]" />
             <p>An automated activation link with single-use authentication token will expire in 48 hours.</p>
           </div>
         </div>
