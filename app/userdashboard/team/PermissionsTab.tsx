@@ -920,18 +920,18 @@ function NavGroup({ title, forceOpen = false, children }: { title: string; force
   const id = useId();
   const shown = open || forceOpen;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dashdark:border-[#3e3e3e]">
       <button
         type="button"
         aria-expanded={shown}
         aria-controls={id}
         onClick={() => setOpen(!shown)}
-        className={`flex w-full items-center justify-between bg-[#F6F7FB] px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wider text-slate-700 hover:bg-[#F0F2F9] ${
+        className={`flex w-full items-center justify-between bg-[#F6F7FB] px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wider text-slate-700 hover:bg-[#F0F2F9] dashdark:border-[#3e3e3e] dashdark:bg-[#333333] dashdark:text-[#d1d5db]! dashdark:hover:bg-[#3a3a3a] ${
           shown ? "rounded-t-xl border-b border-slate-200" : "rounded-xl"
         }`}
       >
         {title}
-        <ChevronDown className={`h-4 w-4 text-slate-600 transition-transform ${shown ? "" : "-rotate-90"}`} />
+        <ChevronDown className={`h-4 w-4 text-slate-600 transition-transform dashdark:text-[#d1d5db]! ${shown ? "" : "-rotate-90"}`} />
       </button>
       {shown && (
         <ul id={id} className="divide-y divide-slate-100">

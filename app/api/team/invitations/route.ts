@@ -7,6 +7,7 @@ import {
 } from "@/lib/authz";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { ROLE_NAMES, assignableRoles, isRoleId } from "@/lib/permissions";
+import { ROLE_GUIDES } from "@/app/userdashboard/team/role-guides";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INVITATION_HOURS = 48;
@@ -68,12 +69,18 @@ export async function POST(request: Request) {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     // The token goes only into the email's link: it's never returned to the inviter.
-    const workspace = await db.workspace.findUnique({ where: { id: access.workspaceId }, select: { name: true } });
+    const [workspace, invitee] = await Promise.all([
+      db.workspace.findUnique({ where: { id: access.workspaceId }, select: { name: true } }),
+      db.user.findUnique({ where: { email }, select: { fullName: true } }),
+    ]);
     const email_ = await sendInvitationEmail({
       to: email,
+      inviteeName: invitee?.fullName,
       inviterName: access.user.fullName,
+      inviterEmail: access.user.email,
       workspaceName: workspace?.name ?? "a FintecConnect workspace",
       roleName: ROLE_NAMES[role],
+      roleCapabilities: ROLE_GUIDES[role].can.slice(0, 3),
       message,
       link: invitationLink(request, token),
       expiresAt: invitation.expiresAt,
