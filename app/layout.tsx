@@ -10,8 +10,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Keep Amplify dynamic without changing the GitHub Pages static export.
-  if (process.env.AMPLIFY_DYNAMIC_RENDERING === 'true') {
+  // Keep server deployments dynamic without changing the GitHub Pages static export.
+  if (
+    process.env.DEPLOY_TARGET !== 'github-pages' ||
+    process.env.AMPLIFY_DYNAMIC_RENDERING === 'true'
+  ) {
     await connection();
   }
 
