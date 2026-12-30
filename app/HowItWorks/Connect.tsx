@@ -386,7 +386,10 @@ export default function Connect() {
             aria-labelledby={`connect-tab-${offering.id}`}
             className="flex flex-col bg-[#F5F1EA] px-4 py-8 sm:px-8 lg:px-10 lg:py-10"
           >
-            <Diagram offering={offering} />
+            <Diagram
+  offering={offering}
+  className="mx-auto block h-auto w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[520px]"
+/>
 
             <div key={offering.id} className="cx-fade mt-4 px-2 sm:px-0">
               <p className="text-[15px] leading-relaxed text-slate-900 md:text-[17px]">{offering.description}</p>

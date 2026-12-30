@@ -79,8 +79,8 @@ jobs:
 
       # GitHub Pages only serves files, so the API routes (login, AI, booking…) can't run here.
       # They are left out of this build; AWS Amplify builds the full app with them.
-      - name: Leave out the API routes
-        run: rm -rf app/api
+      - name: Leave out server-only routes
+        run: rm -rf app/api app/cms
       - name: Build with Next.js
         run: ${{ steps.detect-package-manager.outputs.runner }} next build
         env:

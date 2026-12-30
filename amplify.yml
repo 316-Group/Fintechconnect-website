@@ -14,7 +14,7 @@ frontend:
       commands:
         # Amplify's environment variables exist only while building. Writing the server's ones to
         # .env.production makes them available to the API routes when the site runs.
-        - env | grep -E '^(DATABASE_URL|SMTP_HOST|SMTP_PORT|SMTP_USER|SMTP_PASS|SMTP_FROM|RESEND_API_KEY|RESEND_FROM_EMAIL|UNSPLASH_ACCESS_KEY|PEXELS_API_KEY|STUDIO_ANTHROPIC_API_KEY|STUDIO_ANTHROPIC_MODEL)=' >> .env.production || true
+        - env | grep -E '^(DATABASE_URL|SMTP_HOST|SMTP_PORT|SMTP_USER|SMTP_PASS|SMTP_FROM|RESEND_API_KEY|RESEND_FROM_EMAIL|UNSPLASH_ACCESS_KEY|PEXELS_API_KEY|STUDIO_ANTHROPIC_API_KEY|STUDIO_ANTHROPIC_MODEL|CMS_ADMIN_EMAILS|CMS_S3_BUCKET|CMS_S3_REGION|CMS_ASSET_BASE_URL)=' >> .env.production || true
         - AMPLIFY_DYNAMIC_RENDERING=true npm run build
   artifacts:
     baseDirectory: .next

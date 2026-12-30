@@ -60,18 +60,18 @@ export default function Navbar() {
     "Resources": [
       { 
         label: "Contact", 
-        description: "Modernise your intitution without replacing your legacy core. Launch a secure digital brand, real time payments.",
+        description: "Get in touch with our team for any inquiries or support needs",
         href: "/contact" 
       },
       { 
         label: "Support Hub", 
-        description: "Meet regulatory requirements across all jurisdictions",
+        description: "Access our comprehensive support resources and documentation",
         href: "/supporthub" 
       },
       { 
         label: "Resource Hub", 
-        description: "Granular permissions and role-based access management",
-        href: "/About" 
+        description: "Explore our collection of guides, tutorials, and best practices for using our platform",
+        href: "/resources" 
       },
       { 
         label: "How It Works", 
@@ -457,7 +457,7 @@ export default function Navbar() {
                       {menu === "Resources" && navItems.Resources.map((item) => (
                         <Link key={item.label} href={item.href} className="block py-1">
                           <p className="text-white text-sm font-medium hover:text-blue-400">{item.label}</p>
-                          <p className="text-slate-400 text-[11px] leading-tight mt-0.5">{item.description}</p>
+                          
                         </Link>
                       ))}
                     </div>

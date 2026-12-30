@@ -1,5 +1,6 @@
 import './globals.css';
 import { Inter } from 'next/font/google';
+import Script from 'next/script';
 import { connection } from 'next/server';
 import { THEME_BOOT_SCRIPT } from './userdashboard/theme-boot';
 
@@ -23,7 +24,9 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Dark mode for the user dashboard, applied before the first paint (see userdashboard/theme.ts). */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <Script id="dashboard-theme-boot" strategy="beforeInteractive">
+          {THEME_BOOT_SCRIPT}
+        </Script>
       </head>
       <body className={`${inter.className} bg-slate-50 text-slate-900`}>
         <div className="min-h-screen">          
