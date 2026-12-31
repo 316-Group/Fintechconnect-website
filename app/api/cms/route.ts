@@ -69,12 +69,13 @@ export async function PUT(request: Request) {
   });
 
   if (body.action === "publish") {
-    const pathByKey = {
-      "resource-hub": "/resources",
-      whitepaper: "/whitepaper",
-      "product-updates": "/productupdates",
-    } as const;
-    revalidatePath(pathByKey[body.key]);
+    if (body.key === "resource-hub") {
+      revalidatePath("/resources", "layout");
+    } else if (body.key === "whitepaper") {
+      revalidatePath("/whitepaper");
+    } else {
+      revalidatePath("/productupdates");
+    }
   }
 
   return NextResponse.json(document, {

@@ -4,19 +4,21 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   ExternalLink,
   Eye,
   FileUp,
+  GripVertical,
+  LayoutGrid,
+  List,
   Loader2,
   Pencil,
   Plus,
-  Save,
-  Send,
+  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 import {
-  CMS_DOCUMENT_KEYS,
   PRODUCT_AREAS,
   type CmsContentByKey,
   type CmsDocumentKey,
@@ -32,6 +34,8 @@ import {
 } from "@/lib/cms/types";
 import type { CmsEditorDocuments } from "@/lib/cms/server";
 import { getPath } from "@/utils/helper";
+import CmsShell from "./CmsShell";
+import ResourceArticleEditor from "./ResourceArticleEditor";
 
 const TAB_META: Record<
   CmsDocumentKey,
@@ -40,17 +44,17 @@ const TAB_META: Record<
   "resource-hub": {
     label: "Resource Hub",
     path: "/resources",
-    description: "Manage hero copy, categories, spotlight heading, and resource cards.",
+    description: "Manage hero copy, categories, spotlight heading, and resource cards",
   },
   whitepaper: {
-    label: "Whitepaper",
+    label: "White-paper",
     path: "/whitepaper",
-    description: "Manage the featured whitepaper, download form copy, and related papers.",
+    description: "Manage the featured whitepaper, download form copy, and related papers",
   },
   "product-updates": {
     label: "Product Updates",
     path: "/productupdates",
-    description: "Manage page header, featured carousel cards, and timeline releases.",
+    description: "Manage page header, featured carousel cards, and timeline releases",
   },
 };
 
@@ -110,7 +114,7 @@ function InputField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">
         {label}
       </span>
       <input
@@ -120,11 +124,11 @@ function InputField({
         onChange={(event) => onChange(event.target.value)}
         className={
           type === "color"
-            ? "h-10 w-20 cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
-            : "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#0753D7] focus:ring-2 focus:ring-blue-100"
+            ? "h-10 w-20 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+            : "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#0A58F8] focus:ring-2 focus:ring-blue-100"
         }
       />
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-[11px] text-slate-400">{hint}</span>}
     </label>
   );
 }
@@ -144,7 +148,7 @@ function TextAreaField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">
         {label}
       </span>
       <textarea
@@ -152,7 +156,7 @@ function TextAreaField({
         rows={rows}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#0753D7] focus:ring-2 focus:ring-blue-100"
+        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0A58F8] focus:ring-2 focus:ring-blue-100"
       />
     </label>
   );
@@ -173,14 +177,14 @@ function StringListField({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
           {label}
         </span>
         <button
           type="button"
           onClick={() => onChange([...items, ""])}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1 rounded-md bg-[#0A58F8] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#0847cc]"
         >
           <Plus className="h-3.5 w-3.5" />
           {addLabel}
@@ -188,7 +192,7 @@ function StringListField({
       </div>
       <div className="space-y-2">
         {items.length === 0 && (
-          <p className="rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-500">
+          <p className="rounded-lg border border-dashed border-slate-200 px-3 py-2 text-xs text-slate-400">
             No items yet.
           </p>
         )}
@@ -203,14 +207,14 @@ function StringListField({
                 next[index] = event.target.value;
                 onChange(next);
               }}
-              className="h-9 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0753D7] focus:ring-2 focus:ring-blue-100"
+              className="h-10 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0A58F8] focus:ring-2 focus:ring-blue-100"
             />
             <button
               type="button"
               aria-label={`Move ${label} item up`}
               disabled={index === 0}
               onClick={() => onChange(moveItem(items, index, -1))}
-              className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+              className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
@@ -219,7 +223,7 @@ function StringListField({
               aria-label={`Move ${label} item down`}
               disabled={index === items.length - 1}
               onClick={() => onChange(moveItem(items, index, 1))}
-              className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+              className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </button>
@@ -227,7 +231,7 @@ function StringListField({
               type="button"
               aria-label={`Remove ${label} item`}
               onClick={() => onChange(items.filter((_, i) => i !== index))}
-              className="rounded-md border border-slate-300 p-1.5 text-red-600 hover:bg-red-50"
+              className="rounded-lg border border-slate-200 p-2 text-red-500 hover:bg-red-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -288,7 +292,7 @@ function AssetUploadField({
 
   return (
     <div>
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">
         {label}
       </span>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -297,13 +301,13 @@ function AssetUploadField({
           value={value}
           placeholder={placeholder}
           onChange={(event) => onChange(event.target.value)}
-          className="h-10 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0753D7] focus:ring-2 focus:ring-blue-100"
+          className="h-10 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0A58F8] focus:ring-2 focus:ring-blue-100"
         />
-        <label className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+        <label className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
           {uploading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <FileUp className="h-4 w-4" />
+            <FileUp className="h-3.5 w-3.5" />
           )}
           {uploading ? "Uploading..." : "Upload"}
           <input
@@ -319,241 +323,147 @@ function AssetUploadField({
   );
 }
 
-/* ─────────────────────────── Resource Hub Editor ─────────────────────────── */
+/* ─────────────────────────── Resource Card Tile (Image 3) ─────────────────────────── */
 
-function ResourceHubEditor({
-  value,
-  onChange,
-  onUploadError,
+function ResourceCmsCard({
+  resource,
+  badge,
+  timestampLabel,
+  onEdit,
+  viewMode,
 }: {
-  value: ResourceHubContent;
-  onChange: (next: ResourceHubContent) => void;
-  onUploadError: (message: string | null) => void;
+  resource: ResourceHubResource;
+  badge: "Draft" | "Live";
+  timestampLabel: string;
+  onEdit: () => void;
+  viewMode: "grid" | "list";
 }) {
-  function updateResource(index: number, patch: Partial<ResourceHubResource>) {
-    const nextResources = value.resources.map((item, i) =>
-      i === index ? { ...item, ...patch } : item,
+  if (viewMode === "list") {
+    return (
+      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-slate-300 hover:shadow-sm">
+        <div
+          className="h-16 w-28 shrink-0 overflow-hidden rounded-lg"
+          style={{ backgroundColor: resource.accentColor || "#0A58F8" }}
+        >
+          {resource.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={getPath(resource.imageUrl)}
+              alt={resource.imageAlt || resource.title}
+              className="h-full w-full object-cover"
+            />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold text-[#0A58F8]">
+              {resource.category}
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                badge === "Live"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {badge}
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+            {resource.title}
+          </p>
+          <p className="text-[11px] text-slate-400">{timestampLabel}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="rounded-md bg-[#E0F2FE] px-3 py-1 text-xs font-semibold text-[#0369A1] hover:bg-[#bae6fd]"
+          >
+            Edit
+          </button>
+          <Link
+            href={`/resources/${resource.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open ${resource.title}`}
+            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            <ExternalLink className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
     );
-    onChange({ ...value, resources: nextResources });
-  }
-
-  function addResource() {
-    const existingIds = new Set(value.resources.map((item) => item.id));
-    const id = makeUniqueSlug("new-resource", existingIds);
-    const next: ResourceHubResource = {
-      id,
-      slug: id,
-      title: "New resource",
-      summary: "Short description of this resource.",
-      category: value.categories[0] ?? "Blog",
-      imageUrl: "",
-      imageAlt: "",
-      accentColor: "#0A63F8",
-      body: "",
-      externalUrl: "",
-      featured: false,
-    };
-    onChange({ ...value, resources: [next, ...value.resources] });
   }
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold text-slate-900">Page header</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <InputField
-            label="Title"
-            value={value.title}
-            onChange={(title) => onChange({ ...value, title })}
+    <div className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white transition hover:border-slate-300 hover:shadow-md">
+      <button
+        type="button"
+        onClick={onEdit}
+        className="relative block aspect-[16/10] w-full overflow-hidden text-left"
+        style={{ backgroundColor: resource.accentColor || "#0A58F8" }}
+      >
+        {resource.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={getPath(resource.imageUrl)}
+            alt={resource.imageAlt || resource.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
-          <InputField
-            label="Spotlight heading"
-            value={value.spotlightHeading}
-            onChange={(spotlightHeading) =>
-              onChange({ ...value, spotlightHeading })
-            }
-          />
-        </div>
-        <div className="mt-4">
-          <TextAreaField
-            label="Description"
-            value={value.description}
-            onChange={(description) => onChange({ ...value, description })}
-            rows={2}
-          />
-        </div>
-        <div className="mt-5">
-          <StringListField
-            label="Categories"
-            items={value.categories}
-            onChange={(categories) => onChange({ ...value, categories })}
-            placeholder="e.g. Guides"
-            addLabel="Add category"
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              Resources ({value.resources.length})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Cards appear in the order listed below.
-            </p>
+        ) : (
+          <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs font-semibold text-white/90">
+            {resource.title}
           </div>
+        )}
+        <span
+          className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-sm ${
+            badge === "Live"
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-white text-slate-700"
+          }`}
+        >
+          {badge}
+        </span>
+      </button>
+
+      <div className="flex flex-1 flex-col p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-[11px] font-medium text-[#0A58F8]">
+            {resource.category}
+          </span>
+          <Link
+            href={`/resources/${resource.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`View ${resource.title}`}
+            className="shrink-0 text-slate-400 transition hover:text-[#0A58F8]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={onEdit}
+          className="mt-1.5 line-clamp-2 text-left text-[13px] font-semibold leading-snug text-slate-900 hover:text-[#0A58F8]"
+        >
+          {resource.title || "Untitled resource"}
+        </button>
+
+        <p className="mt-2 text-[10px] text-slate-400">{timestampLabel}</p>
+
+        <div className="mt-auto flex items-center justify-between pt-3.5">
           <button
             type="button"
-            onClick={addResource}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0753D7] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0646b8]"
+            onClick={onEdit}
+            className="rounded bg-[#CCFBF1] px-2.5 py-0.5 text-[10px] font-semibold text-[#0F766E] transition hover:bg-[#99f6e4]"
           >
-            <Plus className="h-4 w-4" />
-            Add resource
+            Edit
           </button>
+          <GripVertical className="h-4 w-4 text-slate-400" />
         </div>
-
-        {value.resources.map((resource, index) => (
-          <div
-            key={`${resource.id}-${index}`}
-            className="rounded-xl border border-slate-200 bg-white p-5"
-          >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <p className="text-sm font-semibold text-slate-900">
-                {index + 1}. {resource.title || "Untitled resource"}
-              </p>
-              <div className="flex items-center gap-1.5">
-                <label className="mr-2 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={resource.featured}
-                    onChange={(event) =>
-                      updateResource(index, { featured: event.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-slate-300 text-[#0753D7]"
-                  />
-                  Featured
-                </label>
-                <button
-                  type="button"
-                  aria-label="Move resource up"
-                  disabled={index === 0}
-                  onClick={() =>
-                    onChange({
-                      ...value,
-                      resources: moveItem(value.resources, index, -1),
-                    })
-                  }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Move resource down"
-                  disabled={index === value.resources.length - 1}
-                  onClick={() =>
-                    onChange({
-                      ...value,
-                      resources: moveItem(value.resources, index, 1),
-                    })
-                  }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Delete resource"
-                  onClick={() =>
-                    onChange({
-                      ...value,
-                      resources: value.resources.filter((_, i) => i !== index),
-                    })
-                  }
-                  className="rounded-md border border-slate-300 p-1.5 text-red-600 hover:bg-red-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <InputField
-                label="Title"
-                value={resource.title}
-                onChange={(title) => updateResource(index, { title })}
-              />
-              <InputField
-                label="ID / Slug"
-                value={resource.slug}
-                onChange={(slug) =>
-                  updateResource(index, { id: slug, slug })
-                }
-                hint="Lowercase letters, numbers, and hyphens only."
-              />
-              <InputField
-                label="Category"
-                value={resource.category}
-                onChange={(category) => updateResource(index, { category })}
-              />
-              <InputField
-                label="Accent color"
-                type="color"
-                value={resource.accentColor}
-                onChange={(accentColor) =>
-                  updateResource(index, { accentColor })
-                }
-              />
-            </div>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <AssetUploadField
-                label="Cover image URL"
-                value={resource.imageUrl}
-                onChange={(imageUrl) => updateResource(index, { imageUrl })}
-                onUploadError={onUploadError}
-              />
-              <InputField
-                label="Image alt text"
-                value={resource.imageAlt}
-                onChange={(imageAlt) => updateResource(index, { imageAlt })}
-              />
-            </div>
-
-            <div className="mt-4">
-              <InputField
-                label="External URL (optional)"
-                type="url"
-                value={resource.externalUrl}
-                onChange={(externalUrl) =>
-                  updateResource(index, { externalUrl })
-                }
-                placeholder="https://..."
-                hint="If set, clicking the card opens this link instead of the dialog."
-              />
-            </div>
-
-            <div className="mt-4">
-              <TextAreaField
-                label="Summary"
-                value={resource.summary}
-                onChange={(summary) => updateResource(index, { summary })}
-                rows={2}
-              />
-            </div>
-
-            <div className="mt-4">
-              <TextAreaField
-                label="Body text"
-                value={resource.body}
-                onChange={(body) => updateResource(index, { body })}
-                rows={4}
-              />
-            </div>
-          </div>
-        ))}
-      </section>
+      </div>
     </div>
   );
 }
@@ -600,9 +510,9 @@ function WhitepaperEditor({
   }
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold text-slate-900">Hero &amp; PDF</h2>
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <h2 className="text-base font-bold text-slate-900">Hero &amp; PDF</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <InputField
             label="Eyebrow"
@@ -659,8 +569,8 @@ function WhitepaperEditor({
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold text-slate-900">Download form</h2>
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <h2 className="text-base font-bold text-slate-900">Download form</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <InputField
             label="Form heading"
@@ -687,13 +597,13 @@ function WhitepaperEditor({
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2 className="text-base font-bold text-slate-900">
             Related whitepapers ({value.relatedWhitepapers.length})
           </h2>
           <button
             type="button"
             onClick={addRelated}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0753D7] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0646b8]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A58F8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0847cc]"
           >
             <Plus className="h-4 w-4" />
             Add whitepaper
@@ -703,7 +613,7 @@ function WhitepaperEditor({
         {value.relatedWhitepapers.map((paper, index) => (
           <div
             key={`${paper.id}-${index}`}
-            className="rounded-xl border border-slate-200 bg-white p-5"
+            className="rounded-2xl border border-slate-200 bg-white p-5"
           >
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <p className="text-sm font-semibold text-slate-900">
@@ -724,7 +634,7 @@ function WhitepaperEditor({
                       ),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -742,7 +652,7 @@ function WhitepaperEditor({
                       ),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -757,7 +667,7 @@ function WhitepaperEditor({
                       ),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-red-600 hover:bg-red-50"
+                  className="rounded-lg border border-slate-200 p-1.5 text-red-500 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -914,9 +824,9 @@ function ProductUpdatesEditor({
   }
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold text-slate-900">Page header</h2>
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <h2 className="text-base font-bold text-slate-900">Page header</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <InputField
             label="Eyebrow"
@@ -950,13 +860,13 @@ function ProductUpdatesEditor({
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2 className="text-base font-bold text-slate-900">
             Featured cards ({value.featured.length})
           </h2>
           <button
             type="button"
             onClick={addFeatured}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0753D7] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0646b8]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A58F8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0847cc]"
           >
             <Plus className="h-4 w-4" />
             Add featured card
@@ -966,7 +876,7 @@ function ProductUpdatesEditor({
         {value.featured.map((item, index) => (
           <div
             key={`${item.id}-${index}`}
-            className="rounded-xl border border-slate-200 bg-white p-5"
+            className="rounded-2xl border border-slate-200 bg-white p-5"
           >
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <p className="text-sm font-semibold text-slate-900">
@@ -983,7 +893,7 @@ function ProductUpdatesEditor({
                       featured: moveItem(value.featured, index, -1),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -997,7 +907,7 @@ function ProductUpdatesEditor({
                       featured: moveItem(value.featured, index, 1),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -1010,7 +920,7 @@ function ProductUpdatesEditor({
                       featured: value.featured.filter((_, i) => i !== index),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-red-600 hover:bg-red-50"
+                  className="rounded-lg border border-slate-200 p-1.5 text-red-500 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -1029,7 +939,7 @@ function ProductUpdatesEditor({
                 onChange={(title) => updateFeatured(index, { title })}
               />
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                   Linked update (optional)
                 </span>
                 <select
@@ -1037,7 +947,7 @@ function ProductUpdatesEditor({
                   onChange={(event) =>
                     updateFeatured(index, { updateId: event.target.value })
                   }
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0753D7]"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0A58F8]"
                 >
                   <option value="">None</option>
                   {value.updates.map((update) => (
@@ -1072,7 +982,7 @@ function ProductUpdatesEditor({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-base font-bold text-slate-900">
               Timeline updates ({value.updates.length})
             </h2>
             <p className="text-xs text-slate-500">
@@ -1082,7 +992,7 @@ function ProductUpdatesEditor({
           <button
             type="button"
             onClick={addUpdate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0753D7] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0646b8]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A58F8] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0847cc]"
           >
             <Plus className="h-4 w-4" />
             Add update
@@ -1092,7 +1002,7 @@ function ProductUpdatesEditor({
         {value.updates.map((entry, index) => (
           <div
             key={`${entry.id}-${index}`}
-            className="rounded-xl border border-slate-200 bg-white p-5"
+            className="rounded-2xl border border-slate-200 bg-white p-5"
           >
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <p className="text-sm font-semibold text-slate-900">
@@ -1109,7 +1019,7 @@ function ProductUpdatesEditor({
                       updates: moveItem(value.updates, index, -1),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
@@ -1123,7 +1033,7 @@ function ProductUpdatesEditor({
                       updates: moveItem(value.updates, index, 1),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
@@ -1136,7 +1046,7 @@ function ProductUpdatesEditor({
                       updates: value.updates.filter((_, i) => i !== index),
                     })
                   }
-                  className="rounded-md border border-slate-300 p-1.5 text-red-600 hover:bg-red-50"
+                  className="rounded-lg border border-slate-200 p-1.5 text-red-500 hover:bg-red-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -1166,7 +1076,7 @@ function ProductUpdatesEditor({
                 onChange={(tag) => updateEntry(index, { tag })}
               />
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                   Product area
                 </span>
                 <select
@@ -1176,7 +1086,7 @@ function ProductUpdatesEditor({
                       product: event.target.value as ProductArea,
                     })
                   }
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0753D7]"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#0A58F8]"
                 >
                   {PRODUCT_AREAS.map((area) => (
                     <option key={area} value={area}>
@@ -1228,14 +1138,9 @@ function CmsPreview({
   if (activeTab === "resource-hub") {
     const content = draft as ResourceHubContent;
     return (
-      <div className="space-y-8 rounded-xl border border-slate-200 bg-white p-6">
+      <div className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6">
         <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0753D7]">
-            FintecConnect Resources
-          </p>
-          <h2 className="mt-2 text-3xl font-bold text-slate-950">
-            {content.title}
-          </h2>
+          <h2 className="text-3xl font-bold text-[#0A58F8]">{content.title}</h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600">
             {content.description}
           </p>
@@ -1274,14 +1179,11 @@ function CmsPreview({
                   )}
                 </div>
                 <div className="p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0753D7]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0A58F8]">
                     {resource.category}
                   </p>
-                  <p className="mt-1 font-semibold text-slate-900">
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
                     {resource.title}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                    {resource.summary}
                   </p>
                 </div>
               </div>
@@ -1295,10 +1197,10 @@ function CmsPreview({
   if (activeTab === "whitepaper") {
     const content = draft as WhitepaperContent;
     return (
-      <div className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
+      <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6">
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#0753D7]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#0A58F8]">
               {content.eyebrow}
             </p>
             <h2 className="mt-2 text-3xl font-bold text-slate-900">
@@ -1338,27 +1240,11 @@ function CmsPreview({
               <p className="mt-1 text-xs text-slate-600">
                 {content.formDescription}
               </p>
-              <div className="mt-4 rounded-lg bg-blue-600 py-2 text-center text-xs font-semibold text-white">
+              <div className="mt-4 rounded-lg bg-[#0A58F8] py-2 text-center text-xs font-semibold text-white">
                 {content.buttonLabel}
               </div>
             </div>
           </div>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {content.relatedWhitepapers.map((paper) => (
-            <div
-              key={paper.id}
-              className="rounded-xl p-5 text-white"
-              style={{ backgroundColor: paper.backgroundColor }}
-            >
-              <p className="text-xs text-white/75">{paper.date}</p>
-              <h3 className="mt-2 text-lg font-bold">{paper.title}</h3>
-              <p className="mt-1 text-xs text-white/75">{paper.subtitle}</p>
-              <p className="mt-3 text-xs text-white/80">
-                {paper.pages} · {paper.updated}
-              </p>
-            </div>
-          ))}
         </div>
       </div>
     );
@@ -1366,9 +1252,9 @@ function CmsPreview({
 
   const content = draft as ProductUpdatesContent;
   return (
-    <div className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
+    <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#0040DF]">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#0A58F8]">
           {content.eyebrow}
         </p>
         <h2 className="mt-2 text-3xl font-bold text-slate-900">
@@ -1378,51 +1264,13 @@ function CmsPreview({
           {content.description}
         </p>
       </div>
-      <div>
-        <h3 className="mb-3 text-sm font-semibold text-slate-900">
-          {content.featuredHeading} ({content.featured.length})
-        </h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {content.featured.map((item) => (
-            <div
-              key={item.id}
-              className="overflow-hidden rounded-lg border border-slate-200 p-4"
-            >
-              <p className="font-semibold text-slate-900">{item.title}</p>
-              <p className="mt-1 text-xs text-slate-600">{item.description}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div>
-        <h3 className="mb-3 text-sm font-semibold text-slate-900">
-          Updates ({content.updates.length})
-        </h3>
-        <div className="space-y-3">
-          {content.updates.map((update) => (
-            <div
-              key={update.id}
-              className="rounded-lg border border-slate-200 p-4"
-            >
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span>{update.date}</span>
-                <span>·</span>
-                <span className="font-medium text-[#0040DF]">
-                  {update.product}
-                </span>
-                <span className="rounded bg-[#E3E8F4] px-2 py-0.5 text-[#0040DF]">
-                  {update.tag}
-                </span>
-              </div>
-              <p className="mt-1.5 font-semibold text-slate-900">
-                {update.title}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                {update.description}
-              </p>
-            </div>
-          ))}
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {content.featured.map((item) => (
+          <div key={item.id} className="rounded-lg border border-slate-200 p-4">
+            <p className="font-semibold text-slate-900">{item.title}</p>
+            <p className="mt-1 text-xs text-slate-600">{item.description}</p>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -1439,6 +1287,12 @@ export default function CmsEditor({
 }) {
   const [activeTab, setActiveTab] = useState<CmsDocumentKey>("resource-hub");
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [resourceSubTab, setResourceSubTab] = useState<"header" | "resources">("header");
+  const [editingResourceIndex, setEditingResourceIndex] = useState<number | null>(null);
+  const [resourceStep, setResourceStep] = useState<"card" | "page">("card");
+  const [resourcesView, setResourcesView] = useState<"grid" | "list">("grid");
+
   const [documents, setDocuments] = useState<CmsEditorDocuments>(initialDocuments);
   const [drafts, setDrafts] = useState<CmsContentByKey>({
     "resource-hub": initialDocuments["resource-hub"].draftContent,
@@ -1450,15 +1304,69 @@ export default function CmsEditor({
 
   const currentDoc = documents[activeTab];
   const currentDraft = drafts[activeTab];
+  const resourceHub = drafts["resource-hub"];
+
   const isDirty = useMemo(
     () => JSON.stringify(currentDraft) !== JSON.stringify(currentDoc.draftContent),
     [currentDraft, currentDoc.draftContent],
   );
   const hasUnpublishedChanges = useMemo(
-    () =>
-      JSON.stringify(currentDraft) !== JSON.stringify(currentDoc.publishedContent),
+    () => JSON.stringify(currentDraft) !== JSON.stringify(currentDoc.publishedContent),
     [currentDraft, currentDoc.publishedContent],
   );
+
+  const filteredResourceEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return resourceHub.resources
+      .map((resource, index) => ({ resource, index }))
+      .filter(
+        ({ resource }) =>
+          !q ||
+          [resource.title, resource.category, resource.summary, resource.slug].some(
+            (val) => val.toLowerCase().includes(q),
+          ),
+      );
+  }, [resourceHub.resources, searchQuery]);
+
+  function updateResourceAt(index: number, patch: Partial<ResourceHubResource>) {
+    setDrafts((prev) => ({
+      ...prev,
+      "resource-hub": {
+        ...prev["resource-hub"],
+        resources: prev["resource-hub"].resources.map((item, i) =>
+          i === index ? { ...item, ...patch } : item,
+        ),
+      },
+    }));
+  }
+
+  function addNewResource() {
+    const existingIds = new Set(resourceHub.resources.map((item) => item.id));
+    const id = makeUniqueSlug("new-resource", existingIds);
+    const nextResource: ResourceHubResource = {
+      id,
+      slug: id,
+      title: "New resource",
+      summary: "Short description of this resource.",
+      category: resourceHub.categories[0] ?? "Blog",
+      imageUrl: "",
+      imageAlt: "",
+      accentColor: "#0A58F8",
+      body: "",
+      externalUrl: "",
+      featured: false,
+    };
+    setDrafts((prev) => ({
+      ...prev,
+      "resource-hub": {
+        ...prev["resource-hub"],
+        resources: [nextResource, ...prev["resource-hub"].resources],
+      },
+    }));
+    setResourceSubTab("resources");
+    setEditingResourceIndex(0);
+    setResourceStep("card");
+  }
 
   async function save(action: "save-draft" | "publish") {
     setSavingAction(action);
@@ -1477,7 +1385,7 @@ export default function CmsEditor({
         | (CmsEditorDocument & { error?: undefined })
         | { error?: string };
 
-      if (!response.ok || "error" in payload && payload.error) {
+      if (!response.ok || ("error" in payload && payload.error)) {
         throw new Error(
           ("error" in payload && payload.error) ||
             `Failed to save (${response.status}).`,
@@ -1504,153 +1412,717 @@ export default function CmsEditor({
     }
   }
 
+  const editingResource =
+    editingResourceIndex !== null
+      ? resourceHub.resources[editingResourceIndex] ?? null
+      : null;
+
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#0753D7]">
-              FintecConnect CMS
-            </p>
-            <h1 className="text-xl font-bold text-slate-950">Content Editor</h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs text-slate-500">{editorEmail}</span>
-            <Link
-              href={TAB_META[activeTab].path}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              View live page
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-            <button
-              type="button"
-              disabled={savingAction !== null}
-              onClick={() => save("save-draft")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-            >
-              {savingAction === "save-draft" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
-              Save draft
-            </button>
-            <button
-              type="button"
-              disabled={savingAction !== null}
-              onClick={() => save("publish")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0753D7] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0646b8] disabled:opacity-50"
-            >
-              {savingAction === "publish" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5" />
-              )}
-              Publish
-            </button>
-          </div>
-        </div>
+    <CmsShell
+      activeNav={activeTab}
+      onSelectNav={(key) => {
+        setActiveTab(key);
+        setNotice(null);
+        setEditingResourceIndex(null);
+      }}
+      editorEmail={editorEmail}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onSaveDraft={() => save("save-draft")}
+      onPublish={() => save("publish")}
+      savingAction={savingAction}
+    >
+      {/* Page title + Edit/Preview toggle + live link */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold tracking-tight text-[#0A58F8] sm:text-[26px]">
+          {TAB_META[activeTab].label}
+        </h1>
 
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-2.5 sm:px-8">
-          <div className="flex flex-wrap gap-1.5">
-            {CMS_DOCUMENT_KEYS.map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  setActiveTab(key);
-                  setNotice(null);
-                }}
-                className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
-                  activeTab === key
-                    ? "bg-[#0753D7] text-white"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                {TAB_META[key].label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 rounded-lg bg-slate-100 p-1">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-lg border border-slate-200 bg-[#F3F5FA] p-0.5">
             <button
               type="button"
               onClick={() => setMode("edit")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-semibold transition ${
                 mode === "edit"
                   ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <Pencil className="h-3 w-3" />
               Edit
             </button>
             <button
               type="button"
               onClick={() => setMode("preview")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[11px] font-semibold transition ${
                 mode === "preview"
                   ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
+              <Eye className="h-3 w-3" />
               Preview
             </button>
           </div>
-        </div>
-      </header>
 
-      <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <p>{TAB_META[activeTab].description}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <span>Last saved: {formatDateTime(currentDoc.updatedAt)}</span>
-            <span>Last published: {formatDateTime(currentDoc.publishedAt)}</span>
-            {isDirty ? (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800">
-                Unsaved edits
-              </span>
-            ) : hasUnpublishedChanges ? (
-              <span className="rounded-full bg-blue-100 px-2.5 py-0.5 font-semibold text-blue-800">
-                Unpublished draft
-              </span>
-            ) : (
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-semibold text-emerald-800">
-                Live
-              </span>
-            )}
-          </div>
+          <Link
+            href={TAB_META[activeTab].path}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open live ${TAB_META[activeTab].label}`}
+            className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-[#0A58F8]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
         </div>
+      </div>
 
-        {notice && (
-          <div
-            role={notice.type === "error" ? "alert" : "status"}
-            className={`rounded-xl border px-4 py-3 text-sm ${
-              notice.type === "error"
-                ? "border-red-200 bg-red-50 text-red-800"
-                : "border-emerald-200 bg-emerald-50 text-emerald-800"
+      {/* Sub-tabs for Resource Hub (Image 1 / 2 / 3) */}
+      {activeTab === "resource-hub" && (
+        <div className="mt-4 flex items-center gap-8 border-b border-slate-200">
+          <button
+            type="button"
+            onClick={() => {
+              setResourceSubTab("header");
+              setEditingResourceIndex(null);
+            }}
+            className={`relative pb-2.5 text-xs font-semibold transition ${
+              resourceSubTab === "header"
+                ? "text-slate-900 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#0A58F8]"
+                : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            {notice.message}
-          </div>
-        )}
+            Page Header
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setResourceSubTab("resources");
+              setEditingResourceIndex(null);
+            }}
+            className={`relative pb-2.5 text-xs font-semibold transition ${
+              resourceSubTab === "resources"
+                ? "text-slate-900 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#0A58F8]"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            Resources ({resourceHub.resources.length})
+          </button>
+        </div>
+      )}
 
+      {/* Subtitle + status row */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <p>{TAB_META[activeTab].description}</p>
+        <div className="flex items-center gap-2.5">
+          <span>Last saved: {formatDateTime(currentDoc.updatedAt)}</span>
+          {isDirty ? (
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+              Unsaved edits
+            </span>
+          ) : hasUnpublishedChanges ? (
+            <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-800">
+              Draft
+            </span>
+          ) : (
+            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              Live
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Notice banner */}
+      {notice && (
+        <div
+          role={notice.type === "error" ? "alert" : "status"}
+          className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
+            notice.type === "error"
+              ? "border-red-200 bg-red-50 text-red-800"
+              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          {notice.message}
+        </div>
+      )}
+
+      {/* Main workspace body */}
+      <div className="mt-5">
         {mode === "preview" ? (
           <CmsPreview activeTab={activeTab} draft={currentDraft} />
         ) : activeTab === "resource-hub" ? (
-          <ResourceHubEditor
-            value={drafts["resource-hub"]}
-            onChange={(next) =>
-              setDrafts((prev) => ({ ...prev, "resource-hub": next }))
-            }
-            onUploadError={(message) =>
-              setNotice(message ? { type: "error", message } : null)
-            }
-          />
+          resourceSubTab === "header" ? (
+            /* ── IMAGE 1: Page Header Card ── */
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)] sm:p-7">
+              <div className="grid gap-5 md:grid-cols-2">
+                <label className="block">
+                  <span className="mb-2 block text-xs font-bold text-slate-900">
+                    Main Title
+                  </span>
+                  <input
+                    type="text"
+                    value={resourceHub.title}
+                    onChange={(event) =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        "resource-hub": {
+                          ...prev["resource-hub"],
+                          title: event.target.value,
+                        },
+                      }))
+                    }
+                    className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-[#0A58F8] focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-2 block text-xs font-bold text-slate-900">
+                    Spotlight Heading
+                  </span>
+                  <input
+                    type="text"
+                    value={resourceHub.spotlightHeading}
+                    onChange={(event) =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        "resource-hub": {
+                          ...prev["resource-hub"],
+                          spotlightHeading: event.target.value,
+                        },
+                      }))
+                    }
+                    className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-[#0A58F8] focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+              </div>
+
+              <label className="mt-6 block">
+                <span className="mb-2 block text-xs font-bold text-slate-900">
+                  Description
+                </span>
+                <textarea
+                  rows={5}
+                  value={resourceHub.description}
+                  onChange={(event) =>
+                    setDrafts((prev) => ({
+                      ...prev,
+                      "resource-hub": {
+                        ...prev["resource-hub"],
+                        description: event.target.value,
+                      },
+                    }))
+                  }
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0A58F8] focus:ring-2 focus:ring-blue-100"
+                />
+              </label>
+
+              <div className="mt-7">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900">
+                    Categories
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDrafts((prev) => ({
+                        ...prev,
+                        "resource-hub": {
+                          ...prev["resource-hub"],
+                          categories: [...prev["resource-hub"].categories, ""],
+                        },
+                      }))
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A58F8] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0847cc]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Category
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {resourceHub.categories.map((category, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <div className="flex h-11 flex-1 items-center rounded-lg border border-slate-200 bg-white px-3 focus-within:border-[#0A58F8] focus-within:ring-2 focus-within:ring-blue-100">
+                        <input
+                          type="text"
+                          value={category}
+                          placeholder="Category name"
+                          onChange={(event) => {
+                            const next = [...resourceHub.categories];
+                            next[index] = event.target.value;
+                            setDrafts((prev) => ({
+                              ...prev,
+                              "resource-hub": {
+                                ...prev["resource-hub"],
+                                categories: next,
+                              },
+                            }));
+                          }}
+                          className="h-full w-full bg-transparent text-sm text-slate-900 outline-none"
+                        />
+                        <div className="flex shrink-0 items-center gap-1 pl-2 text-slate-400">
+                          <button
+                            type="button"
+                            aria-label="Move category up"
+                            disabled={index === 0}
+                            onClick={() =>
+                              setDrafts((prev) => ({
+                                ...prev,
+                                "resource-hub": {
+                                  ...prev["resource-hub"],
+                                  categories: moveItem(
+                                    prev["resource-hub"].categories,
+                                    index,
+                                    -1,
+                                  ),
+                                },
+                              }))
+                            }
+                            className="rounded p-1 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Move category down"
+                            disabled={
+                              index === resourceHub.categories.length - 1
+                            }
+                            onClick={() =>
+                              setDrafts((prev) => ({
+                                ...prev,
+                                "resource-hub": {
+                                  ...prev["resource-hub"],
+                                  categories: moveItem(
+                                    prev["resource-hub"].categories,
+                                    index,
+                                    1,
+                                  ),
+                                },
+                              }))
+                            }
+                            className="rounded p-1 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                          <GripVertical className="h-4 w-4 text-slate-500" />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Remove category"
+                        onClick={() =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            "resource-hub": {
+                              ...prev["resource-hub"],
+                              categories: prev["resource-hub"].categories.filter(
+                                (_, i) => i !== index,
+                              ),
+                            },
+                          }))
+                        }
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-red-500 transition hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          ) : editingResource && editingResourceIndex !== null ? (
+            /* ── IMAGE 2: 2-Step Resource Card & Resource Page Editor ── */
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingResourceIndex(null)}
+                    className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A58F8] hover:underline"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back to Resources
+                  </button>
+                  <h2 className="text-xl font-bold text-slate-950">
+                    {editingResource.title || "Create new resource"}
+                  </h2>
+                </div>
+                <Link
+                  href={`/resources/${editingResource.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Open live page
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              {/* 2-Step Underline Switcher */}
+              <div className="flex flex-wrap items-center gap-8 border-b border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setResourceStep("card")}
+                  className={`relative flex items-center gap-2.5 pb-3 text-xs font-semibold transition ${
+                    resourceStep === "card"
+                      ? "text-[#0A58F8] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#0A58F8]"
+                      : "text-slate-400 hover:text-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold ${
+                      resourceStep === "card"
+                        ? "bg-[#0A58F8] text-white"
+                        : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    1
+                  </span>
+                  Resource Card
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setResourceStep("page")}
+                  className={`relative flex items-center gap-2.5 pb-3 text-xs font-semibold transition ${
+                    resourceStep === "page"
+                      ? "text-[#0A58F8] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#0A58F8]"
+                      : "text-slate-400 hover:text-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold ${
+                      resourceStep === "page"
+                        ? "bg-[#0A58F8] text-white"
+                        : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    2
+                  </span>
+                  Resource Page
+                </button>
+              </div>
+
+              {resourceStep === "card" ? (
+                <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {editingResourceIndex + 1}.{" "}
+                      {editingResource.title || "Untitled resource"}
+                    </h3>
+                    <div className="flex items-center gap-1.5">
+                      <label className="mr-2 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={editingResource.featured}
+                          onChange={(event) =>
+                            updateResourceAt(editingResourceIndex, {
+                              featured: event.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 rounded border-slate-300 text-[#0A58F8]"
+                        />
+                        Featured
+                      </label>
+                      <button
+                        type="button"
+                        aria-label="Move resource up"
+                        disabled={editingResourceIndex === 0}
+                        onClick={() => {
+                          setDrafts((prev) => ({
+                            ...prev,
+                            "resource-hub": {
+                              ...prev["resource-hub"],
+                              resources: moveItem(
+                                prev["resource-hub"].resources,
+                                editingResourceIndex,
+                                -1,
+                              ),
+                            },
+                          }));
+                          setEditingResourceIndex(editingResourceIndex - 1);
+                        }}
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Move resource down"
+                        disabled={
+                          editingResourceIndex ===
+                          resourceHub.resources.length - 1
+                        }
+                        onClick={() => {
+                          setDrafts((prev) => ({
+                            ...prev,
+                            "resource-hub": {
+                              ...prev["resource-hub"],
+                              resources: moveItem(
+                                prev["resource-hub"].resources,
+                                editingResourceIndex,
+                                1,
+                              ),
+                            },
+                          }));
+                          setEditingResourceIndex(editingResourceIndex + 1);
+                        }}
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Delete resource"
+                        onClick={() => {
+                          setDrafts((prev) => ({
+                            ...prev,
+                            "resource-hub": {
+                              ...prev["resource-hub"],
+                              resources: prev["resource-hub"].resources.filter(
+                                (_, i) => i !== editingResourceIndex,
+                              ),
+                            },
+                          }));
+                          setEditingResourceIndex(null);
+                        }}
+                        className="rounded-lg border border-slate-200 p-1.5 text-red-500 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <InputField
+                      label="Title"
+                      value={editingResource.title}
+                      onChange={(title) =>
+                        updateResourceAt(editingResourceIndex, { title })
+                      }
+                    />
+                    <InputField
+                      label="ID / Slug"
+                      value={editingResource.slug}
+                      onChange={(slug) =>
+                        updateResourceAt(editingResourceIndex, {
+                          id: slug,
+                          slug,
+                        })
+                      }
+                      hint="Lowercase letters, numbers, and hyphens only."
+                    />
+                    <InputField
+                      label="Category"
+                      value={editingResource.category}
+                      onChange={(category) =>
+                        updateResourceAt(editingResourceIndex, { category })
+                      }
+                    />
+                    <InputField
+                      label="Accent color"
+                      type="color"
+                      value={editingResource.accentColor}
+                      onChange={(accentColor) =>
+                        updateResourceAt(editingResourceIndex, { accentColor })
+                      }
+                    />
+                  </div>
+
+                  <div className="mt-4 grid gap-4 md:grid-cols-2">
+                    <AssetUploadField
+                      label="Cover image URL"
+                      value={editingResource.imageUrl}
+                      onChange={(imageUrl) =>
+                        updateResourceAt(editingResourceIndex, { imageUrl })
+                      }
+                      onUploadError={(message) =>
+                        setNotice(
+                          message ? { type: "error", message } : null,
+                        )
+                      }
+                    />
+                    <InputField
+                      label="Image alt text"
+                      value={editingResource.imageAlt}
+                      onChange={(imageAlt) =>
+                        updateResourceAt(editingResourceIndex, { imageAlt })
+                      }
+                    />
+                  </div>
+
+                  <div className="mt-4">
+                    <InputField
+                      label="External URL (optional)"
+                      type="url"
+                      value={editingResource.externalUrl}
+                      onChange={(externalUrl) =>
+                        updateResourceAt(editingResourceIndex, { externalUrl })
+                      }
+                      placeholder="https://..."
+                      hint="If set, clicking the card opens this link instead of the article page."
+                    />
+                  </div>
+
+                  <div className="mt-4">
+                    <TextAreaField
+                      label="Summary"
+                      value={editingResource.summary}
+                      onChange={(summary) =>
+                        updateResourceAt(editingResourceIndex, { summary })
+                      }
+                      rows={2}
+                    />
+                  </div>
+
+                  <div className="mt-4">
+                    <TextAreaField
+                      label="Body text"
+                      value={editingResource.body}
+                      onChange={(body) =>
+                        updateResourceAt(editingResourceIndex, { body })
+                      }
+                      rows={3}
+                    />
+                  </div>
+
+                  <div className="mt-6 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setResourceStep("page")}
+                      className="rounded-lg bg-[#0A58F8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0847cc]"
+                    >
+                      Continue to Resource Page →
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <ResourceArticleEditor
+                  resource={editingResource}
+                  onChange={(patch) =>
+                    updateResourceAt(editingResourceIndex, patch)
+                  }
+                />
+              )}
+            </div>
+          ) : (
+            /* ── IMAGE 3: Resources Card Grid ── */
+            <div className="space-y-10">
+              <section>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Continue from where you left-off
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={addNewResource}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A58F8] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0847cc]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    New Resource
+                  </button>
+                </div>
+
+                {filteredResourceEntries.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 bg-white py-12 text-center text-sm text-slate-500">
+                    No resources match your search.
+                  </p>
+                ) : (
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {filteredResourceEntries.map(({ resource, index }) => (
+                      <ResourceCmsCard
+                        key={`draft-${resource.id}-${index}`}
+                        resource={resource}
+                        badge={hasUnpublishedChanges || isDirty ? "Draft" : "Live"}
+                        timestampLabel={`Saved on : ${formatDateTime(currentDoc.updatedAt)}`}
+                        viewMode="grid"
+                        onEdit={() => {
+                          setEditingResourceIndex(index);
+                          setResourceStep("card");
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Your Recent Publications
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center rounded-lg border border-slate-200 bg-[#F3F5FA] p-0.5">
+                      <button
+                        type="button"
+                        aria-label="Grid view"
+                        onClick={() => setResourcesView("grid")}
+                        className={`rounded-md p-1.5 transition ${
+                          resourcesView === "grid"
+                            ? "bg-white text-[#0A58F8] shadow-sm"
+                            : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        <LayoutGrid className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="List view"
+                        onClick={() => setResourcesView("list")}
+                        className={`rounded-md p-1.5 transition ${
+                          resourcesView === "list"
+                            ? "bg-white text-[#0A58F8] shadow-sm"
+                            : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        <List className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Filter publications"
+                      className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className={
+                    resourcesView === "grid"
+                      ? "grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                      : "space-y-3"
+                  }
+                >
+                  {documents["resource-hub"].publishedContent.resources.map(
+                    (resource, index) => {
+                      const draftIdx = resourceHub.resources.findIndex(
+                        (r) => r.slug === resource.slug,
+                      );
+                      return (
+                        <ResourceCmsCard
+                          key={`pub-${resource.id}-${index}`}
+                          resource={resource}
+                          badge="Live"
+                          timestampLabel={`Published : ${formatDateTime(documents["resource-hub"].publishedAt)}`}
+                          viewMode={resourcesView}
+                          onEdit={() => {
+                            if (draftIdx >= 0) {
+                              setEditingResourceIndex(draftIdx);
+                              setResourceStep("card");
+                            }
+                          }}
+                        />
+                      );
+                    },
+                  )}
+                </div>
+              </section>
+            </div>
+          )
         ) : activeTab === "whitepaper" ? (
           <WhitepaperEditor
             value={drafts.whitepaper}
@@ -1673,6 +2145,6 @@ export default function CmsEditor({
           />
         )}
       </div>
-    </main>
+    </CmsShell>
   );
 }

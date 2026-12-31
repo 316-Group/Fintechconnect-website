@@ -17,6 +17,57 @@ export const PRODUCT_AREAS = [
 
 export type ProductArea = (typeof PRODUCT_AREAS)[number];
 
+export interface ResourceArticleTableRow {
+  col1: string;
+  col2: string;
+  col3: string;
+  highlight?: boolean;
+}
+
+export interface ResourceArticleSection {
+  id: string;
+  title: string;
+  paragraphs: string[];
+  bulletsTitle?: string;
+  bullets?: string[];
+  closing?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+}
+
+export interface ResourceArticleCalloutItem {
+  label: string;
+  text: string;
+}
+
+export interface ResourceArticleCallout {
+  title: string;
+  intro: string;
+  listTitle?: string;
+  items: ResourceArticleCalloutItem[];
+  closing?: string;
+}
+
+export interface ResourceArticleCtaBanner {
+  title: string;
+  description: string;
+  buttonLabel: string;
+  buttonUrl: string;
+}
+
+export interface ResourceArticleFaq {
+  question: string;
+  answer: string;
+}
+
+export interface ResourceArticleSidebarCard {
+  title: string;
+  imageUrl?: string;
+  caption: string;
+  buttonLabel: string;
+  buttonUrl: string;
+}
+
 export interface ResourceHubResource {
   id: string;
   slug: string;
@@ -29,6 +80,23 @@ export interface ResourceHubResource {
   body: string;
   externalUrl: string;
   featured: boolean;
+  // Full-page article fields (optional for backward compatibility with older records).
+  heroTitle?: string;
+  subtitle?: string;
+  readingTime?: string;
+  author?: string;
+  audience?: string;
+  introduction?: string;
+  tableTitle?: string;
+  tableColumns?: [string, string, string];
+  tableRows?: ResourceArticleTableRow[];
+  sections?: ResourceArticleSection[];
+  callout?: ResourceArticleCallout;
+  conclusion?: string;
+  ctaBanner?: ResourceArticleCtaBanner;
+  faqs?: ResourceArticleFaq[];
+  faqHeading?: string;
+  sidebarCard?: ResourceArticleSidebarCard;
 }
 
 export interface ResourceHubContent {

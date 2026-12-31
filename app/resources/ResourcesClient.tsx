@@ -1,146 +1,176 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, Search, X } from "lucide-react";
-import { getPath } from "@/utils/helper";
+import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Search } from "lucide-react";
+import { ResourceBanner } from "./ResourceBanner";
 import type { ResourceHubContent, ResourceHubResource } from "@/lib/cms/types";
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 12;
 
-function ResourceCover({ resource, compact = false }: { resource: ResourceHubResource; compact?: boolean }) {
-  return (
-    <div
-      className={`relative overflow-hidden ${compact ? "aspect-[16/9]" : "aspect-[16/10]"}`}
-      style={{ backgroundColor: resource.accentColor }}
-    >
-      {resource.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- CMS assets may be hosted outside Next Image domains.
-        <img
-          src={getPath(resource.imageUrl)}
-          alt={resource.imageAlt}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      ) : (
-        <div
-          className="h-full w-full"
-          style={{
-            backgroundImage: "radial-gradient(circle at 75% 20%, rgba(255,255,255,.26), transparent 30%), linear-gradient(135deg, transparent 40%, rgba(255,255,255,.15))",
-          }}
-        />
-      )}
-      {!compact && (
-        <span className="absolute left-5 top-5 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-900">
-          {resource.category}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function ResourceCard({
-  resource,
-  onSelect,
-}: {
-  resource: ResourceHubResource;
-  onSelect: (resource: ResourceHubResource) => void;
-}) {
-  const cardContent = (
+function ResourceCard({ resource }: { resource: ResourceHubResource }) {
+  const inner = (
     <>
-      <ResourceCover resource={resource} compact />
-      <div className="flex min-h-[178px] flex-col p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#0753D7]">{resource.category}</p>
-        <h3 className="mt-2 text-lg font-semibold leading-snug text-slate-950">{resource.title}</h3>
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">{resource.summary}</p>
-        <span className="mt-auto flex items-center justify-between pt-5 text-sm font-medium text-[#0753D7]">
-          Read resource
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </span>
+      <div className="p-2.5 pb-0">
+        <ResourceBanner resource={resource} variant="card" />
+      </div>
+      <div className="flex items-center justify-between gap-3 px-4 py-4">
+        <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900">
+          {resource.title}
+        </h3>
+        <ArrowRight
+          aria-hidden="true"
+          className="h-3.5 w-3.5 shrink-0 text-[#0A63F8] transition-transform group-hover:translate-x-0.5"
+        />
       </div>
     </>
   );
+
+  const className =
+    "group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md";
 
   return resource.externalUrl ? (
     <a
       href={resource.externalUrl}
       target="_blank"
       rel="noreferrer"
-      className="group overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+      className={className}
     >
-      {cardContent}
+      {inner}
     </a>
   ) : (
-    <button
-      type="button"
-      onClick={() => onSelect(resource)}
-      className="group w-full overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition hover:-translate-y-1 hover:shadow-lg"
-    >
-      {cardContent}
-    </button>
+    <Link href={`/resources/${resource.slug}`} className={className}>
+      {inner}
+    </Link>
   );
 }
 
-function SpotlightCard({
-  resource,
-  onSelect,
-}: {
-  resource: ResourceHubResource;
-  onSelect: (resource: ResourceHubResource) => void;
-}) {
-  const content = (
+function SpotlightCard({ resource }: { resource: ResourceHubResource }) {
+  const inner = (
     <>
-      <ResourceCover resource={resource} />
-      <div className="p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#0753D7]">{resource.category}</p>
-        <h3 className="mt-2 text-lg font-semibold leading-snug text-slate-950">{resource.title}</h3>
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">{resource.summary}</p>
+      <ResourceBanner resource={resource} variant="spotlight" />
+      <div className="mt-3.5 flex items-center justify-between gap-4 px-0.5">
+        <h3 className="line-clamp-1 text-sm font-medium text-slate-900 sm:text-[15px]">
+          {resource.title}
+        </h3>
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#0A63F8] text-white transition-transform group-hover:translate-x-0.5">
+          <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+        </span>
       </div>
     </>
   );
-  const className = "group w-[min(84vw,390px)] shrink-0 snap-start overflow-hidden rounded-xl border border-slate-200 bg-white text-left transition hover:shadow-lg";
+
+  const className =
+    "group block w-[min(86vw,680px)] shrink-0 snap-start text-left";
 
   return resource.externalUrl ? (
-    <a href={resource.externalUrl} target="_blank" rel="noreferrer" className={className}>{content}</a>
+    <a
+      href={resource.externalUrl}
+      target="_blank"
+      rel="noreferrer"
+      className={className}
+    >
+      {inner}
+    </a>
   ) : (
-    <button type="button" onClick={() => onSelect(resource)} className={className}>{content}</button>
+    <Link href={`/resources/${resource.slug}`} className={className}>
+      {inner}
+    </Link>
   );
 }
 
-export default function ResourcesClient({ content }: { content: ResourceHubContent }) {
+export default function ResourcesClient({
+  content,
+}: {
+  content: ResourceHubContent;
+}) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [selectedResource, setSelectedResource] = useState<ResourceHubResource | null>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   const visibleResources = useMemo(() => {
     const search = query.trim().toLowerCase();
-    return content.resources.filter((resource) =>
-      (activeCategory === "All" || resource.category === activeCategory)
-      && (!search || [resource.title, resource.summary, resource.category].some((value) => value.toLowerCase().includes(search))),
+    return content.resources.filter(
+      (resource) =>
+        (activeCategory === "All" || resource.category === activeCategory) &&
+        (!search ||
+          [resource.title, resource.summary, resource.category].some((value) =>
+            value.toLowerCase().includes(search),
+          )),
     );
   }, [activeCategory, content.resources, query]);
-  const spotlight = visibleResources.filter((resource) => resource.featured).slice(0, 6);
-  const recent = [...visibleResources].slice(0, 3);
+
+  const spotlight = useMemo(() => {
+    const featured = content.resources.filter((r) => r.featured);
+    return featured.length > 0 ? featured : content.resources.slice(0, 3);
+  }, [content.resources]);
 
   function chooseCategory(category: string) {
     setActiveCategory(category);
     setVisibleCount(PAGE_SIZE);
   }
 
+  function scrollSpotlight() {
+    const track = spotlightRef.current;
+    if (!track) return;
+    track.scrollBy({ left: Math.min(track.clientWidth * 0.85, 700), behavior: "smooth" });
+  }
+
   return (
-    <main className="text-slate-950">
-      <section className="px-5 pb-12 pt-16 sm:px-8 sm:pt-20 lg:px-16">
-        <div className="mx-auto max-w-[1320px] text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#0753D7]">FintecConnect Resources</p>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{content.title}</h1>
-          <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-slate-600 sm:text-lg">
+    <main className="bg-white text-slate-950">
+      {/* Hero */}
+      <section className="px-5 pb-12 pt-14 sm:px-8 sm:pt-20 lg:px-14">
+        <div className="mx-auto max-w-3xl text-center">
+          <h1 className="text-4xl font-bold tracking-tight text-[#0A63F8] sm:text-5xl lg:text-[54px]">
+            {content.title}
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-700 sm:text-base">
             {content.description}
           </p>
+        </div>
+      </section>
 
-          <div className="mt-10 flex items-center justify-center gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* New and Spotlight */}
+      {spotlight.length > 0 && (
+        <section className="mx-auto max-w-[1320px] px-5 pb-14 sm:px-8 lg:px-14">
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+              {content.spotlightHeading}
+            </h2>
+            <button
+              type="button"
+              onClick={scrollSpotlight}
+              aria-label="Scroll spotlight resources right"
+              className="inline-flex items-center gap-1 text-slate-900 transition hover:text-[#0A63F8]"
+            >
+              <span className="hidden h-px w-10 bg-current sm:inline-block" />
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+          <div
+            ref={spotlightRef}
+            className="-mx-5 flex snap-x snap-mandatory gap-6 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:-mx-14 lg:px-14 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {spotlight.map((resource) => (
+              <SpotlightCard key={`spotlight-${resource.id}`} resource={resource} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Category pill bar */}
+      <section className="mx-auto max-w-[1320px] px-5 pb-12 sm:px-8 lg:px-14">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-1 items-center justify-between gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => chooseCategory("All")}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${activeCategory === "All" ? "bg-[#0753D7] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+              className={`shrink-0 rounded-lg px-5 py-2 text-sm font-medium transition ${
+                activeCategory === "All"
+                  ? "bg-slate-100 text-[#0A63F8]"
+                  : "text-slate-800 hover:bg-slate-50 hover:text-slate-950"
+              }`}
             >
               All
             </button>
@@ -149,58 +179,38 @@ export default function ResourcesClient({ content }: { content: ResourceHubConte
                 type="button"
                 key={category}
                 onClick={() => chooseCategory(category)}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${activeCategory === category ? "bg-[#0753D7] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
+                className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  activeCategory === category
+                    ? "bg-slate-100 text-[#0A63F8]"
+                    : "text-slate-800 hover:bg-slate-50 hover:text-slate-950"
+                }`}
               >
                 {category}
               </button>
             ))}
-            <ArrowDown aria-hidden="true" className="ml-1 h-4 w-4 shrink-0 -rotate-90 text-slate-500" />
           </div>
+          <ArrowRight
+            aria-hidden="true"
+            className="ml-2 mr-1 h-4 w-4 shrink-0 text-slate-700"
+          />
         </div>
       </section>
 
-      {spotlight.length > 0 && (
-        <section className="mx-auto max-w-[1320px] px-5 pb-14 sm:px-8 lg:px-16">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Featured resources</h2>
-            <div className="hidden gap-2 sm:flex">
-              <a href="#all-resources" aria-label="Previous featured resources" className="grid h-9 w-9 place-items-center rounded-full border border-slate-300 text-slate-700 hover:bg-slate-100">
-                <ArrowLeft className="h-4 w-4" />
-              </a>
-              <a href="#all-resources" aria-label="Next featured resources" className="grid h-9 w-9 place-items-center rounded-full border border-slate-300 text-slate-700 hover:bg-slate-100">
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-          <div className="-mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:px-8 lg:-mx-16 lg:px-16 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {spotlight.map((resource) => (
-              <SpotlightCard key={resource.id} resource={resource} onSelect={setSelectedResource} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mx-auto max-w-[1320px] px-5 pb-12 sm:px-8 lg:px-16">
-        <div className="flex items-center gap-5">
-          <h2 className="shrink-0 text-2xl font-semibold sm:text-3xl">{content.spotlightHeading}</h2>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-        <div className="mt-7 grid gap-5 md:grid-cols-3">
-          {recent.map((resource) => (
-            <SpotlightCard key={`recent-${resource.id}`} resource={resource} onSelect={setSelectedResource} />
-          ))}
-        </div>
-      </section>
-
-      <section id="all-resources" className="mx-auto max-w-[1320px] px-5 pb-24 pt-8 sm:px-8 lg:px-16">
-        <div className="flex flex-col gap-5 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-medium text-[#0753D7]">Explore the library</p>
-            <h2 className="mt-2 text-3xl font-semibold">All Resources</h2>
-          </div>
-          <label className="relative block w-full sm:max-w-sm">
+      {/* All Resources grid */}
+      <section
+        id="all-resources"
+        className="mx-auto max-w-[1320px] px-5 pb-24 sm:px-8 lg:px-14"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg font-semibold text-slate-700">
+            All Resources
+          </h2>
+          <label className="relative block w-full sm:max-w-[360px]">
             <span className="sr-only">Search resources</span>
-            <Search aria-hidden="true" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
             <input
               type="search"
               value={query}
@@ -208,19 +218,21 @@ export default function ResourcesClient({ content }: { content: ResourceHubConte
                 setQuery(event.target.value);
                 setVisibleCount(PAGE_SIZE);
               }}
-              placeholder="Search resources"
-              className="h-12 w-full rounded-lg border border-slate-300 bg-white pl-11 pr-4 text-sm outline-none focus:border-[#0753D7] focus:ring-2 focus:ring-blue-100"
+              placeholder="Search"
+              className="h-10 w-full rounded-lg border border-transparent bg-slate-100/90 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0A63F8] focus:bg-white focus:ring-2 focus:ring-blue-100"
             />
           </label>
         </div>
 
         {visibleResources.length === 0 ? (
-          <p className="py-16 text-center text-slate-600">No resources match your search.</p>
+          <p className="py-16 text-center text-sm text-slate-500">
+            No resources match your search.
+          </p>
         ) : (
           <>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {visibleResources.slice(0, visibleCount).map((resource) => (
-                <ResourceCard key={resource.id} resource={resource} onSelect={setSelectedResource} />
+                <ResourceCard key={resource.id} resource={resource} />
               ))}
             </div>
             {visibleResources.length > visibleCount && (
@@ -228,7 +240,7 @@ export default function ResourcesClient({ content }: { content: ResourceHubConte
                 <button
                   type="button"
                   onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-                  className="rounded-lg border border-[#0753D7] px-6 py-3 text-sm font-semibold text-[#0753D7] transition hover:bg-[#0753D7] hover:text-white"
+                  className="rounded-full border border-slate-200 bg-white px-6 py-2.5 text-xs font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
                 >
                   Load more
                 </button>
@@ -237,33 +249,6 @@ export default function ResourcesClient({ content }: { content: ResourceHubConte
           </>
         )}
       </section>
-
-      {selectedResource && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedResource(null);
-          }}
-        >
-          <article role="dialog" aria-modal="true" aria-labelledby="resource-dialog-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-            <ResourceCover resource={selectedResource} />
-            <div className="p-6 sm:p-8">
-              <div className="flex items-start justify-between gap-5">
-                <div>
-                  <p className="text-sm font-semibold text-[#0753D7]">{selectedResource.category}</p>
-                  <h2 id="resource-dialog-title" className="mt-2 text-2xl font-bold">{selectedResource.title}</h2>
-                </div>
-                <button type="button" aria-label="Close resource" onClick={() => setSelectedResource(null)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <p className="mt-4 text-slate-600">{selectedResource.summary}</p>
-              <div className="mt-6 whitespace-pre-wrap text-sm leading-7 text-slate-700">{selectedResource.body}</div>
-            </div>
-          </article>
-        </div>
-      )}
     </main>
   );
 }

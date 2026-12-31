@@ -6,6 +6,13 @@ import {
   type ProductArea,
   type ResourceHubContent,
   type ResourceHubResource,
+  type ResourceArticleCallout,
+  type ResourceArticleCalloutItem,
+  type ResourceArticleCtaBanner,
+  type ResourceArticleFaq,
+  type ResourceArticleSection,
+  type ResourceArticleSidebarCard,
+  type ResourceArticleTableRow,
   type WhitepaperContent,
   type RelatedWhitepaper,
   type ProductUpdatesContent,
@@ -79,8 +86,122 @@ function getColor(value: unknown, field: string): string {
   return color;
 }
 
+function getOptionalString(
+  value: unknown,
+  field: string,
+  maxLength = 10000,
+): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  return getString(value, field, maxLength);
+}
+
+function getOptionalUrl(value: unknown, field: string): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  return getUrl(value, field);
+}
+
+function getTableRow(value: unknown, index: number): ResourceArticleTableRow {
+  if (!isRecord(value)) throw new Error(`tableRows[${index}] must be an object.`);
+  return {
+    col1: getString(value.col1, `tableRows[${index}].col1`, 200),
+    col2: getString(value.col2, `tableRows[${index}].col2`, 300),
+    col3: getString(value.col3, `tableRows[${index}].col3`, 300),
+    highlight: value.highlight === undefined ? false : getBoolean(value.highlight, `tableRows[${index}].highlight`),
+  };
+}
+
+function getArticleSection(value: unknown, index: number): ResourceArticleSection {
+  if (!isRecord(value)) throw new Error(`sections[${index}] must be an object.`);
+  return {
+    id: getSlug(value.id, `sections[${index}].id`),
+    title: getString(value.title, `sections[${index}].title`, 220),
+    paragraphs: getStringArray(value.paragraphs ?? [], `sections[${index}].paragraphs`, 30, 5000),
+    bulletsTitle: getOptionalString(value.bulletsTitle, `sections[${index}].bulletsTitle`, 200),
+    bullets: value.bullets === undefined ? undefined : getStringArray(value.bullets, `sections[${index}].bullets`, 40, 500),
+    closing: getOptionalString(value.closing, `sections[${index}].closing`, 3000),
+    ctaLabel: getOptionalString(value.ctaLabel, `sections[${index}].ctaLabel`, 120),
+    ctaUrl: getOptionalUrl(value.ctaUrl, `sections[${index}].ctaUrl`),
+  };
+}
+
+function getCalloutItem(value: unknown, index: number): ResourceArticleCalloutItem {
+  if (!isRecord(value)) throw new Error(`callout.items[${index}] must be an object.`);
+  return {
+    label: getString(value.label, `callout.items[${index}].label`, 200),
+    text: getString(value.text, `callout.items[${index}].text`, 1000),
+  };
+}
+
+function getArticleCallout(value: unknown): ResourceArticleCallout | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isRecord(value)) throw new Error("callout must be an object.");
+  if (!Array.isArray(value.items) || value.items.length > 30) {
+    throw new Error("callout.items must be a list with no more than 30 items.");
+  }
+  return {
+    title: getString(value.title, "callout.title", 200),
+    intro: getString(value.intro, "callout.intro", 3000),
+    listTitle: getOptionalString(value.listTitle, "callout.listTitle", 200),
+    items: value.items.map(getCalloutItem),
+    closing: getOptionalString(value.closing, "callout.closing", 2000),
+  };
+}
+
+function getArticleCtaBanner(value: unknown): ResourceArticleCtaBanner | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isRecord(value)) throw new Error("ctaBanner must be an object.");
+  return {
+    title: getString(value.title, "ctaBanner.title", 200),
+    description: getString(value.description, "ctaBanner.description", 500),
+    buttonLabel: getString(value.buttonLabel, "ctaBanner.buttonLabel", 100),
+    buttonUrl: getUrl(value.buttonUrl, "ctaBanner.buttonUrl"),
+  };
+}
+
+function getArticleFaq(value: unknown, index: number): ResourceArticleFaq {
+  if (!isRecord(value)) throw new Error(`faqs[${index}] must be an object.`);
+  return {
+    question: getString(value.question, `faqs[${index}].question`, 300),
+    answer: getString(value.answer, `faqs[${index}].answer`, 3000),
+  };
+}
+
+function getSidebarCard(value: unknown): ResourceArticleSidebarCard | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isRecord(value)) throw new Error("sidebarCard must be an object.");
+  return {
+    title: getString(value.title, "sidebarCard.title", 180),
+    imageUrl: getOptionalUrl(value.imageUrl, "sidebarCard.imageUrl"),
+    caption: getString(value.caption, "sidebarCard.caption", 120),
+    buttonLabel: getString(value.buttonLabel, "sidebarCard.buttonLabel", 80),
+    buttonUrl: getUrl(value.buttonUrl, "sidebarCard.buttonUrl"),
+  };
+}
+
+function getTableColumns(value: unknown): [string, string, string] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value) || value.length !== 3) {
+    throw new Error("tableColumns must contain exactly 3 headings.");
+  }
+  return [
+    getString(value[0], "tableColumns[0]", 80),
+    getString(value[1], "tableColumns[1]", 80),
+    getString(value[2], "tableColumns[2]", 80),
+  ];
+}
+
 function getResource(value: unknown, index: number): ResourceHubResource {
   if (!isRecord(value)) throw new Error(`resources[${index}] must be an object.`);
+  if (value.tableRows !== undefined && (!Array.isArray(value.tableRows) || value.tableRows.length > 30)) {
+    throw new Error(`resources[${index}].tableRows must have at most 30 rows.`);
+  }
+  if (value.sections !== undefined && (!Array.isArray(value.sections) || value.sections.length > 30)) {
+    throw new Error(`resources[${index}].sections must have at most 30 sections.`);
+  }
+  if (value.faqs !== undefined && (!Array.isArray(value.faqs) || value.faqs.length > 30)) {
+    throw new Error(`resources[${index}].faqs must have at most 30 FAQs.`);
+  }
+
   return {
     id: getSlug(value.id, `resources[${index}].id`),
     slug: getSlug(value.slug, `resources[${index}].slug`),
@@ -93,6 +214,22 @@ function getResource(value: unknown, index: number): ResourceHubResource {
     body: getString(value.body, `resources[${index}].body`, 20000),
     externalUrl: getUrl(value.externalUrl, `resources[${index}].externalUrl`),
     featured: getBoolean(value.featured, `resources[${index}].featured`),
+    heroTitle: getOptionalString(value.heroTitle, `resources[${index}].heroTitle`, 200),
+    subtitle: getOptionalString(value.subtitle, `resources[${index}].subtitle`, 300),
+    readingTime: getOptionalString(value.readingTime, `resources[${index}].readingTime`, 80),
+    author: getOptionalString(value.author, `resources[${index}].author`, 120),
+    audience: getOptionalString(value.audience, `resources[${index}].audience`, 240),
+    introduction: getOptionalString(value.introduction, `resources[${index}].introduction`, 10000),
+    tableTitle: getOptionalString(value.tableTitle, `resources[${index}].tableTitle`, 200),
+    tableColumns: getTableColumns(value.tableColumns),
+    tableRows: value.tableRows === undefined ? undefined : value.tableRows.map(getTableRow),
+    sections: value.sections === undefined ? undefined : value.sections.map(getArticleSection),
+    callout: getArticleCallout(value.callout),
+    conclusion: getOptionalString(value.conclusion, `resources[${index}].conclusion`, 6000),
+    ctaBanner: getArticleCtaBanner(value.ctaBanner),
+    faqs: value.faqs === undefined ? undefined : value.faqs.map(getArticleFaq),
+    faqHeading: getOptionalString(value.faqHeading, `resources[${index}].faqHeading`, 200),
+    sidebarCard: getSidebarCard(value.sidebarCard),
   };
 }
 
